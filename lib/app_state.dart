@@ -52,6 +52,13 @@ class AppStore extends ChangeNotifier {
   bool reminderOptIn = false; // in-app reminder only, no notifications
   int reminderHour = 18;
   int albumQuizBest = 0;
+  bool onboardingSeen = false;
+
+  /// Missed-item review queue (SRS-lite): key -> miss count.
+  /// Keys are `quiz:<index>` and `album:<cardId>`. A correct replay
+  /// decrements the count; at zero the item leaves the queue.
+  final Map<String, int> missedItems = {};
+
   /// Wired in main() to the offline sync queue (avoids import cycle).
   static void Function(String type, Map<String, dynamic> payload)? onSync;
 
@@ -105,6 +112,10 @@ class AppStore extends ChangeNotifier {
     reminderOptIn = p.getBool('reminderOptIn') ?? false;
     reminderHour = (p.getInt('reminderHour') ?? 18).clamp(0, 23);
     albumQuizBest = p.getInt('albumQuizBest') ?? 0;
+    onboardingSeen = p.getBool('onboardingSeen') ?? false;
+    missedItems
+      ..clear()
+      ..addAll(decodeActivity(p.getString('missedItems')));
     loaded = true;
     notifyListeners();
   }
@@ -114,30 +125,43 @@ class AppStore extends ChangeNotifier {
     return _pendingSave;
   }
 
+  /// Wait until every queued save has hit disk (persistence proof).
+  Future<void> flush() => _pendingSave;
+
+  /// Force a fresh read from disk (e.g. after relaunch in tests).
+  Future<void> reload() async {
+    loaded = false;
+    await load();
+  }
+
   Future<void> _writeAll() async {
-    final p = _prefs;
-    if (p == null) return;
-    await p.setString('lang', lang.code);
-    await p.setBool('sound', sound);
-    await p.setString('difficulty', difficulty);
-    await p.setString('music', music);
-    await p.setInt('coins', coins);
-    await p.setInt('quizBest', quizBest);
-    await p.setString('completedLevels', encodeInts(completedLevels));
-    await p.setStringList('checkinDays', checkinDays.toList()..sort());
-    await p.setString('playerName', playerName);
-    await p.setString('playerCity', playerCity);
-    await p.setInt('hints', hints);
-    await p.setInt('wordIndex', wordIndex);
-    await p.setInt('wordScore', wordScore);
-    await p.setStringList('feedback', feedback);
-    await p.setStringList('graceDays', graceDays.toList()..sort());
-    await p.setStringList('goalRewardDays', goalRewardDays.toList()..sort());
-    await p.setString('activityLog', jsonEncode(activityLog));
-    await p.setInt('dailyGoal', dailyGoal);
-    await p.setBool('reminderOptIn', reminderOptIn);
-    await p.setInt('reminderHour', reminderHour);
-    await p.setInt('albumQuizBest', albumQuizBest);
+    // A mutation before load() must not be silently dropped.
+    final p = _prefs ??= await SharedPreferences.getInstance();
+    await Future.wait([
+      p.setString('lang', lang.code),
+      p.setBool('sound', sound),
+      p.setString('difficulty', difficulty),
+      p.setString('music', music),
+      p.setInt('coins', coins),
+      p.setInt('quizBest', quizBest),
+      p.setString('completedLevels', encodeInts(completedLevels)),
+      p.setStringList('checkinDays', checkinDays.toList()..sort()),
+      p.setString('playerName', playerName),
+      p.setString('playerCity', playerCity),
+      p.setInt('hints', hints),
+      p.setInt('wordIndex', wordIndex),
+      p.setInt('wordScore', wordScore),
+      p.setStringList('feedback', feedback),
+      p.setStringList('graceDays', graceDays.toList()..sort()),
+      p.setStringList('goalRewardDays', goalRewardDays.toList()..sort()),
+      p.setString('activityLog', jsonEncode(activityLog)),
+      p.setInt('dailyGoal', dailyGoal),
+      p.setBool('reminderOptIn', reminderOptIn),
+      p.setInt('reminderHour', reminderHour),
+      p.setInt('albumQuizBest', albumQuizBest),
+      p.setBool('onboardingSeen', onboardingSeen),
+      p.setString('missedItems', jsonEncode(missedItems)),
+    ]);
   }
 
   void setProfile(String name, String city) {
@@ -174,6 +198,8 @@ class AppStore extends ChangeNotifier {
     reminderOptIn = false;
     reminderHour = 18;
     albumQuizBest = 0;
+    onboardingSeen = false;
+    missedItems.clear();
     notifyListeners();
     // Let any save already in flight finish first, then clear the
     // in-memory queue/duels, then wipe every stored key.
@@ -288,6 +314,7 @@ class AppStore extends ChangeNotifier {
 
   /// Daily check-in. Returns true (and +50 coins) only once per day.
   bool checkIn(DateTime day) {
+    day = DateTime(day.year, day.month, day.day);
     if (!checkinDays.add(dayKey(day))) return false;
     // Grace: one missed day does not break the streak. If yesterday was
     // missed but the day before was checked in, bridge yesterday.
@@ -384,6 +411,43 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
     _save();
   }
+
+  void markOnboardingSeen() {
+    if (onboardingSeen) return;
+    onboardingSeen = true;
+    notifyListeners();
+    _save();
+  }
+
+  /// Record a wrong answer in the review queue.
+  void recordMissed(String key) {
+    missedItems[key] = (missedItems[key] ?? 0) + 1;
+    notifyListeners();
+    _save();
+  }
+
+  /// A correct answer counts the item down; zero removes it.
+  void recordCorrect(String key) {
+    final n = missedItems[key];
+    if (n == null) return;
+    if (n <= 1) {
+      missedItems.remove(key);
+    } else {
+      missedItems[key] = n - 1;
+    }
+    notifyListeners();
+    _save();
+  }
+
+  /// Queued keys for [prefix] ('quiz'/'album'), most-missed first.
+  List<String> missedKeys(String prefix) {
+    final keys =
+        missedItems.keys.where((k) => k.startsWith('$prefix:')).toList()
+          ..sort((a, b) => missedItems[b]!.compareTo(missedItems[a]!));
+    return keys;
+  }
+
+  int get missedCount => missedItems.length;
 
   static Map<String, int> decodeActivity(String? raw) {
     if (raw == null || raw.isEmpty) return {};

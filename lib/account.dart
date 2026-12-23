@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
@@ -123,6 +124,16 @@ class _AccountPageState extends State<AccountPage> {
                 Card(
                   color: const Color(0xFF123524),
                   child: ListTile(
+                    onTap: () async {
+                      await Clipboard.setData(
+                        ClipboardData(text: s.referralCode),
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('کۆدەکە کۆپی کرا ✓')),
+                        );
+                      }
+                    },
                     leading: const Icon(Icons.card_giftcard, color: kGold2),
                     title: const Text(
                       'کۆدی بانگهێشتەکەت',
@@ -167,6 +178,82 @@ class _AccountPageState extends State<AccountPage> {
                     }
                   },
                   child: const Text('سڕینەوەی هەژمار'),
+                ),
+              ],
+            ),
+      ),
+    );
+  }
+}
+
+/// Leaders tab: local standing (online leaderboard comes with the
+/// backend). Distinct from the account tab — shows score, streak,
+/// goal and the missed-item review queue.
+class LeadersPage extends StatelessWidget {
+  const LeadersPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStore.instance;
+    return Scaffold(
+      appBar: AppBar(title: const Text('پێشەنگەکان')),
+      body: ListenableBuilder(
+        listenable: s,
+        builder:
+            (context, _) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                const Text(
+                  '🏆 پێشەنگەکان',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  color: const Color(0xFF123524),
+                  child: ListTile(
+                    leading: const Text('🥇', style: TextStyle(fontSize: 28)),
+                    title: Text(
+                      s.playerName.isEmpty ? 'تۆ (میوان)' : s.playerName,
+                      style: const TextStyle(color: Colors.white, fontSize: 18),
+                    ),
+                    subtitle: Text(
+                      'ئاست ${s.completedLevels.length} • باشترین پرسیار ${s.quizBest} • زنجیرە ${s.streak(DateTime.now())} ڕۆژ',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    trailing: Text(
+                      '${s.score}',
+                      style: const TextStyle(
+                        color: kGold2,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  color: const Color(0xFF123524),
+                  child: ListTile(
+                    leading: const Icon(Icons.replay, color: kGold2),
+                    title: const Text(
+                      'دووبارەکردنەوەی هەڵەکان',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    subtitle: Text(
+                      s.missedCount == 0
+                          ? 'هیچ هەڵەیەک نییە — ئافەرین! 🎉'
+                          : '${s.missedCount} پرسیار چاوەڕێی دووبارەکردنەوەن',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.',
+                  style: TextStyle(color: Colors.white70),
                 ),
               ],
             ),
