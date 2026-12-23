@@ -34,6 +34,7 @@ class AppStore extends ChangeNotifier {
   AppLang lang = AppLang.ku;
   bool sound = true;
   String difficulty = 'medium'; // easy | medium | hard
+  String music = 'none'; // none | blwer | shamshal | santur
   int coins = 100;
   int quizBest = 0;
   final Set<int> completedLevels = {};
@@ -58,6 +59,7 @@ class AppStore extends ChangeNotifier {
     );
     sound = p.getBool('sound') ?? true;
     difficulty = p.getString('difficulty') ?? 'medium';
+    music = p.getString('music') ?? 'none';
     coins = p.getInt('coins') ?? 100;
     quizBest = p.getInt('quizBest') ?? 0;
     completedLevels
@@ -84,6 +86,7 @@ class AppStore extends ChangeNotifier {
     await p.setString('lang', lang.code);
     await p.setBool('sound', sound);
     await p.setString('difficulty', difficulty);
+    await p.setString('music', music);
     await p.setInt('coins', coins);
     await p.setInt('quizBest', quizBest);
     await p.setString('completedLevels', encodeInts(completedLevels));
@@ -152,6 +155,12 @@ class AppStore extends ChangeNotifier {
 
   void setLang(AppLang value) {
     lang = value;
+    notifyListeners();
+    _save();
+  }
+
+  void setMusic(String value) {
+    music = value;
     notifyListeners();
     _save();
   }

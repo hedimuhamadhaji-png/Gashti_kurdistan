@@ -71,6 +71,7 @@ flutter:
     - assets/culture/
     - assets/audio/
     - assets/audio/history/
+    - assets/audio/music/
   fonts:
     - family: Vazirmatn
       fonts:

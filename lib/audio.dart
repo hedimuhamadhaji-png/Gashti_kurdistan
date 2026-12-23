@@ -128,3 +128,27 @@ class HistoryAudioPlayer {
     await _player.stop();
   }
 }
+
+/// Background music loops (synthesized, original): blwer/shamshal/santur.
+class MusicPlayer {
+  MusicPlayer._();
+  static final instance = MusicPlayer._();
+  final AudioPlayer _player = AudioPlayer();
+  String? playing;
+  Future<void> play(String name) async {
+    if (name == 'none') {
+      await stop();
+      return;
+    }
+    if (playing == name) return;
+    playing = name;
+    await _player.setReleaseMode(ReleaseMode.loop);
+    await _player.setVolume(0.5);
+    await _player.play(AssetSource('audio/music/$name.mp3'));
+  }
+
+  Future<void> stop() async {
+    playing = null;
+    await _player.stop();
+  }
+}

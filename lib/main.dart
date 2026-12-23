@@ -20,6 +20,9 @@ Future<void> main() async {
   AppStore.onSync = SyncQueue.instance.enqueue;
   await SyncQueue.instance.load();
   SyncQueue.instance.flush(); // no-op while offline; sends when backend live
+  if (AppStore.instance.music != 'none') {
+    MusicPlayer.instance.play(AppStore.instance.music);
+  }
   runApp(const GeshtiApp());
 }
 
@@ -279,7 +282,7 @@ class HomePage extends StatelessWidget {
         FilledButton(onPressed:()=>go(const DailyCheckinPage()),child:const Text('خەڵاتی ئەمڕۆ وەربگرە')),
         const Divider(height:28),
         const Text('🎵 مۆسیقای گەشتەکە',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream)),
-        Wrap(spacing:8,children:[for(final x in ['🔇 بێ مۆسیقا','🪈 بلوێر','🎶 شمشاڵ','🪕 سەنتوور'])ChoiceChip(label:Text(x),selected:x.contains('بێ'),selectedColor:kGold,onSelected:(_){})]),
+        Wrap(spacing:8,children:[for(final x in [('none','🔇 بێ مۆسیقا'),('blwer','🪈 بلوێر'),('shamshal','🎶 شمشاڵ'),('santur','🪕 سەنتوور')])ChoiceChip(label:Text(x.$2),selected:store.music==x.$1,selectedColor:kGold,onSelected:(_){store.setMusic(x.$1);MusicPlayer.instance.play(x.$1);})]),
         const Divider(height:28),
         Text('پێشکەوتن ${locNum(store.completedLevels.length,store.lang)} / ١٠٠٠',style:const TextStyle(color:kGold,fontSize:18)),
         LinearProgressIndicator(value:store.completedLevels.length/1000,color:kGold,backgroundColor:Colors.white12),
