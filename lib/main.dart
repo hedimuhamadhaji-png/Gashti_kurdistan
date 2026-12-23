@@ -103,6 +103,9 @@ class _GeshtiAppState extends State<GeshtiApp> {
       seedColor: kGreen,
       brightness: Brightness.dark,
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: kBg,
       foregroundColor: kCream,
@@ -146,7 +149,11 @@ class _GeshtiAppState extends State<GeshtiApp> {
       builder:
           (context, child) => Directionality(
             textDirection: lang.isRtl ? TextDirection.rtl : TextDirection.ltr,
-            child: child ?? const SizedBox.shrink(),
+            child: MediaQuery.withClampedTextScaling(
+              minScaleFactor: 0.85,
+              maxScaleFactor: 1.3,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
       theme: _theme,
       home: Directionality(
@@ -173,7 +180,7 @@ class _HomeShellState extends State<HomeShell> {
       HomePage(onOpen: (i) => setState(() => _index = i)),
       const LevelsPage(),
       const RewardsPage(),
-      const AccountPage(),
+      const LeadersPage(),
       const AccountPage(),
     ];
     return Scaffold(
@@ -350,6 +357,14 @@ class _HomePageState extends State<HomePage> {
         () => go(const DuelPage()),
       ],
       [
+        'دووبارەکردنەوەی هەڵەکان',
+        store.missedCount == 0
+            ? 'هیچ هەڵەیەک نییە 🎉'
+            : '${kuNum(store.missedCount)} پرسیار چاوەڕێن',
+        'assets/pictures/shanidar.webp',
+        () => go(const QuizPage(reviewOnly: true)),
+      ],
+      [
         'خەڵات و ئاماژە',
         'دراوی یاری و ئاماژە',
         'assets/pictures/kilim.webp',
@@ -447,6 +462,54 @@ class _HomePageState extends State<HomePage> {
         ),
 
         const _KilimBand(),
+        if (!store.onboardingSeen)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: Card(
+              color: kCard,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '👋 بەخێربێیت بۆ گەشتی کوردستان!',
+                      style: TextStyle(
+                        color: kCream,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      '١. ئاستێک هەڵبژێرە و پەزڵەکە تەواو بکە.\n٢. هەموو ڕۆژێک بگەڕێوە بۆ زنجیرە و ئامانجی ڕۆژانە.\n٣. هەڵەکانت لە «دووبارەکردنەوەی هەڵەکان» دووبارە بکەرەوە.',
+                      style: TextStyle(color: Colors.white70, height: 1.6),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        FilledButton(
+                          onPressed: () {
+                            store.markOnboardingSeen();
+                            widget.onOpen(1);
+                          },
+                          child: const Text('دەست پێ بکە'),
+                        ),
+                        const SizedBox(width: 10),
+                        TextButton(
+                          onPressed: store.markOnboardingSeen,
+                          child: const Text('دوایی'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
           child: Column(
@@ -676,6 +739,7 @@ class _HomePageState extends State<HomePage> {
             child: Card(
               color: kCard,
               child: ListTile(
+                onTap: () => go(const DailyCheckinPage()),
                 leading: Text(ev.emoji, style: const TextStyle(fontSize: 28)),
                 title: Text(
                   ev.title,
@@ -710,55 +774,59 @@ class _HomePageState extends State<HomePage> {
           itemBuilder: (context, i) {
             final x = tiles[i];
             return RepaintBoundary(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: x[3] as VoidCallback,
-                child: ClipRRect(
+              child: Semantics(
+                button: true,
+                label: '${x[0]}، ${x[1]}',
+                child: InkWell(
                   borderRadius: BorderRadius.circular(20),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset(
-                        x[2] as String,
-                        fit: BoxFit.cover,
-                        cacheWidth: 540,
-                      ),
-                      Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Colors.black87],
-                            stops: [.35, 1],
+                  onTap: x[3] as VoidCallback,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          x[2] as String,
+                          fit: BoxFit.cover,
+                          cacheWidth: 540,
+                        ),
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.transparent, Colors.black87],
+                              stops: [.35, 1],
+                            ),
                           ),
                         ),
-                      ),
-                      Positioned(
-                        bottom: 10,
-                        right: 12,
-                        left: 12,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              x[0] as String,
-                              style: const TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.bold,
-                                color: kCream,
+                        Positioned(
+                          bottom: 10,
+                          right: 12,
+                          left: 12,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                x[0] as String,
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                  color: kCream,
+                                ),
                               ),
-                            ),
-                            Text(
-                              x[1] as String,
-                              style: const TextStyle(
-                                color: kGold,
-                                fontSize: 13,
+                              Text(
+                                x[1] as String,
+                                style: const TextStyle(
+                                  color: kGold,
+                                  fontSize: 13,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -825,7 +893,10 @@ class _HomePageState extends State<HomePage> {
                         'ڕۆژ٦ ٨٠🪙',
                         'ڕۆژ٧ ١٥٠🪙 ٣💡',
                       ])
-                        Chip(label: Text(x)),
+                        ActionChip(
+                          label: Text(x),
+                          onPressed: () => go(const DailyCheckinPage()),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -1461,7 +1532,10 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
 /// Quiz session of 10 questions drawn from the real 597 imported
 /// questions (correct answer is first in the data; options are shuffled).
 class QuizPage extends StatefulWidget {
-  const QuizPage({super.key});
+  const QuizPage({super.key, this.reviewOnly = false});
+
+  /// Replay only questions previously answered wrong (missed queue).
+  final bool reviewOnly;
 
   @override
   State<QuizPage> createState() => _QuizPageState();
@@ -1469,14 +1543,28 @@ class QuizPage extends StatefulWidget {
 
 class _QuizPageState extends State<QuizPage> {
   List<QuizQuestion>? _session;
+  List<int> _sessionIdx = const [];
   List<String> _options = const [];
   int _q = 0;
   int _score = 0;
   String? _picked;
 
   void _start(GameData data) {
-    final pool = [...data.quiz]..shuffle(Random());
-    _session = pool.take(10).toList();
+    if (widget.reviewOnly) {
+      _sessionIdx = [
+        for (final k in AppStore.instance.missedKeys('quiz'))
+          if (int.tryParse(k.split(':').last) case final i?
+              when i >= 0 && i < data.quiz.length)
+            i,
+      ]..shuffle(Random());
+      _session = [for (final i in _sessionIdx.take(10)) data.quiz[i]];
+      _sessionIdx = _sessionIdx.take(10).toList();
+    } else {
+      _sessionIdx = List.generate(data.quiz.length, (i) => i)
+        ..shuffle(Random());
+      _sessionIdx = _sessionIdx.take(10).toList();
+      _session = [for (final i in _sessionIdx) data.quiz[i]];
+    }
     _q = 0;
     _score = 0;
     _picked = null;
@@ -1501,6 +1589,27 @@ class _QuizPageState extends State<QuizPage> {
           );
           return const Center(child: CircularProgressIndicator(color: kGold));
         }
+        if (_session!.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('🎉', style: TextStyle(fontSize: 56)),
+                const Text(
+                  'هیچ هەڵەیەک نییە بۆ دووبارەکردنەوە — ئافەرین!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 22, color: kCream),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: const Text('گەڕانەوە'),
+                ),
+              ],
+            ),
+          );
+        }
         if (_q >= _session!.length) {
           return Padding(
             padding: const EdgeInsets.all(20),
@@ -1517,6 +1626,21 @@ class _QuizPageState extends State<QuizPage> {
                   onPressed: () => setState(() => _start(data)),
                   child: Text(S(AppStore.instance.lang).again),
                 ),
+                if (AppStore.instance.missedKeys('quiz').isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.replay),
+                    onPressed:
+                        () => Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (_) => const QuizPage(reviewOnly: true),
+                          ),
+                        ),
+                    label: Text(
+                      'دووبارەکردنەوەی هەڵەکان (${kuNum(AppStore.instance.missedKeys('quiz').length)})',
+                    ),
+                  ),
+                ],
               ],
             ),
           );
@@ -1527,7 +1651,7 @@ class _QuizPageState extends State<QuizPage> {
           padding: const EdgeInsets.all(20),
           children: [
             _PageTitle(
-              'پرسیار و وەڵام',
+              widget.reviewOnly ? 'دووبارەکردنەوەی هەڵەکان' : 'پرسیار و وەڵام',
               '${kuNum(data.quiz.length)} پرسیار • هەر جارێک ١٠ پرسیار',
             ),
             Text(
@@ -1582,7 +1706,16 @@ class _QuizPageState extends State<QuizPage> {
                           ? null
                           : () => setState(() {
                             _picked = option;
-                            if (option == correct) _score++;
+                            if (option == correct) {
+                              _score++;
+                              AppStore.instance.recordCorrect(
+                                'quiz:${_sessionIdx[_q]}',
+                              );
+                            } else {
+                              AppStore.instance.recordMissed(
+                                'quiz:${_sessionIdx[_q]}',
+                              );
+                            }
                           }),
                   child: Text(
                     option,

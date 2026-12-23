@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
-import 'main.dart' show kBg, kCard, kCream, kGold, kGreen;
+import 'main.dart' show LevelsPage, QuizPage, kBg, kCard, kCream, kGold, kGreen;
 
 /// App-wide sound setting, persisted in AppStore.
 class SoundSettings {
@@ -143,8 +143,11 @@ int dailyLevel(DateTime date) =>
 
 /// Check-in streak ending today/yesterday, with one grace day:
 /// a single missed day is bridged, two in a row break the streak.
-int checkinStreak(Set<DateTime> days, DateTime today,
-    {Set<DateTime> grace = const {}}) {
+int checkinStreak(
+  Set<DateTime> days,
+  DateTime today, {
+  Set<DateTime> grace = const {},
+}) {
   DateTime d(DateTime x) => DateTime(x.year, x.month, x.day);
   final set = days.map(d).toSet();
   final graceSet = grace.map(d).toSet();
@@ -178,16 +181,19 @@ class AlbumQuizQuestion {
 
 /// Build [count] deterministic-ish questions from album cards that have
 /// a photo. Options are distinct cards; correct answer included once.
-List<AlbumQuizQuestion> buildAlbumQuiz(List<AlbumCard> album, Random rng,
-    {int count = 5}) {
+List<AlbumQuizQuestion> buildAlbumQuiz(
+  List<AlbumCard> album,
+  Random rng, {
+  int count = 5,
+}) {
   final pool = album.where((c) => c.photoAsset != null).toList();
   if (pool.length < 4) return const [];
   final picks = [...pool]..shuffle(rng);
   return [
     for (final card in picks.take(count))
       AlbumQuizQuestion(card, () {
-        final others = pool.where((c) => c.id != card.id).toList()
-          ..shuffle(rng);
+        final others =
+            pool.where((c) => c.id != card.id).toList()..shuffle(rng);
         return [card, ...others.take(3)]..shuffle(rng);
       }()),
   ];
@@ -622,6 +628,10 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                 Card(
                   color: kCard,
                   child: ListTile(
+                    onTap:
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const LevelsPage()),
+                        ),
                     leading: const Icon(Icons.calendar_today, color: kGold),
                     title: Text(
                       'پەزڵی ئەمڕۆ: ئاستی ${kuNum(dailyLevel(now))}',
@@ -660,9 +670,7 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                             for (var i = 6; i >= 0; i--)
                               Builder(
                                 builder: (_) {
-                                  final day = today.subtract(
-                                    Duration(days: i),
-                                  );
+                                  final day = today.subtract(Duration(days: i));
                                   final done = store.checkedIn(day);
                                   final grace = store.graceUsedOn(day);
                                   return Column(
@@ -789,8 +797,7 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                         ),
                         value: store.reminderOptIn,
                         activeThumbColor: kGold,
-                        onChanged:
-                            (v) => store.setReminder(optIn: v),
+                        onChanged: (v) => store.setReminder(optIn: v),
                       ),
                       if (store.reminderOptIn)
                         Padding(
@@ -833,6 +840,30 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                         () => Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => const AlbumMiniQuizPage(),
+                          ),
+                        ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  color: kCard,
+                  child: ListTile(
+                    leading: const Icon(Icons.replay, color: kGold),
+                    title: const Text(
+                      'دووبارەکردنەوەی هەڵەکان',
+                      style: TextStyle(color: kCream, fontSize: 18),
+                    ),
+                    subtitle: Text(
+                      store.missedCount == 0
+                          ? 'هیچ هەڵەیەک نییە — ئافەرین! 🎉'
+                          : '${kuNum(store.missedCount)} پرسیار چاوەڕێی دووبارەکردنەوەن',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    trailing: const Icon(Icons.chevron_left, color: kGold),
+                    onTap:
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const QuizPage(reviewOnly: true),
                           ),
                         ),
                   ),
@@ -897,8 +928,7 @@ class _AlbumMiniQuizPageState extends State<AlbumMiniQuizPage> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed:
-                        () => setState(() => _start(snap.data!.album)),
+                    onPressed: () => setState(() => _start(snap.data!.album)),
                     child: const Text('دووبارە یاری بکە'),
                   ),
                 ],
@@ -957,7 +987,16 @@ class _AlbumMiniQuizPageState extends State<AlbumMiniQuizPage> {
                               SoundSettings.click();
                               setState(() {
                                 _picked = option;
-                                if (q.isCorrect(option)) _score++;
+                                if (q.isCorrect(option)) {
+                                  _score++;
+                                  AppStore.instance.recordCorrect(
+                                    'album:${q.card.id}',
+                                  );
+                                } else {
+                                  AppStore.instance.recordMissed(
+                                    'album:${q.card.id}',
+                                  );
+                                }
                               });
                               Future.delayed(
                                 const Duration(milliseconds: 1100),
@@ -967,9 +1006,7 @@ class _AlbumMiniQuizPageState extends State<AlbumMiniQuizPage> {
                                     _picked = null;
                                     if (_index + 1 >= questions.length) {
                                       _finished = true;
-                                      AppStore.instance.recordAlbumQuiz(
-                                        _score,
-                                      );
+                                      AppStore.instance.recordAlbumQuiz(_score);
                                     } else {
                                       _index++;
                                     }
