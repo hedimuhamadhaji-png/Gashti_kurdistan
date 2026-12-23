@@ -1,4 +1,3 @@
-
 name: Android build
 on:
   workflow_dispatch:
@@ -11,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Restore binary assets (stored base64 for snapshot push)
+      - name: Restore binary assets
         run: |
           find ci-assets -name '*.b64' | while read f; do
             out="${f#ci-assets/}"; out="${out%.b64}"
@@ -19,7 +18,6 @@ jobs:
             base64 -d "$f" > "$out"
           done
           chmod +x android/gradlew
-          ls -la assets/audio | head
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,7 +30,7 @@ jobs:
       - run: flutter test
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
-        with
+        with:
           name: geshti-kurdistan-apk
           path: build/app/outputs/flutter-apk/app-release.apk
       - name: Publish test APK as release
@@ -41,4 +39,4 @@ jobs:
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk geshti-kurdistan-test.apk
           sha256sum geshti-kurdistan-test.apk > geshti-kurdistan-test.apk.sha256
-          gh release create "test-${{ github.run_number }}" geshti-kurdistan-test.apk geshti-kurdistan-test.apk.sha256 --title "Kurd Journey test APK ${{ github.run_number }}" --notes "Test build for Hedi Haji. Download geshti-kurdistan-test.apk and install on Android."
+          gh release create "test-${{ github.run_number }}" geshti-kurdistan-test.apk geshti-kurdistan-test.apk.sha256 --title "Kurd Journey test APK" --notes "Test build for Hedi Haji."
