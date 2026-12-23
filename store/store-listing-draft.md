@@ -48,6 +48,10 @@ Kurdish, Arabic and English, works offline.
 Everyone. No violence/gambling. Historical articles mention Anfal/Halabja
 factually. In-game coins have no real value.
 
-## Licence warning
-Landmark/place photos are internet-sourced in the web game; licences are
-NOT verified. Verify/replace every image before commercial release.
+## Licence note (23 December 2026)
+App images replaced licence-clean: 216 Wikimedia Commons photos
+(Public domain/CC0/CC BY/CC BY-SA, attribution in app Settings ->
+Image Credits) + 52 own illustrated cards + own-drawn flag.
+Per-image record: assets/data/image_credits.json. Other blockers
+(voice terms, icon provenance, trader details) still open — see
+licence register. Web version still uses old images.

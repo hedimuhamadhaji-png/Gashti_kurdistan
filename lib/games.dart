@@ -734,6 +734,16 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
               ),
               ListTile(
+                leading: const Icon(Icons.photo_library, color: kGold),
+                title: const Text(
+                  'سەرچاوەی وێنەکان',
+                  style: TextStyle(color: kCream),
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ImageCreditsPage()),
+                ),
+              ),
+              ListTile(
                 leading: const Icon(Icons.bug_report, color: kGold),
                 title: const Text(
                   'هەڵە ڕاپۆرت بکە',

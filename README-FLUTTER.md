@@ -144,3 +144,19 @@ version meanwhile.
 - QA tests (test/qa_rtl_audio_test.dart): ku/ar RTL + en LTR root
   direction, rewards page free of price/shop wording, duel disabled,
   card/history/music audio manifests and assets verified.
+
+## Stage 9 (23 December 2026): licence-clean images (P0)
+- All 269 unverified internet photos replaced, filenames kept:
+  216 freely-licensed Wikimedia Commons photos (Public domain/CC0/
+  CC BY/CC BY-SA only; identity via Wikidata P18 or Commons title +
+  regional context, wrong-subject picks manually fixed), 52 original
+  illustrated place cards + own-drawn Kurdistan flag where no strict
+  Commons match existed. 5 culture placeholders also own illustrations.
+- Per-image author/licence/source: assets/data/image_credits.json,
+  shown in app Settings -> Image Credits (attribution for CC BY/BY-SA;
+  keep in every release). Script: tools/replace_images_licence_clean.py.
+  Map: "Great Kurdistan Map" by Niron Darwesh, CC BY-SA 4.0.
+- Golden screenshots regenerated from cleared assets. Analyze clean,
+  non-golden tests pass (jigsaw golden is shuffle-flaky, CI-skipped).
+- Web Space kurdish-puzzle-1000 still has the old images: replace
+  there too before monetising the web version.
