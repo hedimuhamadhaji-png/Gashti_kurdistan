@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 
 /// Real content imported from the web game (tools/import_web_data.ts):
@@ -22,40 +23,67 @@ class GameData {
   final List<HistoryArticle> history;
   final List<AlbumCard> album;
 
-  static GameData? _cache;
+  static Future<GameData>? _loading;
 
-  static Future<GameData> load() async {
-    if (_cache != null) return _cache!;
-    Future<dynamic> json(String name) async =>
-        jsonDecode(await rootBundle.loadString('assets/data/$name'));
-    final pictures = (await json('pictures.json') as List)
-        .map((e) => Picture.fromJson(e as Map<String, dynamic>))
-        .toList();
-    final levelsJson = await json('levels.json') as Map<String, dynamic>;
-    final chapters = (levelsJson['chapters'] as List)
-        .map((e) => (e as Map).cast<String, dynamic>())
-        .toList();
-    final levels = (levelsJson['levels'] as List)
-        .map((e) => LevelDef.fromJson(e as Map<String, dynamic>))
-        .toList();
-    final quiz = (await json('quiz.json') as List)
-        .map((e) => QuizQuestion.fromJson(e as Map<String, dynamic>))
-        .toList();
-    final history = (await json('history.json') as List)
-        .map((e) => HistoryArticle.fromJson(e as Map<String, dynamic>))
-        .toList();
-    final album = (await json('album.json') as List)
-        .map((e) => AlbumCard.fromJson(e as Map<String, dynamic>))
-        .toList();
-    return _cache = GameData._(
-      pictures,
-      chapters,
-      levels,
-      quiz,
-      history,
-      album,
-    );
+  /// Cached future: every caller (and every rebuild) shares one load,
+  /// so [FutureBuilder]s never resubscribe or restart the parse.
+  /// A failed load is not cached, so a later call can retry.
+  static Future<GameData> load() =>
+      _loading ??= _load().catchError((Object e, StackTrace s) {
+        // Clear before rethrowing so the next call retries; no other
+        // load can have started meanwhile because _loading was set.
+        _loading = null;
+        Error.throwWithStackTrace(e, s);
+      });
+
+  static Future<GameData> _load() async {
+    // Fetch all five files in parallel, then decode + build the model
+    // objects in a background isolate so the first frame / spinner
+    // never stalls on JSON parsing. On web, compute() falls back to
+    // running after a frame pump on the main isolate.
+    final raw = await Future.wait([
+      for (final name in const [
+        'pictures.json',
+        'levels.json',
+        'quiz.json',
+        'history.json',
+        'album.json',
+      ])
+        rootBundle.loadString('assets/data/$name'),
+    ]);
+    return compute(_parseGameData, raw, debugLabel: 'parseGameData');
   }
+}
+
+/// Top-level so it can run in a [compute] isolate. Input is the raw
+/// JSON strings in the order requested by [GameData._load].
+GameData _parseGameData(List<String> raw) {
+  final pictures =
+      (jsonDecode(raw[0]) as List)
+          .map((e) => Picture.fromJson(e as Map<String, dynamic>))
+          .toList();
+  final levelsJson = jsonDecode(raw[1]) as Map<String, dynamic>;
+  final chapters =
+      (levelsJson['chapters'] as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+  final levels =
+      (levelsJson['levels'] as List)
+          .map((e) => LevelDef.fromJson(e as Map<String, dynamic>))
+          .toList();
+  final quiz =
+      (jsonDecode(raw[2]) as List)
+          .map((e) => QuizQuestion.fromJson(e as Map<String, dynamic>))
+          .toList();
+  final history =
+      (jsonDecode(raw[3]) as List)
+          .map((e) => HistoryArticle.fromJson(e as Map<String, dynamic>))
+          .toList();
+  final album =
+      (jsonDecode(raw[4]) as List)
+          .map((e) => AlbumCard.fromJson(e as Map<String, dynamic>))
+          .toList();
+  return GameData._(pictures, chapters, levels, quiz, history, album);
 }
 
 String ku(Map<String, dynamic>? m) => (m?['ku'] ?? '') as String;
@@ -64,8 +92,8 @@ class Picture {
   Picture.fromJson(Map<String, dynamic> j)
     : index = j['index'] as int,
       file = j['file'] as String,
-      name = (j['name'] as Map).cast<String, dynamic>(),
-      info = (j['info'] as Map).cast<String, dynamic>(),
+      name = Map<String, dynamic>.from(j['name'] as Map),
+      info = Map<String, dynamic>.from(j['info'] as Map),
       premium = j['premium'] as bool;
   final int index;
   final String file;
@@ -80,7 +108,7 @@ class LevelDef {
     : level = j['level'] as int,
       chapter = j['chapter'] as int,
       picture = j['picture'] as int,
-      grids = (j['grids'] as Map).cast<String, dynamic>(),
+      grids = Map<String, dynamic>.from(j['grids'] as Map),
       premium = j['premium'] as bool;
   final int level;
   final int chapter;
@@ -96,7 +124,7 @@ class QuizQuestion {
       pic = j['pic'] as int?,
       category = j['cat'] as String?,
       text = (j['text'] as Map).map(
-        (k, v) => MapEntry(k as String, (v as List).cast<String>()),
+        (k, v) => MapEntry(k as String, List<String>.from(v as List)),
       );
   final int difficulty;
   final int? pic;
@@ -114,12 +142,12 @@ class HistoryArticle {
       category = j['category'] as String,
       pic = j['pic'],
       img = j['img'] as String?,
-      era = (j['era'] as Map).cast<String, dynamic>(),
-      title = (j['title'] as Map).cast<String, dynamic>(),
+      era = Map<String, dynamic>.from(j['era'] as Map),
+      title = Map<String, dynamic>.from(j['title'] as Map),
       body = (j['body'] as Map).map(
-        (k, v) => MapEntry(k as String, (v as List).cast<String>()),
+        (k, v) => MapEntry(k as String, List<String>.from(v as List)),
       ),
-      fact = (j['fact'] as Map).cast<String, dynamic>(),
+      fact = Map<String, dynamic>.from(j['fact'] as Map),
       sourceName = (j['sourceName'] ?? '') as String,
       sourceUrl = (j['sourceUrl'] ?? '') as String;
   final String id;

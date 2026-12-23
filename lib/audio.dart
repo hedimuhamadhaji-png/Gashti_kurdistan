@@ -33,22 +33,26 @@ class CardAudioPlayer {
   final _changes = StreamController<String?>.broadcast();
   Stream<String?> get changes => _changes.stream;
 
-  static List<CardAudio>? _manifest;
+  static Future<List<CardAudio>>? _manifest;
+  static final Map<int, Future<CardAudio?>> _byOrder = {};
 
-  static Future<List<CardAudio>> manifest() async {
-    if (_manifest != null) return _manifest!;
-    final raw = await rootBundle.loadString('assets/data/card_audio.json');
-    return _manifest = (jsonDecode(raw) as List)
-        .map((e) => CardAudio.fromJson(e as Map<String, dynamic>))
-        .toList();
-  }
+  /// Cached future: concurrent/repeat callers share one load+parse,
+  /// and [FutureBuilder]s get an identical future on every rebuild.
+  static Future<List<CardAudio>> manifest() =>
+      _manifest ??= () async {
+        final raw = await rootBundle.loadString('assets/data/card_audio.json');
+        return (jsonDecode(raw) as List)
+            .map((e) => CardAudio.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }();
 
   /// Album order is 1-based and matches manifest order.
-  static Future<CardAudio?> forAlbumOrder(int order) async {
-    final all = await manifest();
-    if (order < 1 || order > all.length) return null;
-    return all[order - 1];
-  }
+  static Future<CardAudio?> forAlbumOrder(int order) =>
+      _byOrder.putIfAbsent(order, () async {
+        final all = await manifest();
+        if (order < 1 || order > all.length) return null;
+        return all[order - 1];
+      });
 
   Future<void> play(CardAudio card) async {
     await stop();
@@ -78,23 +82,29 @@ class CardAudioPlayer {
 /// History narration: 19 recorded articles bundled as MP3
 /// (assets/audio/history/), traditional-games not recorded yet.
 class HistoryAudio {
-  static Map<String, String?>? _map;
+  static Future<Map<String, String?>>? _manifest;
+  static final Map<String, Future<String?>> _byArticle = {};
 
-  static Future<Map<String, String?>> manifest() async {
-    if (_map != null) return _map!;
-    try {
-      final raw = await rootBundle.loadString('assets/data/history_audio.json');
-      _map = (jsonDecode(raw) as Map).map(
-        (k, v) => MapEntry(k as String, v as String?),
-      );
-    } catch (_) {
-      _map = {};
-    }
-    return _map!;
-  }
+  /// Cached future: concurrent/repeat callers share one load+parse,
+  /// and [FutureBuilder]s get an identical future on every rebuild.
+  static Future<Map<String, String?>> manifest() =>
+      _manifest ??= () async {
+        try {
+          final raw = await rootBundle.loadString(
+            'assets/data/history_audio.json',
+          );
+          return (jsonDecode(raw) as Map).map(
+            (k, v) => MapEntry(k as String, v as String?),
+          );
+        } catch (_) {
+          return <String, String?>{};
+        }
+      }();
 
-  static Future<String?> assetFor(String articleId) async =>
-      (await manifest())[articleId];
+  static Future<String?> assetFor(String articleId) => _byArticle.putIfAbsent(
+    articleId,
+    () async => (await manifest())[articleId],
+  );
 }
 
 class HistoryAudioPlayer {

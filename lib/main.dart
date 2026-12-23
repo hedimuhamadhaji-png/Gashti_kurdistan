@@ -16,19 +16,28 @@ import 'online.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Only the app store blocks the first frame: language, progress and
+  // the music choice are needed to render/play correctly.
   await AppStore.instance.load();
   AppStore.onSync = SyncQueue.instance.enqueue;
   AppStore.onDeleteLocalData = () async {
     await SyncQueue.instance.clearAll();
     await DuelStore.instance.clearAll();
   };
-  await SyncQueue.instance.load();
-  await DuelStore.instance.load();
-  SyncQueue.instance.flush(); // no-op while offline; sends when backend live
-  if (AppStore.instance.music != 'none') {
-    MusicPlayer.instance.play(AppStore.instance.music);
-  }
   runApp(const GeshtiApp());
+  // Deferred until after runApp so none of these delay the first
+  // frame. Each runs independently: a slow/failed one cannot block
+  // the others. SyncQueue/DuelStore loads are race-safe against
+  // enqueues/creates that happen while they are still loading.
+  unawaited(
+    SyncQueue.instance.load().then(
+      (_) => SyncQueue.instance.flush(),
+    ), // flush is a no-op while offline; sends when backend live
+  );
+  unawaited(DuelStore.instance.load());
+  if (AppStore.instance.music != 'none') {
+    unawaited(MusicPlayer.instance.play(AppStore.instance.music));
+  }
 }
 
 const kBg = Color(0xFF0C100C);
@@ -70,19 +79,59 @@ class _CkbCupertinoDelegate
   bool shouldReload(_CkbCupertinoDelegate old) => false;
 }
 
-class GeshtiApp extends StatelessWidget {
+/// Rebuilds [MaterialApp] only when the language actually changes.
+/// Other [AppStore] notifications (coins, difficulty, progress, ...)
+/// are handled by scoped listeners in the pages that display them,
+/// so they no longer rebuild the whole app/navigator.
+class GeshtiApp extends StatefulWidget {
   const GeshtiApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: AppStore.instance,
-      builder: (context, _) => _app(),
-    );
+  State<GeshtiApp> createState() => _GeshtiAppState();
+}
+
+class _GeshtiAppState extends State<GeshtiApp> {
+  AppLang _lang = AppStore.instance.lang;
+
+  static final _theme = ThemeData(
+    brightness: Brightness.dark,
+    scaffoldBackgroundColor: kBg,
+    // Vazirmatn primary (bundled, OFL), Noto Sans Arabic fallback.
+    fontFamily: 'Vazirmatn',
+    fontFamilyFallback: const ['NotoSansArabic'],
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: kGreen,
+      brightness: Brightness.dark,
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: kBg,
+      foregroundColor: kCream,
+      elevation: 0,
+    ),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    AppStore.instance.addListener(_onStoreChanged);
   }
 
-  Widget _app() {
+  @override
+  void dispose() {
+    AppStore.instance.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
     final lang = AppStore.instance.lang;
+    if (lang != _lang) setState(() => _lang = lang);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Pick up a language set directly on the store (no notification)
+    // whenever this widget rebuilds for another reason.
+    final lang = _lang = AppStore.instance.lang;
     return MaterialApp(
       title: 'Kurd Journey',
       debugShowCheckedModeBanner: false,
@@ -99,22 +148,7 @@ class GeshtiApp extends StatelessWidget {
             textDirection: lang.isRtl ? TextDirection.rtl : TextDirection.ltr,
             child: child ?? const SizedBox.shrink(),
           ),
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: kBg,
-        // Vazirmatn primary (bundled, OFL), Noto Sans Arabic fallback.
-        fontFamily: 'Vazirmatn',
-        fontFamilyFallback: const ['NotoSansArabic'],
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: kGreen,
-          brightness: Brightness.dark,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: kBg,
-          foregroundColor: kCream,
-          elevation: 0,
-        ),
-      ),
+      theme: _theme,
       home: Directionality(
         textDirection: lang.isRtl ? TextDirection.rtl : TextDirection.ltr,
         child: const HomeShell(),
@@ -177,14 +211,24 @@ class _HomeShellState extends State<HomeShell> {
 }
 
 /// Loads the imported game data, showing a spinner meanwhile.
-class DataBuilder extends StatelessWidget {
+/// The future is created once in [State.initState] (and [GameData]
+/// caches it globally), so rebuilds never restart or resubscribe
+/// to the load.
+class DataBuilder extends StatefulWidget {
   const DataBuilder({super.key, required this.builder});
   final Widget Function(GameData data) builder;
 
   @override
+  State<DataBuilder> createState() => _DataBuilderState();
+}
+
+class _DataBuilderState extends State<DataBuilder> {
+  late final Future<GameData> _future = GameData.load();
+
+  @override
   Widget build(BuildContext context) {
     return FutureBuilder<GameData>(
-      future: GameData.load(),
+      future: _future,
       builder: (context, snap) {
         if (snap.hasError) {
           return Center(child: Text('هەڵە: ${snap.error}'));
@@ -192,15 +236,38 @@ class DataBuilder extends StatelessWidget {
         if (!snap.hasData) {
           return const Center(child: CircularProgressIndicator(color: kGold));
         }
-        return builder(snap.data!);
+        return widget.builder(snap.data!);
       },
     );
   }
 }
 
-class HomePage extends StatelessWidget {
+/// Scoped store listener: coins/difficulty/music/completed/lang shown
+/// here stay current without rebuilding the whole MaterialApp.
+class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.onOpen});
   final ValueChanged<int> onOpen;
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  @override
+  void initState() {
+    super.initState();
+    AppStore.instance.addListener(_onStoreChanged);
+  }
+
+  @override
+  void dispose() {
+    AppStore.instance.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = AppStore.instance;
@@ -220,7 +287,7 @@ class HomePage extends StatelessWidget {
         'ئاستەکان',
         '١٠٠٠ ئاست - ١٠ بەش',
         'assets/pictures/erbil-citadel.webp',
-        () => onOpen(1),
+        () => widget.onOpen(1),
       ],
       [
         'پرسیار و وەڵام',
@@ -290,15 +357,19 @@ class HomePage extends StatelessWidget {
       ],
     ];
     return ListView(
+      scrollCacheExtent: ScrollCacheExtent.pixels(800),
       padding: EdgeInsets.zero,
       children: [
         Stack(
           children: [
-            Image.asset(
-              'assets/pictures/erbil-citadel.webp',
-              height: 300,
-              width: double.infinity,
-              fit: BoxFit.cover,
+            RepaintBoundary(
+              child: Image.asset(
+                'assets/pictures/erbil-citadel.webp',
+                height: 300,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                cacheWidth: 720,
+              ),
             ),
             Container(
               height: 300,
@@ -341,6 +412,8 @@ class HomePage extends StatelessWidget {
                       'assets/icon.png',
                       width: 92,
                       height: 92,
+                      cacheWidth: 276,
+                      cacheHeight: 276,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -397,7 +470,7 @@ class HomePage extends StatelessWidget {
                 width: double.infinity,
                 height: 58,
                 child: FilledButton(
-                  onPressed: () => onOpen(1),
+                  onPressed: () => widget.onOpen(1),
                   style: FilledButton.styleFrom(
                     backgroundColor: kGold,
                     foregroundColor: Colors.black,
@@ -421,11 +494,14 @@ class HomePage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   child: Stack(
                     children: [
-                      Image.asset(
-                        'assets/pictures/kurdistan-map-clean.webp',
-                        height: 210,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
+                      RepaintBoundary(
+                        child: Image.asset(
+                          'assets/pictures/kurdistan-map-clean.webp',
+                          height: 210,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          cacheWidth: 720,
+                        ),
                       ),
                       Positioned(
                         bottom: 10,
@@ -532,7 +608,7 @@ class HomePage extends StatelessWidget {
                 style: const TextStyle(color: Colors.white70),
               ),
               trailing: const Icon(Icons.chevron_left, color: kGold),
-              onTap: () => onOpen(1),
+              onTap: () => widget.onOpen(1),
             ),
           ),
         ),
@@ -575,48 +651,57 @@ class HomePage extends StatelessWidget {
           itemCount: tiles.length,
           itemBuilder: (context, i) {
             final x = tiles[i];
-            return InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: x[3] as VoidCallback,
-              child: ClipRRect(
+            return RepaintBoundary(
+              child: InkWell(
                 borderRadius: BorderRadius.circular(20),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.asset(x[2] as String, fit: BoxFit.cover),
-                    Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Colors.black87],
-                          stops: [.35, 1],
+                onTap: x[3] as VoidCallback,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(
+                        x[2] as String,
+                        fit: BoxFit.cover,
+                        cacheWidth: 540,
+                      ),
+                      Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Colors.transparent, Colors.black87],
+                            stops: [.35, 1],
+                          ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      bottom: 10,
-                      right: 12,
-                      left: 12,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            x[0] as String,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.bold,
-                              color: kCream,
+                      Positioned(
+                        bottom: 10,
+                        right: 12,
+                        left: 12,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              x[0] as String,
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.bold,
+                                color: kCream,
+                              ),
                             ),
-                          ),
-                          Text(
-                            x[1] as String,
-                            style: const TextStyle(color: kGold, fontSize: 13),
-                          ),
-                        ],
+                            Text(
+                              x[1] as String,
+                              style: const TextStyle(
+                                color: kGold,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
@@ -828,95 +913,130 @@ class _LevelsPageState extends State<LevelsPage> {
     return DataBuilder(
       builder: (data) {
         final levels = data.levels.where((l) => l.chapter == _chapter).toList();
-        return ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const _PageTitle('ئاستەکان', '١٠٠٠ ئاست لە ١٠ بەشدا'),
-            SizedBox(
-              height: 44,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: data.chapters.length + 1,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, i) {
-                  final label =
-                      i < data.chapters.length
-                          ? '${locNum(i + 1, AppStore.instance.lang)}. ${loc(data.chapters[i], AppStore.instance.lang)}'
-                          : 'زیاتر ⭐';
-                  return ChoiceChip(
-                    label: Text(label),
-                    selected: _chapter == i,
-                    selectedColor: kGold,
-                    onSelected: (_) => setState(() => _chapter = i),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-              ),
-              itemCount: levels.length,
-              itemBuilder: (context, i) {
-                final level = levels[i];
-                final picture = data.pictures[level.picture];
-                return InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap:
-                      () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder:
-                              (_) => Directionality(
-                                textDirection:
-                                    AppStore.instance.lang.isRtl
-                                        ? TextDirection.rtl
-                                        : TextDirection.ltr,
-                                child: PuzzlePlayPage(data: data, level: level),
-                              ),
-                        ),
+        // Scoped listener for completed-level ticks / language, and a
+        // lazy sliver grid: only visible level tiles (of ~100 per
+        // chapter) are built and decoded, instead of a shrink-wrapped
+        // grid building every tile up front.
+        return ListenableBuilder(
+          listenable: AppStore.instance,
+          builder:
+              (context, _) => CustomScrollView(
+                scrollCacheExtent: ScrollCacheExtent.pixels(600),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        children: [
+                          const _PageTitle('ئاستەکان', '١٠٠٠ ئاست لە ١٠ بەشدا'),
+                          SizedBox(
+                            height: 44,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              scrollCacheExtent: ScrollCacheExtent.pixels(300),
+                              itemCount: data.chapters.length + 1,
+                              separatorBuilder:
+                                  (_, _) => const SizedBox(width: 8),
+                              itemBuilder: (context, i) {
+                                final label =
+                                    i < data.chapters.length
+                                        ? '${locNum(i + 1, AppStore.instance.lang)}. ${loc(data.chapters[i], AppStore.instance.lang)}'
+                                        : 'زیاتر ⭐';
+                                return ChoiceChip(
+                                  label: Text(label),
+                                  selected: _chapter == i,
+                                  selectedColor: kGold,
+                                  onSelected:
+                                      (_) => setState(() => _chapter = i),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                       ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Image.asset(picture.asset, fit: BoxFit.cover),
-                        Container(color: Colors.black38),
-                        if (AppStore.instance.completedLevels.contains(
-                          level.level,
-                        ))
-                          const Positioned(
-                            top: 4,
-                            right: 4,
-                            child: Icon(
-                              Icons.check_circle,
-                              color: kGold,
-                              size: 20,
-                            ),
-                          ),
-                        Center(
-                          child: Text(
-                            locNum(level.level, AppStore.instance.lang),
-                            style: const TextStyle(
-                              fontFamily: 'Vazirmatn',
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: kCream,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
-                );
-              },
-            ),
-          ],
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                    sliver: SliverGrid.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                          ),
+                      itemCount: levels.length,
+                      itemBuilder: (context, i) {
+                        final level = levels[i];
+                        final picture = data.pictures[level.picture];
+                        return RepaintBoundary(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap:
+                                () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder:
+                                        (_) => Directionality(
+                                          textDirection:
+                                              AppStore.instance.lang.isRtl
+                                                  ? TextDirection.rtl
+                                                  : TextDirection.ltr,
+                                          child: PuzzlePlayPage(
+                                            data: data,
+                                            level: level,
+                                          ),
+                                        ),
+                                  ),
+                                ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  // Tile is ~85dp wide: decode ~3x, not the
+                                  // full 720px source.
+                                  Image.asset(
+                                    picture.asset,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 270,
+                                  ),
+                                  Container(color: Colors.black38),
+                                  if (AppStore.instance.completedLevels
+                                      .contains(level.level))
+                                    const Positioned(
+                                      top: 4,
+                                      right: 4,
+                                      child: Icon(
+                                        Icons.check_circle,
+                                        color: kGold,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  Center(
+                                    child: Text(
+                                      locNum(
+                                        level.level,
+                                        AppStore.instance.lang,
+                                      ),
+                                      style: const TextStyle(
+                                        fontFamily: 'Vazirmatn',
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.bold,
+                                        color: kCream,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
         );
       },
     );
@@ -1117,77 +1237,89 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
             onSelectionChanged: (v) => _setMode(v.first),
           ),
           const SizedBox(height: 14),
-          AspectRatio(
-            aspectRatio: 1,
-            child:
-                _peek || _won
-                    ? ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Image.asset(_picture.asset, fit: BoxFit.cover),
-                    )
-                    : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final tile = constraints.maxWidth / _n;
-                        return GridView.builder(
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: _n,
-                                mainAxisSpacing: 3,
-                                crossAxisSpacing: 3,
-                              ),
-                          itemCount: _count,
-                          itemBuilder: (context, i) {
-                            final value = _tiles[i];
-                            if (value == 0) {
-                              return const DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: Color(0xFF08150F),
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(8),
+          // Board paint is isolated from the 1s timer text rebuilds.
+          RepaintBoundary(
+            child: AspectRatio(
+              aspectRatio: 1,
+              child:
+                  _peek || _won
+                      ? ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.asset(
+                          _picture.asset,
+                          fit: BoxFit.cover,
+                          cacheWidth: 720,
+                        ),
+                      )
+                      : LayoutBuilder(
+                        builder: (context, constraints) {
+                          final tile = constraints.maxWidth / _n;
+                          return GridView.builder(
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: _n,
+                                  mainAxisSpacing: 3,
+                                  crossAxisSpacing: 3,
+                                ),
+                            itemCount: _count,
+                            itemBuilder: (context, i) {
+                              final value = _tiles[i];
+                              if (value == 0) {
+                                return const DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: Color(0xFF08150F),
+                                    borderRadius: BorderRadius.all(
+                                      Radius.circular(8),
+                                    ),
+                                  ),
+                                );
+                              }
+                              final home =
+                                  _mode == 'arrange' ? value : value - 1;
+                              final row = home ~/ _n, col = home % _n;
+                              return InkWell(
+                                onTap: () => _tap(i),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color:
+                                          _picked == i
+                                              ? kGold
+                                              : Colors.transparent,
+                                      width: 3,
+                                    ),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Stack(
+                                      children: [
+                                        Positioned(
+                                          // RTL: first column is on the right.
+                                          right: -col * tile,
+                                          top: -row * tile,
+                                          width: tile * _n,
+                                          height: tile * _n,
+                                          child: Image.asset(
+                                            _picture.asset,
+                                            fit: BoxFit.cover,
+                                            // Same decode size as the peek
+                                            // image, so all tiles share one
+                                            // cached bitmap.
+                                            cacheWidth: 720,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               );
-                            }
-                            final home = _mode == 'arrange' ? value : value - 1;
-                            final row = home ~/ _n, col = home % _n;
-                            return InkWell(
-                              onTap: () => _tap(i),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color:
-                                        _picked == i
-                                            ? kGold
-                                            : Colors.transparent,
-                                    width: 3,
-                                  ),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Stack(
-                                    children: [
-                                      Positioned(
-                                        // RTL: first column is on the right.
-                                        right: -col * tile,
-                                        top: -row * tile,
-                                        width: tile * _n,
-                                        height: tile * _n,
-                                        child: Image.asset(
-                                          _picture.asset,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
+                            },
+                          );
+                        },
+                      ),
+            ),
           ),
           const SizedBox(height: 16),
           if (_won) ...[
@@ -1353,6 +1485,7 @@ class _QuizPageState extends State<QuizPage> {
                   height: 180,
                   width: double.infinity,
                   fit: BoxFit.cover,
+                  cacheWidth: 800,
                 ),
               ),
               const SizedBox(height: 12),
@@ -1439,92 +1572,113 @@ class _AlbumPageState extends State<AlbumPage> {
             data.album
                 .where((c) => _search.isEmpty || c.name.contains(_search))
                 .toList();
-        return ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            _PageTitle(
-              S(AppStore.instance.lang).albumTitle,
-              '${kuNum(data.album.length)} کارت • وێنە و شوێنەکان',
-            ),
-            TextField(
-              onChanged: (v) => setState(() => _search = v.trim()),
-              decoration: InputDecoration(
-                hintText: S(AppStore.instance.lang).searchHint,
-                prefixIcon: const Icon(Icons.search, color: kGold),
-                filled: true,
-                fillColor: kCard,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
+        // Lazy sliver grid: only visible cards (of 266) are built and
+        // their photos decoded, instead of a shrink-wrapped grid
+        // building and decoding every card up front.
+        return CustomScrollView(
+          scrollCacheExtent: ScrollCacheExtent.pixels(800),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  children: [
+                    _PageTitle(
+                      S(AppStore.instance.lang).albumTitle,
+                      '${kuNum(data.album.length)} کارت • وێنە و شوێنەکان',
+                    ),
+                    TextField(
+                      onChanged: (v) => setState(() => _search = v.trim()),
+                      decoration: InputDecoration(
+                        hintText: S(AppStore.instance.lang).searchHint,
+                        prefixIcon: const Icon(Icons.search, color: kGold),
+                        filled: true,
+                        fillColor: kCard,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 0.85,
-              ),
-              itemCount: cards.length,
-              itemBuilder: (context, i) {
-                final card = cards[i];
-                final picIndex =
-                    card.kind == 'picture'
-                        ? int.tryParse(card.id.substring(3))
-                        : null;
-                final cardAsset =
-                    card.photoAsset ??
-                    (picIndex != null &&
-                            picIndex >= 1 &&
-                            picIndex <= data.pictures.length
-                        ? data.pictures[picIndex - 1].asset
-                        : null);
-                return InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => _showCard(context, data, card),
-                  child: Card(
-                    color: kCard,
-                    margin: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              sliver: SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.85,
+                ),
+                itemCount: cards.length,
+                itemBuilder: (context, i) {
+                  final card = cards[i];
+                  final picIndex =
+                      card.kind == 'picture'
+                          ? int.tryParse(card.id.substring(3))
+                          : null;
+                  final cardAsset =
+                      card.photoAsset ??
+                      (picIndex != null &&
+                              picIndex >= 1 &&
+                              picIndex <= data.pictures.length
+                          ? data.pictures[picIndex - 1].asset
+                          : null);
+                  return RepaintBoundary(
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(16),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        Expanded(
-                          child:
-                              cardAsset != null
-                                  ? Image.asset(
-                                    cardAsset,
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                  )
-                                  : const Center(
-                                    child: Icon(
-                                      Icons.location_city,
-                                      color: kGold,
-                                      size: 34,
-                                    ),
-                                  ),
+                      onTap: () => _showCard(context, data, card),
+                      child: Card(
+                        color: kCard,
+                        margin: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Text(
-                            card.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 14, color: kCream),
-                          ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child:
+                                  cardAsset != null
+                                      ? Image.asset(
+                                        cardAsset,
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                        // Card is ~115dp wide: decode
+                                        // ~3x, not the full 800px photo.
+                                        cacheWidth: 360,
+                                      )
+                                      : const Center(
+                                        child: Icon(
+                                          Icons.location_city,
+                                          color: kGold,
+                                          size: 34,
+                                        ),
+                                      ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Text(
+                                card.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: kCream,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ],
         );
@@ -1566,6 +1720,7 @@ class _AlbumPageState extends State<AlbumPage> {
                         height: 200,
                         width: double.infinity,
                         fit: BoxFit.cover,
+                        cacheWidth: 800,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -1637,6 +1792,7 @@ class HistoryPage extends StatelessWidget {
     return DataBuilder(
       builder: (data) {
         return ListView(
+          scrollCacheExtent: ScrollCacheExtent.pixels(600),
           padding: const EdgeInsets.all(20),
           children: [
             _PageTitle(
@@ -1644,56 +1800,59 @@ class HistoryPage extends StatelessWidget {
               '${kuNum(data.history.length)} بابەت • خوێندنەوە',
             ),
             for (final article in data.history)
-              Card(
-                color: kCard,
-                margin: const EdgeInsets.only(bottom: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
+              RepaintBoundary(
+                child: Card(
+                  color: kCard,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.asset(
-                      _articleAsset(data, article),
-                      width: 56,
-                      height: 56,
-                      fit: BoxFit.cover,
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
                     ),
-                  ),
-                  title: Text(
-                    loc(article.title, AppStore.instance.lang),
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: kCream,
-                    ),
-                  ),
-                  subtitle: Text(
-                    loc(article.era, AppStore.instance.lang),
-                    style: const TextStyle(color: kGold),
-                  ),
-                  trailing: const Icon(Icons.chevron_left, color: kGold),
-                  onTap:
-                      () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder:
-                              (_) => Directionality(
-                                textDirection:
-                                    AppStore.instance.lang.isRtl
-                                        ? TextDirection.rtl
-                                        : TextDirection.ltr,
-                                child: HistoryArticlePage(
-                                  data: data,
-                                  article: article,
-                                ),
-                              ),
-                        ),
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset(
+                        _articleAsset(data, article),
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                        cacheWidth: 168,
                       ),
+                    ),
+                    title: Text(
+                      loc(article.title, AppStore.instance.lang),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: kCream,
+                      ),
+                    ),
+                    subtitle: Text(
+                      loc(article.era, AppStore.instance.lang),
+                      style: const TextStyle(color: kGold),
+                    ),
+                    trailing: const Icon(Icons.chevron_left, color: kGold),
+                    onTap:
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder:
+                                (_) => Directionality(
+                                  textDirection:
+                                      AppStore.instance.lang.isRtl
+                                          ? TextDirection.rtl
+                                          : TextDirection.ltr,
+                                  child: HistoryArticlePage(
+                                    data: data,
+                                    article: article,
+                                  ),
+                                ),
+                          ),
+                        ),
+                  ),
                 ),
               ),
           ],
@@ -1732,6 +1891,7 @@ class HistoryArticlePage extends StatelessWidget {
               height: 220,
               width: double.infinity,
               fit: BoxFit.cover,
+              cacheWidth: 800,
             ),
           ),
           const SizedBox(height: 14),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -62,26 +63,55 @@ class SyncQueue extends ChangeNotifier {
   static final SyncQueue instance = SyncQueue._();
   SyncTransport transport = const OfflineTransport();
   final List<SyncOp> _ops = [];
+  Future<void>? _loading;
   bool _loaded = false;
+  int _generation = 0;
   Future<void> _pendingPersist = Future<void>.value();
   int get pending => _ops.length;
   List<SyncOp> get ops => List.unmodifiable(_ops);
 
-  Future<void> load() async {
-    if (_loaded) return;
-    final p = await SharedPreferences.getInstance();
-    _ops.clear();
-    for (final raw in p.getStringList('syncQueue') ?? const <String>[]) {
-      try {
-        _ops.add(SyncOp.fromJson(jsonDecode(raw) as Map<String, dynamic>));
-      } catch (_) {}
+  /// Safe to start after runApp and to call repeatedly: concurrent
+  /// callers share one load, and ops enqueued while it is in flight
+  /// are kept (appended after the persisted ones) instead of being
+  /// cleared by it. A [clearAll] during the load wins over disk.
+  Future<void> load() =>
+      _loaded ? Future<void>.value() : (_loading ??= _load());
+
+  Future<void> _load() async {
+    final generation = _generation;
+    try {
+      final p = await SharedPreferences.getInstance();
+      final persisted = <SyncOp>[];
+      for (final raw in p.getStringList('syncQueue') ?? const <String>[]) {
+        try {
+          persisted.add(
+            SyncOp.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+          );
+        } catch (_) {}
+      }
+      if (generation == _generation) {
+        final persistedIds = persisted.map((o) => o.id).toSet();
+        final queuedWhileLoading =
+            _ops.where((o) => !persistedIds.contains(o.id)).toList();
+        _ops
+          ..clear()
+          ..addAll(persisted)
+          ..addAll(queuedWhileLoading);
+      }
+      _loaded = true;
+      notifyListeners();
+    } catch (_) {
+      _loading = null; // allow a later retry
+      rethrow;
     }
-    _loaded = true;
-    notifyListeners();
   }
 
   Future<void> _persist() {
     _pendingPersist = _pendingPersist.then((_) async {
+      // Never overwrite the persisted queue before it has been read.
+      try {
+        await _loading;
+      } catch (_) {}
       final p = await SharedPreferences.getInstance();
       await p.setStringList(
         'syncQueue',
@@ -93,6 +123,7 @@ class SyncQueue extends ChangeNotifier {
 
   /// Delete every queued op, in memory and on disk (account deletion).
   Future<void> clearAll() async {
+    _generation++;
     _ops.clear();
     notifyListeners();
     await _pendingPersist;
@@ -110,6 +141,7 @@ class SyncQueue extends ChangeNotifier {
       ),
     );
     notifyListeners();
+    unawaited(load());
     _persist();
   }
 
@@ -177,26 +209,52 @@ class DuelStore extends ChangeNotifier {
   DuelStore._();
   static final DuelStore instance = DuelStore._();
   final List<DuelChallenge> challenges = [];
+  Future<void>? _loading;
   bool _loaded = false;
+  int _generation = 0;
   Future<void> _pendingPersist = Future<void>.value();
 
-  Future<void> load() async {
-    if (_loaded) return;
-    final p = await SharedPreferences.getInstance();
-    challenges.clear();
-    for (final raw in p.getStringList('duels') ?? const <String>[]) {
-      try {
-        challenges.add(
-          DuelChallenge.fromJson(jsonDecode(raw) as Map<String, dynamic>),
-        );
-      } catch (_) {}
+  /// Safe to start after runApp and to call repeatedly: concurrent
+  /// callers share one load, and challenges created while it is in
+  /// flight are kept (newest first, ahead of the persisted ones)
+  /// instead of being cleared by it. A [clearAll] during the load
+  /// wins over disk.
+  Future<void> load() =>
+      _loaded ? Future<void>.value() : (_loading ??= _load());
+
+  Future<void> _load() async {
+    final generation = _generation;
+    try {
+      final p = await SharedPreferences.getInstance();
+      final persisted = <DuelChallenge>[];
+      for (final raw in p.getStringList('duels') ?? const <String>[]) {
+        try {
+          persisted.add(
+            DuelChallenge.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+          );
+        } catch (_) {}
+      }
+      if (generation == _generation) {
+        final createdWhileLoading = List<DuelChallenge>.of(challenges);
+        challenges
+          ..clear()
+          ..addAll(createdWhileLoading)
+          ..addAll(persisted);
+      }
+      _loaded = true;
+      notifyListeners();
+    } catch (_) {
+      _loading = null; // allow a later retry
+      rethrow;
     }
-    _loaded = true;
-    notifyListeners();
   }
 
   Future<void> _persist() {
     _pendingPersist = _pendingPersist.then((_) async {
+      // Never overwrite the persisted challenges before reading them.
+      try {
+        await _loading;
+      } catch (_) {}
       final p = await SharedPreferences.getInstance();
       await p.setStringList(
         'duels',
@@ -208,6 +266,7 @@ class DuelStore extends ChangeNotifier {
 
   /// Delete every duel challenge, in memory and on disk.
   Future<void> clearAll() async {
+    _generation++;
     challenges.clear();
     notifyListeners();
     await _pendingPersist;
@@ -230,6 +289,7 @@ class DuelStore extends ChangeNotifier {
     challenges.insert(0, c);
     SyncQueue.instance.enqueue('duel', c.toJson());
     notifyListeners();
+    unawaited(load());
     _persist();
     return c;
   }
@@ -256,6 +316,7 @@ class DuelStore extends ChangeNotifier {
     if (c.won) AppStore.instance.addCoins(40);
     SyncQueue.instance.enqueue('duel', c.toJson());
     notifyListeners();
+    unawaited(load());
     _persist();
     return c;
   }

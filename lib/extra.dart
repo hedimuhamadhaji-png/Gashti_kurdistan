@@ -121,6 +121,9 @@ class MapPage extends StatefulWidget {
 
 class _MapPageState extends State<MapPage> {
   String _search = '';
+
+  // GameData.load() returns a cached future, so this FutureBuilder
+  // never resubscribes on rebuild.
   @override
   Widget build(BuildContext context) => _page(
     _t('نەخشەی کوردستان', 'خريطة كردستان', 'Kurdistan Map'),
@@ -131,55 +134,83 @@ class _MapPageState extends State<MapPage> {
             (snap.data?.album ?? const <AlbumCard>[])
                 .where((c) => c.kind == 'place')
                 .where((c) => _search.isEmpty || c.name.contains(_search))
+                .take(60)
                 .toList();
-        return ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: InteractiveViewer(
-                minScale: 1,
-                maxScale: 5,
-                child: Image.asset(
-                  'assets/pictures/kurdistan-map-clean.webp',
-                  fit: BoxFit.cover,
+        // Lazy sliver list: only visible place rows are built and
+        // their thumbnails decoded.
+        return CustomScrollView(
+          scrollCacheExtent: ScrollCacheExtent.pixels(600),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: InteractiveViewer(
+                        minScale: 1,
+                        maxScale: 5,
+                        child: Image.asset(
+                          'assets/pictures/kurdistan-map-clean.webp',
+                          fit: BoxFit.cover,
+                          // Kept high: this image is pinch-zoomed.
+                          cacheWidth: 1024,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      onChanged: (v) => setState(() => _search = v.trim()),
+                      decoration: InputDecoration(
+                        hintText: S(AppStore.instance.lang).searchHint,
+                        prefixIcon: const Icon(Icons.search, color: _gold),
+                        filled: true,
+                        fillColor: _card,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 14),
-            TextField(
-              onChanged: (v) => setState(() => _search = v.trim()),
-              decoration: InputDecoration(
-                hintText: S(AppStore.instance.lang).searchHint,
-                prefixIcon: const Icon(Icons.search, color: _gold),
-                filled: true,
-                fillColor: _card,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              sliver: SliverList.builder(
+                itemCount: places.length,
+                itemBuilder: (context, i) {
+                  final c = places[i];
+                  return RepaintBoundary(
+                    child: Card(
+                      color: _card,
+                      child: ListTile(
+                        leading:
+                            c.photoAsset == null
+                                ? const Icon(Icons.location_city, color: _gold)
+                                : ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.asset(
+                                    c.photoAsset!,
+                                    width: 52,
+                                    height: 52,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 156,
+                                  ),
+                                ),
+                        title: Text(
+                          c.name,
+                          style: const TextStyle(color: _cream),
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
-            const SizedBox(height: 12),
-            for (final c in places.take(60))
-              Card(
-                color: _card,
-                child: ListTile(
-                  leading:
-                      c.photoAsset == null
-                          ? const Icon(Icons.location_city, color: _gold)
-                          : ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.asset(
-                              c.photoAsset!,
-                              width: 52,
-                              height: 52,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                  title: Text(c.name, style: const TextStyle(color: _cream)),
-                ),
-              ),
           ],
         );
       },
@@ -358,18 +389,29 @@ class TermsPage extends StatelessWidget {
 /// tools/replace_images_licence_clean.py (23 December 2026).
 class ImageCreditsPage extends StatelessWidget {
   const ImageCreditsPage({super.key});
+
+  /// Loaded and parsed once; rebuilds reuse the same future/result
+  /// instead of re-decoding the credits JSON every time.
+  static Future<List<Map<String, dynamic>>>? _entries;
+  static Future<List<Map<String, dynamic>>> _loadEntries() =>
+      _entries ??= rootBundle
+          .loadString('assets/data/image_credits.json')
+          .then(
+            (raw) => (jsonDecode(raw) as List).cast<Map<String, dynamic>>(),
+          );
+
   @override
   Widget build(BuildContext context) => _page(
     _t('سەرچاوەی وێنەکان', 'مصادر الصور', 'Image Credits'),
-    FutureBuilder<String>(
-      future: rootBundle.loadString('assets/data/image_credits.json'),
+    FutureBuilder<List<Map<String, dynamic>>>(
+      future: _loadEntries(),
       builder: (context, snap) {
         if (!snap.hasData) {
           return const Center(child: CircularProgressIndicator(color: _gold));
         }
-        final entries = (jsonDecode(snap.data!) as List)
-            .cast<Map<String, dynamic>>();
+        final entries = snap.data!;
         return ListView.builder(
+          scrollCacheExtent: ScrollCacheExtent.pixels(600),
           padding: const EdgeInsets.all(16),
           itemCount: entries.length + 1,
           itemBuilder: (context, i) {

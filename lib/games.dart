@@ -384,14 +384,19 @@ class _MemoryPageState extends State<MemoryPage> {
           itemCount: _cards.length,
           itemBuilder: (_, i) {
             final shown = _open.contains(i) || _matched.contains(i);
-            return InkWell(
-              onTap: () => _tap(i),
-              child: Card(
-                color: shown ? kCream : kCard,
-                child: Center(
-                  child: Text(
-                    shown ? _cards[i] : '؟',
-                    style: TextStyle(fontSize: 36, color: shown ? kBg : kGold),
+            return RepaintBoundary(
+              child: InkWell(
+                onTap: () => _tap(i),
+                child: Card(
+                  color: shown ? kCream : kCard,
+                  child: Center(
+                    child: Text(
+                      shown ? _cards[i] : '؟',
+                      style: TextStyle(
+                        fontSize: 36,
+                        color: shown ? kBg : kGold,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -468,11 +473,14 @@ class _WordPageState extends State<WordPage> {
           const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(18),
-            child: Image.asset(
-              _word.$3,
-              height: 210,
-              width: double.infinity,
-              fit: BoxFit.cover,
+            child: RepaintBoundary(
+              child: Image.asset(
+                _word.$3,
+                height: 210,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                cacheWidth: 800,
+              ),
             ),
           ),
           Text(
@@ -739,9 +747,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   'سەرچاوەی وێنەکان',
                   style: TextStyle(color: kCream),
                 ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ImageCreditsPage()),
-                ),
+                onTap:
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ImageCreditsPage(),
+                      ),
+                    ),
               ),
               ListTile(
                 leading: const Icon(Icons.bug_report, color: kGold),

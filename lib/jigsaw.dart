@@ -208,6 +208,11 @@ class _JigsawPageState extends State<JigsawPage> {
   bool _rewarded = false;
   bool _peek = false;
   Uint8List? _customBytes; // user's own photo, stays on device
+  late final Future<GameData> _dataFuture = GameData.load();
+  GameData? _picturesFor;
+  List<JigsawPicture>? _allPictures;
+  String? _filteredCategory;
+  List<JigsawPicture>? _filteredPictures;
 
   Future<void> _pickPhoto() async {
     final file = await ImagePicker().pickImage(source: ImageSource.gallery);
@@ -270,25 +275,44 @@ class _JigsawPageState extends State<JigsawPage> {
           title: Text(_t('پەزڵی پارچەکان', 'أحجية الصور', 'Jigsaw Puzzle')),
         ),
         body: FutureBuilder<GameData>(
-          future: GameData.load(),
+          future: _dataFuture,
           builder: (context, snap) {
             if (!snap.hasData) {
               return const Center(
                 child: CircularProgressIndicator(color: _gold),
               );
             }
-            final all = [
-              ...allJigsawPictures(snap.data!),
-              ...culturePlaceholders,
-            ];
-            final pictures = _category == 'all'
-                ? all
-                : all.where((p) => p.category == _category).toList();
+            // Memoised: rebuilding (select/drag/peek) must not rebuild
+            // the 266-picture list or re-filter it every frame.
+            if (!identical(_picturesFor, snap.data)) {
+              _picturesFor = snap.data;
+              _allPictures = [
+                ...allJigsawPictures(snap.data!),
+                ...culturePlaceholders,
+              ];
+              _filteredCategory = null;
+            }
+            final all = _allPictures!;
+            if (_filteredCategory != _category) {
+              _filteredCategory = _category;
+              _filteredPictures =
+                  _category == 'all'
+                      ? all
+                      : all.where((p) => p.category == _category).toList();
+            }
+            final pictures = _filteredPictures!;
             final pic = pictures[_picture % pictures.length];
-            final ImageProvider image = _customBytes != null
-                ? MemoryImage(_customBytes!)
-                : AssetImage(pic.asset);
+            // Cap decode width: bundled assets are <=800px, but a
+            // user's own photo can be several thousand px and every
+            // piece/peek paints from this one shared bitmap.
+            final ImageProvider image = ResizeImage(
+              _customBytes != null
+                  ? MemoryImage(_customBytes!)
+                  : AssetImage(pic.asset),
+              width: 1200,
+            );
             return ListView(
+              scrollCacheExtent: ScrollCacheExtent.pixels(400),
               padding: const EdgeInsets.all(16),
               children: [
                 SegmentedButton<int>(
@@ -302,10 +326,11 @@ class _JigsawPageState extends State<JigsawPage> {
                       ),
                   ],
                   selected: {_pieces},
-                  onSelectionChanged: (v) => setState(() {
-                    _pieces = v.first;
-                    _reset();
-                  }),
+                  onSelectionChanged:
+                      (v) => setState(() {
+                        _pieces = v.first;
+                        _reset();
+                      }),
                 ),
                 const SizedBox(height: 10),
                 SegmentedButton<String>(
@@ -326,46 +351,55 @@ class _JigsawPageState extends State<JigsawPage> {
                     ),
                   ],
                   selected: {_category},
-                  onSelectionChanged: (v) => setState(() {
-                    _category = v.first;
-                    _picture = 0;
-                    _reset();
-                  }),
+                  onSelectionChanged:
+                      (v) => setState(() {
+                        _category = v.first;
+                        _picture = 0;
+                        _reset();
+                      }),
                 ),
                 const SizedBox(height: 10),
                 SizedBox(
                   height: 64,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
+                    scrollCacheExtent: ScrollCacheExtent.pixels(400),
                     itemCount: pictures.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, i) => InkWell(
-                      onTap: () => setState(() {
-                        _picture = i;
-                        _customBytes = null;
-                        _reset();
-                      }),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: i == _picture % pictures.length
-                                ? _gold
-                                : Colors.white24,
-                            width: i == _picture % pictures.length ? 3 : 1,
+                    itemBuilder:
+                        (context, i) => RepaintBoundary(
+                          child: InkWell(
+                            onTap:
+                                () => setState(() {
+                                  _picture = i;
+                                  _customBytes = null;
+                                  _reset();
+                                }),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color:
+                                      i == _picture % pictures.length
+                                          ? _gold
+                                          : Colors.white24,
+                                  width:
+                                      i == _picture % pictures.length ? 3 : 1,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.asset(
+                                  pictures[i].asset,
+                                  width: 84,
+                                  height: 64,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 252,
+                                ),
+                              ),
+                            ),
                           ),
-                          borderRadius: BorderRadius.circular(10),
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.asset(
-                            pictures[i].asset,
-                            width: 84,
-                            height: 64,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ),
-                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -397,11 +431,12 @@ class _JigsawPageState extends State<JigsawPage> {
                     IconButton(
                       tooltip: _t('وێنەیەکی تر', 'صورة أخرى', 'Random picture'),
                       icon: const Icon(Icons.shuffle, color: _gold),
-                      onPressed: () => setState(() {
-                        _picture = Random().nextInt(pictures.length);
-                        _customBytes = null;
-                        _reset();
-                      }),
+                      onPressed:
+                          () => setState(() {
+                            _picture = Random().nextInt(pictures.length);
+                            _customBytes = null;
+                            _reset();
+                          }),
                     ),
                   ],
                 ),
@@ -421,18 +456,21 @@ class _JigsawPageState extends State<JigsawPage> {
                           Positioned.fill(
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(12),
-                              child: _peek || _done
-                                  ? Image(image: image, fit: BoxFit.cover)
-                                  : Container(
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF08150F),
-                                        border: Border.all(
-                                          color: _gold,
-                                          width: 2,
+                              child:
+                                  _peek || _done
+                                      ? Image(image: image, fit: BoxFit.cover)
+                                      : Container(
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF08150F),
+                                          border: Border.all(
+                                            color: _gold,
+                                            width: 2,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                         ),
-                                        borderRadius: BorderRadius.circular(12),
                                       ),
-                                    ),
                             ),
                           ),
                           for (var i = 0; i < _pieces; i++)
@@ -444,21 +482,24 @@ class _JigsawPageState extends State<JigsawPage> {
                               child: DragTarget<int>(
                                 onWillAcceptWithDetails: (d) => d.data == i,
                                 onAcceptWithDetails: (d) => _place(d.data),
-                                builder: (context, cand, _) => InkWell(
-                                  onTap: _selected == i
-                                      ? () => _place(i)
-                                      : null,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      border: Border.all(
-                                        color: cand.isNotEmpty
-                                            ? _gold
-                                            : Colors.white24,
-                                        width: cand.isNotEmpty ? 2.5 : 1,
+                                builder:
+                                    (context, cand, _) => InkWell(
+                                      onTap:
+                                          _selected == i
+                                              ? () => _place(i)
+                                              : null,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          border: Border.all(
+                                            color:
+                                                cand.isNotEmpty
+                                                    ? _gold
+                                                    : Colors.white24,
+                                            width: cand.isNotEmpty ? 2.5 : 1,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
                               ),
                             ),
                           for (final i in _placed)
@@ -517,48 +558,13 @@ class _JigsawPageState extends State<JigsawPage> {
                     childAspectRatio: 1.15,
                     children: [
                       for (final i in _tray)
-                        FittedBox(
-                          fit: BoxFit.contain,
-                          child: Draggable<int>(
-                            data: i,
-                            feedback: Material(
-                              color: Colors.transparent,
-                              child: JigsawPiece(
-                                image: image,
-                                index: i,
-                                cols: cols,
-                                rows: rows,
-                                edges: _edges[i],
-                                cellW: 74,
-                                cellH: 58,
-                              ),
-                            ),
-                            childWhenDragging: Opacity(
-                              opacity: 0.3,
-                              child: JigsawPiece(
-                                image: image,
-                                index: i,
-                                cols: cols,
-                                rows: rows,
-                                edges: _edges[i],
-                                cellW: 74,
-                                cellH: 58,
-                              ),
-                            ),
-                            child: InkWell(
-                              onTap: () => setState(
-                                () => _selected = _selected == i ? null : i,
-                              ),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color: _selected == i
-                                        ? _gold
-                                        : Colors.transparent,
-                                    width: 2.5,
-                                  ),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
+                        RepaintBoundary(
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: Draggable<int>(
+                              data: i,
+                              feedback: Material(
+                                color: Colors.transparent,
                                 child: JigsawPiece(
                                   image: image,
                                   index: i,
@@ -567,6 +573,46 @@ class _JigsawPageState extends State<JigsawPage> {
                                   edges: _edges[i],
                                   cellW: 74,
                                   cellH: 58,
+                                ),
+                              ),
+                              childWhenDragging: Opacity(
+                                opacity: 0.3,
+                                child: JigsawPiece(
+                                  image: image,
+                                  index: i,
+                                  cols: cols,
+                                  rows: rows,
+                                  edges: _edges[i],
+                                  cellW: 74,
+                                  cellH: 58,
+                                ),
+                              ),
+                              child: InkWell(
+                                onTap:
+                                    () => setState(
+                                      () =>
+                                          _selected = _selected == i ? null : i,
+                                    ),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color:
+                                          _selected == i
+                                              ? _gold
+                                              : Colors.transparent,
+                                      width: 2.5,
+                                    ),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: JigsawPiece(
+                                    image: image,
+                                    index: i,
+                                    cols: cols,
+                                    rows: rows,
+                                    edges: _edges[i],
+                                    cellW: 74,
+                                    cellH: 58,
+                                  ),
                                 ),
                               ),
                             ),
