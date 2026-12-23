@@ -1,0 +1,122 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/services.dart';
+
+/// One album card's narration segment inside a batch MP3.
+/// 266 cards live in 14 batch files (assets/audio/batch01..14.mp3),
+/// recorded in Google AI Studio (Iapetus), same as the web game.
+class CardAudio {
+  CardAudio.fromJson(Map<String, dynamic> j)
+    : code = j['code'] as String,
+      name = j['name'] as String,
+      batch = j['batch'] as int,
+      start = (j['start'] as num).toDouble(),
+      end = (j['end'] as num).toDouble();
+  final String code;
+  final String name;
+  final int batch;
+  final double start;
+  final double end;
+  String get asset => 'audio/batch${batch.toString().padLeft(2, '0')}.mp3';
+}
+
+/// Plays a single card segment: seek to start, stop at end.
+class CardAudioPlayer {
+  CardAudioPlayer._();
+  static final CardAudioPlayer instance = CardAudioPlayer._();
+
+  final AudioPlayer _player = AudioPlayer();
+  Timer? _stopTimer;
+  String? playingCode;
+  final _changes = StreamController<String?>.broadcast();
+  Stream<String?> get changes => _changes.stream;
+
+  static List<CardAudio>? _manifest;
+
+  static Future<List<CardAudio>> manifest() async {
+    if (_manifest != null) return _manifest!;
+    final raw = await rootBundle.loadString('assets/data/card_audio.json');
+    return _manifest = (jsonDecode(raw) as List)
+        .map((e) => CardAudio.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Album order is 1-based and matches manifest order.
+  static Future<CardAudio?> forAlbumOrder(int order) async {
+    final all = await manifest();
+    if (order < 1 || order > all.length) return null;
+    return all[order - 1];
+  }
+
+  Future<void> play(CardAudio card) async {
+    await stop();
+    playingCode = card.code;
+    _changes.add(playingCode);
+    await _player.play(
+      AssetSource(card.asset),
+      position: Duration(milliseconds: (card.start * 1000).round()),
+    );
+    _stopTimer = Timer(
+      Duration(milliseconds: ((card.end - card.start) * 1000).round()),
+      stop,
+    );
+  }
+
+  Future<void> stop() async {
+    _stopTimer?.cancel();
+    _stopTimer = null;
+    if (playingCode != null) {
+      playingCode = null;
+      _changes.add(null);
+    }
+    await _player.stop();
+  }
+}
+
+/// History narration: 19 recorded articles bundled as MP3
+/// (assets/audio/history/), traditional-games not recorded yet.
+class HistoryAudio {
+  static Map<String, String?>? _map;
+
+  static Future<Map<String, String?>> manifest() async {
+    if (_map != null) return _map!;
+    try {
+      final raw = await rootBundle.loadString('assets/data/history_audio.json');
+      _map = (jsonDecode(raw) as Map).map(
+        (k, v) => MapEntry(k as String, v as String?),
+      );
+    } catch (_) {
+      _map = {};
+    }
+    return _map!;
+  }
+
+  static Future<String?> assetFor(String articleId) async =>
+      (await manifest())[articleId];
+}
+
+class HistoryAudioPlayer {
+  HistoryAudioPlayer._();
+  static final instance = HistoryAudioPlayer._();
+  final AudioPlayer _player = AudioPlayer();
+  String? playingId;
+  Future<void> toggle(String id, String asset) async {
+    if (playingId == id) {
+      await stop();
+      return;
+    }
+    await CardAudioPlayer.instance.stop();
+    playingId = id;
+    await _player.play(AssetSource(asset));
+    _player.onPlayerComplete.first.then((_) {
+      if (playingId == id) playingId = null;
+    });
+  }
+
+  Future<void> stop() async {
+    playingId = null;
+    await _player.stop();
+  }
+}
