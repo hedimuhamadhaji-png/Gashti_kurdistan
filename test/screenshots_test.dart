@@ -13,6 +13,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Regenerate: flutter test --update-goldens test/screenshots_test.dart
 /// then copy test/goldens/*.png to store/screenshots/.
 void main() {
+  // Golden pixels differ between machines (font/image rendering), so these
+  // screenshot tests only run locally, never on CI.
+  final onCi =
+      Platform.environment['CI'] == 'true' ||
+      Platform.environment.containsKey('GITHUB_ACTIONS');
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(() async {
@@ -59,15 +64,15 @@ void main() {
 
   testWidgets('screenshot home', (tester) async {
     await shot(tester, const GeshtiApp(), '01-home');
-  });
+  }, skip: onCi);
   testWidgets('screenshot jigsaw', (tester) async {
     await tester.runAsync(() => GameData.load());
     await shot(tester, const JigsawPage(), '02-jigsaw');
-  });
+  }, skip: onCi);
   testWidgets('screenshot duel', (tester) async {
     await shot(tester, const DuelPage(), '03-duel');
-  });
+  }, skip: onCi);
   testWidgets('screenshot shop', (tester) async {
     await shot(tester, const ShopPage(), '04-shop');
-  });
+  }, skip: onCi);
 }
