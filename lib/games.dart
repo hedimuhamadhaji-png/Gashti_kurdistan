@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'app_state.dart';
@@ -154,19 +155,21 @@ int checkinStreak(Set<DateTime> days, DateTime today) {
   return streak;
 }
 
-const wordPool = <(String, String)>[
-  ('ترێ', '🍇'),
-  ('گوڵ', '🌸'),
-  ('سێو', '🍎'),
-  ('هەنار', '🍎'),
-  ('نان', '🍞'),
-  ('هەنگوین', '🍯'),
-  ('چا', '🍵'),
-  ('کتێب', '📖'),
-  ('مانگ', '🌙'),
-  ('خۆر', '☀️'),
-  ('چیا', '⛰️'),
-  ('ئاو', '💧'),
+/// (word, emoji, matching picture asset) — every image matches its word,
+/// no duplicate emoji/pictures (memory game relies on uniqueness).
+const wordPool = <(String, String, String)>[
+  ('چا', '🍵', 'assets/pictures/tea.webp'),
+  ('قەڵا', '🏰', 'assets/pictures/erbil-citadel.webp'),
+  ('ئاڵا', '☀️', 'assets/pictures/flag.webp'),
+  ('نەورۆز', '🔥', 'assets/pictures/newroz.webp'),
+  ('هەورامان', '⛰️', 'assets/pictures/hawraman.webp'),
+  ('لالش', '🛕', 'assets/pictures/lalish.webp'),
+  ('ڕەواندز', '🏞️', 'assets/pictures/rawandiz.webp'),
+  ('کیلیم', '🧶', 'assets/pictures/kilim.webp'),
+  ('دەف', '🥁', 'assets/pictures/daf.webp'),
+  ('هەڵەبجە', '🌆', 'assets/pictures/halabja.webp'),
+  ('ئامێدی', '🏔️', 'assets/pictures/amadiya.webp'),
+  ('زاگرۆس', '🗻', 'assets/pictures/zagros.webp'),
 ];
 
 Widget _shell(String title, Widget body) => Directionality(
@@ -313,10 +316,15 @@ class _MemoryPageState extends State<MemoryPage> {
   int _moves = 0;
 
   void _start() {
-    final picks = [...wordPool]..shuffle(Random());
+    final seen = <String>{};
+    final unique = [
+      for (final w in wordPool)
+        if (seen.add(w.$2)) w,
+    ]..shuffle(Random());
+    final picks = unique.take(6).toList();
     _cards = [
-      ...picks.take(6).map((w) => w.$2),
-      ...picks.take(6).map((w) => w.$2),
+      ...picks.map((w) => w.$2),
+      ...picks.map((w) => w.$2),
     ]..shuffle(Random());
     _open.clear();
     _matched.clear();
@@ -403,21 +411,41 @@ class WordPage extends StatefulWidget {
 }
 
 class _WordPageState extends State<WordPage> {
-  late (String, String) _word;
+  late (String, String, String) _word;
   late List<String> _letters;
   final _picked = <int>[];
-  int _score = 0;
+  late int _index;
+  late int _score;
+  Timer? _advance;
+
+  void _load(int index) {
+    _index = index % wordPool.length;
+    _word = wordPool[_index];
+    _letters = _word.$1.split('')..shuffle(Random());
+    if (_letters.join() == _word.$1 && _letters.length > 1) {
+      final t = _letters[0];
+      _letters[0] = _letters[1];
+      _letters[1] = t;
+    }
+    _picked.clear();
+  }
 
   void _next() {
-    _word = wordPool[Random().nextInt(wordPool.length)];
-    _letters = _word.$1.split('')..shuffle(Random());
-    _picked.clear();
+    _load(_index + 1);
+    AppStore.instance.saveWordProgress(_index, _score);
   }
 
   @override
   void initState() {
     super.initState();
-    _next();
+    _score = AppStore.instance.wordScore;
+    _load(AppStore.instance.wordIndex);
+  }
+
+  @override
+  void dispose() {
+    _advance?.cancel();
+    super.dispose();
   }
 
   @override
@@ -430,14 +458,23 @@ class _WordPageState extends State<WordPage> {
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            'خاڵ: ${kuNum(_score)}',
+            'خاڵ: ${kuNum(_score)} • وشە ${kuNum(_index + 1)} / ${kuNum(wordPool.length)}',
             style: const TextStyle(color: kGold, fontSize: 18),
           ),
           const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Image.asset(
+              _word.$3,
+              height: 210,
+              width: double.infinity,
+              fit: BoxFit.cover,
+            ),
+          ),
           Text(
             _word.$2,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 80),
+            style: const TextStyle(fontSize: 40),
           ),
           Text(
             done
@@ -464,6 +501,15 @@ class _WordPageState extends State<WordPage> {
                             if (_picked.map((j) => _letters[j]).join() ==
                                 _word.$1) {
                               _score++;
+                              AppStore.instance
+                                  .saveWordProgress(_index + 1, _score);
+                              _advance?.cancel();
+                              _advance = Timer(
+                                const Duration(milliseconds: 1200),
+                                () {
+                                  if (mounted) setState(_next);
+                                },
+                              );
                             }
                           });
                         },

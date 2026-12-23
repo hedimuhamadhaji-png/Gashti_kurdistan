@@ -102,21 +102,29 @@ class HistoryAudioPlayer {
   static final instance = HistoryAudioPlayer._();
   final AudioPlayer _player = AudioPlayer();
   String? playingId;
+  final _changes = StreamController<String?>.broadcast();
+  Stream<String?> get changes => _changes.stream;
   Future<void> toggle(String id, String asset) async {
     if (playingId == id) {
       await stop();
       return;
     }
     await CardAudioPlayer.instance.stop();
+    await _player.stop();
     playingId = id;
+    _changes.add(id);
     await _player.play(AssetSource(asset));
     _player.onPlayerComplete.first.then((_) {
-      if (playingId == id) playingId = null;
+      if (playingId == id) {
+        playingId = null;
+        _changes.add(null);
+      }
     });
   }
 
   Future<void> stop() async {
     playingId = null;
+    _changes.add(null);
     await _player.stop();
   }
 }

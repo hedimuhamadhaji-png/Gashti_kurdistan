@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:cupertino_ui/cupertino_ui.dart' as cup;
@@ -238,7 +239,9 @@ class HomePage extends StatelessWidget {
         const SizedBox(height:14),
         const Align(alignment:Alignment.centerRight,child:Text('🎚️ ئاستی سەختی',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream))),
         const SizedBox(height:8),
-        Row(children:[for(final x in ['🟢 ئاسان','🟡 مامناوەند','🔴 قورس'])Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(x),selected:x.contains('مامناوەند'),selectedColor:kGold,onSelected:(_){}))) ] ),
+        Row(children:[for(final x in [('easy','🟢 ئاسان'),('medium','🟡 مامناوەند'),('hard','🔴 قورس')])Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(x.$2),selected:store.difficulty==x.$1,selectedColor:kGold,onSelected:(_)=>store.setDifficulty(x.$1)))) ] ),
+        const SizedBox(height:6),
+        Text(store.difficulty=='easy'?'پەزڵی بچووکتر • ٣ سەیرکردنی خۆڕایی • خەڵات ١٠ دراو':store.difficulty=='hard'?'پەزڵی گەورەتر • سەیرکردنی خۆڕایی نییە • خەڵات ٤٠ دراو':'پەزڵی مامناوەند • ١ سەیرکردنی خۆڕایی • خەڵات ٢٠ دراو',style:const TextStyle(color:Colors.white70)),
       ])),
       Padding(padding:const EdgeInsets.fromLTRB(16,14,16,0),child:Row(children:[
         _Stat('١٠٠٠',t.levels),_Stat('٥٩٧',t.quiz),_Stat('٢٦٦',t.album),_Stat(locNum(store.completedLevels.length,store.lang),t.completed),
@@ -438,7 +441,11 @@ class PuzzlePlayPage extends StatefulWidget {
 }
 
 class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
-  late final int _n = widget.level.grid('medium');
+  late final String _difficulty = AppStore.instance.difficulty;
+  late final int _n = widget.level.grid(_difficulty);
+  int _seconds = 0;
+  Timer? _timer;
+  late int _freePeeks = _difficulty == 'easy' ? 3 : _difficulty == 'medium' ? 1 : 0;
   late List<int> _tiles;
   int _moves = 0;
   bool _peek = false;
@@ -491,7 +498,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
     final rng = Random();
     final tiles = List.generate(_count, (i) => (i + 1) % _count);
     var blank = _count - 1;
-    for (var step = 0; step < _count * 30; step++) {
+    for (var step = 0; step < _count * (_difficulty == 'easy' ? 8 : _difficulty == 'hard' ? 60 : 30); step++) {
       final options = <int>[];
       final r = blank ~/ _n, c = blank % _n;
       if (r > 0) options.add(blank - _n);
@@ -513,10 +520,22 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
   void initState() {
     super.initState();
     _tiles = List.generate(_count, (i) => (i + 1) % _count);
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && !_won) setState(() => _seconds++);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _shuffle());
   }
 
   bool _rewarded = false;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String get _time =>
+      '${(_seconds ~/ 60).toString().padLeft(2, '0')}:${(_seconds % 60).toString().padLeft(2, '0')}';
 
   void _tap(int index) {
     if (_mode == 'arrange') {
@@ -565,7 +584,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            'جووڵەکان: ${kuNum(_moves)} • $_n×$_n',
+            'جووڵەکان: ${kuNum(_moves)} • $_n×$_n • ⏱ $_time • ${_difficulty == 'easy' ? 'ئاسان' : _difficulty == 'hard' ? 'قورس' : 'مامناوەند'}',
             style: const TextStyle(fontSize: 17, color: kGold),
           ),
           const SizedBox(height: 10),
@@ -682,9 +701,24 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => setState(() => _peek = !_peek),
+                  onPressed: () {
+                    if (_peek) {
+                      setState(() => _peek = false);
+                    } else if (_freePeeks > 0) {
+                      setState(() {
+                        _freePeeks--;
+                        _peek = true;
+                      });
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('سەیرکردنی خۆڕایی نەماوە — ئاماژە بەکاربهێنە'),
+                        ),
+                      );
+                    }
+                  },
                   icon: const Icon(Icons.visibility),
-                  label: Text(_peek ? 'بگەڕێوە' : 'سەیرکردن'),
+                  label: Text(_peek ? 'بگەڕێوە' : 'سەیرکردن (${kuNum(_freePeeks)})'),
                 ),
               ),
             ],
@@ -1180,21 +1214,33 @@ class HistoryArticlePage extends StatelessWidget {
           const SizedBox(height: 12),
           FutureBuilder<String?>(
             future: HistoryAudio.assetFor(article.id),
-            builder: (context, snap) => FilledButton.icon(
-              onPressed: () async {
-                final asset = snap.data;
-                if (asset == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(S(AppStore.instance.lang).voiceSoon),
-                    ),
-                  );
-                } else {
-                  await HistoryAudioPlayer.instance.toggle(article.id, asset);
-                }
+            builder: (context, snap) => StreamBuilder<String?>(
+              stream: HistoryAudioPlayer.instance.changes,
+              builder: (context, playing) {
+                final isPlaying =
+                    HistoryAudioPlayer.instance.playingId == article.id;
+                return FilledButton.icon(
+                  onPressed: () async {
+                    final asset = snap.data;
+                    if (asset == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(S(AppStore.instance.lang).voiceSoon),
+                        ),
+                      );
+                    } else {
+                      await HistoryAudioPlayer.instance
+                          .toggle(article.id, asset);
+                    }
+                  },
+                  icon: Icon(isPlaying ? Icons.stop : Icons.volume_up),
+                  label: Text(
+                    isPlaying
+                        ? 'وەستاندن'
+                        : S(AppStore.instance.lang).listen,
+                  ),
+                );
               },
-              icon: const Icon(Icons.volume_up),
-              label: Text(S(AppStore.instance.lang).listen),
             ),
           ),
           const SizedBox(height: 12),

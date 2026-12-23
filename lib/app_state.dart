@@ -33,6 +33,7 @@ class AppStore extends ChangeNotifier {
   bool loaded = false;
   AppLang lang = AppLang.ku;
   bool sound = true;
+  String difficulty = 'medium'; // easy | medium | hard
   int coins = 100;
   int quizBest = 0;
   final Set<int> completedLevels = {};
@@ -40,6 +41,8 @@ class AppStore extends ChangeNotifier {
   String playerName = '';
   String playerCity = '';
   int hints = 3;
+  int wordIndex = 0;
+  int wordScore = 0;
   final List<String> feedback = []; // saved on device until online backend
   /// Wired in main() to the offline sync queue (avoids import cycle).
   static void Function(String type, Map<String, dynamic> payload)? onSync;
@@ -54,6 +57,7 @@ class AppStore extends ChangeNotifier {
       orElse: () => AppLang.ku,
     );
     sound = p.getBool('sound') ?? true;
+    difficulty = p.getString('difficulty') ?? 'medium';
     coins = p.getInt('coins') ?? 100;
     quizBest = p.getInt('quizBest') ?? 0;
     completedLevels
@@ -65,6 +69,8 @@ class AppStore extends ChangeNotifier {
     playerName = p.getString('playerName') ?? '';
     playerCity = p.getString('playerCity') ?? '';
     hints = p.getInt('hints') ?? 3;
+    wordIndex = p.getInt('wordIndex') ?? 0;
+    wordScore = p.getInt('wordScore') ?? 0;
     feedback
       ..clear()
       ..addAll(p.getStringList('feedback') ?? const []);
@@ -77,6 +83,7 @@ class AppStore extends ChangeNotifier {
     if (p == null) return;
     await p.setString('lang', lang.code);
     await p.setBool('sound', sound);
+    await p.setString('difficulty', difficulty);
     await p.setInt('coins', coins);
     await p.setInt('quizBest', quizBest);
     await p.setString('completedLevels', encodeInts(completedLevels));
@@ -84,6 +91,8 @@ class AppStore extends ChangeNotifier {
     await p.setString('playerName', playerName);
     await p.setString('playerCity', playerCity);
     await p.setInt('hints', hints);
+    await p.setInt('wordIndex', wordIndex);
+    await p.setInt('wordScore', wordScore);
     await p.setStringList('feedback', feedback);
   }
 
@@ -147,6 +156,19 @@ class AppStore extends ChangeNotifier {
     _save();
   }
 
+  void saveWordProgress(int index, int score) {
+    wordIndex = index;
+    wordScore = score;
+    notifyListeners();
+    _save();
+  }
+
+  void setDifficulty(String value) {
+    difficulty = value;
+    notifyListeners();
+    _save();
+  }
+
   void setSound(bool value) {
     sound = value;
     notifyListeners();
@@ -165,7 +187,7 @@ class AppStore extends ChangeNotifier {
   /// Returns true only the first time.
   bool completeLevel(int level) {
     if (!completedLevels.add(level)) return false;
-    coins += 20;
+    coins += difficulty == 'hard' ? 40 : difficulty == 'easy' ? 10 : 20;
     onSync?.call('progress', {'level': level, 'coins': coins});
     notifyListeners();
     _save();
