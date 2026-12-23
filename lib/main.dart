@@ -612,6 +612,64 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: Card(
+            color: kCard,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => go(const DailyCheckinPage()),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '🔥 زنجیرە: ${kuNum(store.streak(DateTime.now()))} ڕۆژ',
+                          style: const TextStyle(
+                            color: kCream,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          '🎯 ${kuNum(store.activitiesOn(DateTime.now()))} / ${kuNum(store.dailyGoal)}',
+                          style: const TextStyle(
+                            color: kGold,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: store.goalProgress(DateTime.now()),
+                      color: kGold,
+                      backgroundColor: Colors.white12,
+                      minHeight: 10,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      store.reminderDue(DateTime.now())
+                          ? '🔔 ئامانجی ئەمڕۆت هێشتا تەواو نەبووە — یارییەک بکە!'
+                          : store.goalMet(DateTime.now())
+                          ? 'ئامانجی ئەمڕۆ تەواو بوو 🎉'
+                          : 'ئامانجی ڕۆژانە و زنجیرەکەت لێرە دەبینیت',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
         if (seasonalEvent(DateTime.now()) case final ev?)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

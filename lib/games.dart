@@ -141,18 +141,56 @@ class DamaBoard {
 int dailyLevel(DateTime date) =>
     (date.year * 372 + date.month * 31 + date.day) % 1000 + 1;
 
-/// Check-in streak: consecutive days ending today/yesterday.
-int checkinStreak(Set<DateTime> days, DateTime today) {
+/// Check-in streak ending today/yesterday, with one grace day:
+/// a single missed day is bridged, two in a row break the streak.
+int checkinStreak(Set<DateTime> days, DateTime today,
+    {Set<DateTime> grace = const {}}) {
   DateTime d(DateTime x) => DateTime(x.year, x.month, x.day);
   final set = days.map(d).toSet();
+  final graceSet = grace.map(d).toSet();
   var cursor = d(today);
   if (!set.contains(cursor)) cursor = cursor.subtract(const Duration(days: 1));
   var streak = 0;
-  while (set.contains(cursor)) {
-    streak++;
+  var missed = 0;
+  while (true) {
+    if (set.contains(cursor)) {
+      streak++;
+      missed = 0;
+    } else if (graceSet.contains(cursor) || (missed == 0 && streak > 0)) {
+      missed++;
+      if (missed > 1) break;
+    } else {
+      break;
+    }
     cursor = cursor.subtract(const Duration(days: 1));
+    if (streak > 3660) break;
   }
   return streak;
+}
+
+/// One album mini-quiz question: picture card + 4 name options.
+class AlbumQuizQuestion {
+  AlbumQuizQuestion(this.card, this.options);
+  final AlbumCard card;
+  final List<AlbumCard> options; // includes card, shuffled
+  bool isCorrect(AlbumCard pick) => pick.id == card.id;
+}
+
+/// Build [count] deterministic-ish questions from album cards that have
+/// a photo. Options are distinct cards; correct answer included once.
+List<AlbumQuizQuestion> buildAlbumQuiz(List<AlbumCard> album, Random rng,
+    {int count = 5}) {
+  final pool = album.where((c) => c.photoAsset != null).toList();
+  if (pool.length < 4) return const [];
+  final picks = [...pool]..shuffle(rng);
+  return [
+    for (final card in picks.take(count))
+      AlbumQuizQuestion(card, () {
+        final others = pool.where((c) => c.id != card.id).toList()
+          ..shuffle(rng);
+        return [card, ...others.take(3)]..shuffle(rng);
+      }()),
+  ];
 }
 
 /// (word, emoji, matching picture asset) — every image matches its word,
@@ -566,76 +604,385 @@ class DailyCheckinPage extends StatefulWidget {
 }
 
 class _DailyCheckinPageState extends State<DailyCheckinPage> {
-  Set<DateTime> get _days =>
-      AppStore.instance.checkinDays.map(DateTime.parse).toSet();
-
   @override
   Widget build(BuildContext context) {
+    final store = AppStore.instance;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final checked = _days.contains(today);
+    final checked = store.checkedIn(today);
+    final streak = store.streak(now);
     return _shell(
       'پەزڵی ڕۆژانە و تۆمارکردنی ڕۆژانە',
-      ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Card(
-            color: kCard,
-            child: ListTile(
-              leading: const Icon(Icons.calendar_today, color: kGold),
-              title: Text(
-                'پەزڵی ئەمڕۆ: ئاستی ${kuNum(dailyLevel(now))}',
-                style: const TextStyle(color: kCream, fontSize: 18),
-              ),
-              subtitle: const Text(
-                'هەمان پەزڵ بۆ هەمووان ئەمڕۆ',
-                style: TextStyle(color: Colors.white70),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Card(
-            color: kCard,
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  Text(
-                    'تۆمارکردنی ڕۆژانە • زنجیرە: ${kuNum(checkinStreak(_days, now))} ڕۆژ',
-                    style: const TextStyle(color: kCream, fontSize: 18),
+      ListenableBuilder(
+        listenable: store,
+        builder:
+            (context, _) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Card(
+                  color: kCard,
+                  child: ListTile(
+                    leading: const Icon(Icons.calendar_today, color: kGold),
+                    title: Text(
+                      'پەزڵی ئەمڕۆ: ئاستی ${kuNum(dailyLevel(now))}',
+                      style: const TextStyle(color: kCream, fontSize: 18),
+                    ),
+                    subtitle: const Text(
+                      'هەمان پەزڵ بۆ هەمووان ئەمڕۆ',
+                      style: TextStyle(color: Colors.white70),
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  color: kCard,
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '🔥 زنجیرە: ${kuNum(streak)} ڕۆژ',
+                          style: const TextStyle(
+                            color: kCream,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const Text(
+                          'ڕۆژێک لەبیر بکەیت زنجیرەکە ناشکێت — ڕۆژی بەخشین هەیە',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            for (var i = 6; i >= 0; i--)
+                              Builder(
+                                builder: (_) {
+                                  final day = today.subtract(
+                                    Duration(days: i),
+                                  );
+                                  final done = store.checkedIn(day);
+                                  final grace = store.graceUsedOn(day);
+                                  return Column(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 16,
+                                        backgroundColor:
+                                            done
+                                                ? kGold
+                                                : grace
+                                                ? kGreen
+                                                : kBg,
+                                        child: Icon(
+                                          done
+                                              ? Icons.check
+                                              : grace
+                                              ? Icons.favorite
+                                              : Icons.circle_outlined,
+                                          size: 16,
+                                          color: done ? kBg : Colors.white54,
+                                        ),
+                                      ),
+                                      Text(
+                                        kuNum(day.day),
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed:
+                              checked
+                                  ? null
+                                  : () {
+                                    SoundSettings.click();
+                                    store.checkIn(today);
+                                  },
+                          child: Text(
+                            checked
+                                ? 'ئەمڕۆ تۆمارکردنی ڕۆژانە کرا ✓'
+                                : 'تۆمارکردنی ڕۆژانە بکە +٥٠ دراو',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  color: kCard,
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '🎯 ئامانجی ئەمڕۆ: ${kuNum(store.activitiesOn(now))} / ${kuNum(store.dailyGoal)} چالاکی',
+                          style: const TextStyle(
+                            color: kCream,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value: store.goalProgress(now),
+                          color: kGold,
+                          backgroundColor: Colors.white12,
+                          minHeight: 10,
+                        ),
+                        Text(
+                          store.goalMet(now)
+                              ? 'ئامانجەکە تەواو بوو 🎉 +٣٠ دراو'
+                              : 'ئاست، پرسیار یان تۆمارکردن تەواو بکە بۆ ئامانجەکە',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            for (final g in [1, 2, 3, 5, 10])
+                              ChoiceChip(
+                                label: Text(kuNum(g)),
+                                selected: store.dailyGoal == g,
+                                selectedColor: kGold,
+                                onSelected: (_) => store.setDailyGoal(g),
+                              ),
+                          ],
+                        ),
+                        const Divider(height: 28),
+                        Text(
+                          'پێشکەوتنی گشتی: ${kuNum(store.completedLevels.length)} / ١٠٠٠ ئاست',
+                          style: const TextStyle(color: kGold),
+                        ),
+                        LinearProgressIndicator(
+                          value: store.completedLevels.length / 1000,
+                          color: kGold,
+                          backgroundColor: Colors.white12,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  color: kCard,
+                  child: Column(
                     children: [
-                      for (var i = 0; i < 7; i++)
-                        Chip(
-                          label: Text(kuNum(i + 1)),
-                          backgroundColor:
-                              i < checkinStreak(_days, now) ? kGold : kBg,
+                      SwitchListTile(
+                        title: const Text(
+                          '🔔 بیرخستنەوەی ڕۆژانە',
+                          style: TextStyle(color: kCream, fontSize: 18),
+                        ),
+                        subtitle: const Text(
+                          'تەنها لەناو ئەپەکەدا دەردەکەوێت، هیچ ئاگادارکردنەوەیەک نانێردرێت',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        value: store.reminderOptIn,
+                        activeThumbColor: kGold,
+                        onChanged:
+                            (v) => store.setReminder(optIn: v),
+                      ),
+                      if (store.reminderOptIn)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+                          child: Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final h in [9, 12, 18, 20])
+                                ChoiceChip(
+                                  label: Text('${kuNum(h)}:٠٠'),
+                                  selected: store.reminderHour == h,
+                                  selectedColor: kGold,
+                                  onSelected:
+                                      (_) => store.setReminder(
+                                        optIn: true,
+                                        hour: h,
+                                      ),
+                                ),
+                            ],
+                          ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  color: kCard,
+                  child: ListTile(
+                    leading: const Icon(Icons.quiz, color: kGold),
+                    title: const Text(
+                      'پرسیاری خێرای ئەلبووم',
+                      style: TextStyle(color: kCream, fontSize: 18),
+                    ),
+                    subtitle: Text(
+                      '٥ وێنە، ناوەکەیان هەڵبژێرە • باشترین: ${kuNum(store.albumQuizBest)} / ٥',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    trailing: const Icon(Icons.chevron_left, color: kGold),
+                    onTap:
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const AlbumMiniQuizPage(),
+                          ),
+                        ),
+                  ),
+                ),
+              ],
+            ),
+      ),
+    );
+  }
+}
+
+/// Album mini-quiz: 5 picture cards, pick the right name from 4.
+class AlbumMiniQuizPage extends StatefulWidget {
+  const AlbumMiniQuizPage({super.key});
+  @override
+  State<AlbumMiniQuizPage> createState() => _AlbumMiniQuizPageState();
+}
+
+class _AlbumMiniQuizPageState extends State<AlbumMiniQuizPage> {
+  List<AlbumQuizQuestion>? _questions;
+  var _index = 0;
+  var _score = 0;
+  AlbumCard? _picked;
+  var _finished = false;
+
+  void _start(List<AlbumCard> album) {
+    _questions = buildAlbumQuiz(album, Random());
+    _index = 0;
+    _score = 0;
+    _picked = null;
+    _finished = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _shell(
+      'پرسیاری خێرای ئەلبووم',
+      FutureBuilder<GameData>(
+        future: GameData.load(),
+        builder: (context, snap) {
+          if (!snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          _questions ??= buildAlbumQuiz(snap.data!.album, Random());
+          final questions = _questions!;
+          if (_finished) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '🎉 ${kuNum(_score)} / ${kuNum(questions.length)}',
+                    style: const TextStyle(
+                      color: kCream,
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    'باشترین: ${kuNum(AppStore.instance.albumQuizBest)} / ٥ • +${kuNum(_score * 10)} دراو',
+                    style: const TextStyle(color: kGold, fontSize: 18),
+                  ),
+                  const SizedBox(height: 16),
                   FilledButton(
                     onPressed:
-                        checked
-                            ? null
-                            : () {
-                              SoundSettings.click();
-                              setState(() => AppStore.instance.checkIn(today));
-                            },
-                    child: Text(
-                      checked
-                          ? 'ئەمڕۆ تۆمارکردنی ڕۆژانە کرا ✓'
-                          : 'تۆمارکردنی ڕۆژانە بکە +٥٠ دراو',
-                    ),
+                        () => setState(() => _start(snap.data!.album)),
+                    child: const Text('دووبارە یاری بکە'),
                   ),
                 ],
               ),
-            ),
-          ),
-        ],
+            );
+          }
+          final q = questions[_index];
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(
+                'پرسیار ${kuNum(_index + 1)} / ${kuNum(questions.length)} • خاڵ: ${kuNum(_score)}',
+                style: const TextStyle(color: kGold, fontSize: 18),
+              ),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: _index / questions.length,
+                color: kGold,
+                backgroundColor: Colors.white12,
+              ),
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Image.asset(
+                  q.card.photoAsset!,
+                  height: 240,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  cacheWidth: 640,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'ئەم شوێنە ناوی چییە؟',
+                style: TextStyle(color: kCream, fontSize: 20),
+              ),
+              const SizedBox(height: 10),
+              for (final option in q.options)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor:
+                          _picked == null
+                              ? kCard
+                              : q.isCorrect(option)
+                              ? kGreen
+                              : option.id == _picked!.id
+                              ? Colors.red.shade700
+                              : kCard,
+                    ),
+                    onPressed:
+                        _picked != null
+                            ? null
+                            : () {
+                              SoundSettings.click();
+                              setState(() {
+                                _picked = option;
+                                if (q.isCorrect(option)) _score++;
+                              });
+                              Future.delayed(
+                                const Duration(milliseconds: 1100),
+                                () {
+                                  if (!mounted) return;
+                                  setState(() {
+                                    _picked = null;
+                                    if (_index + 1 >= questions.length) {
+                                      _finished = true;
+                                      AppStore.instance.recordAlbumQuiz(
+                                        _score,
+                                      );
+                                    } else {
+                                      _index++;
+                                    }
+                                  });
+                                },
+                              );
+                            },
+                    child: Text(option.name),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -45,6 +45,13 @@ class AppStore extends ChangeNotifier {
   int wordIndex = 0;
   int wordScore = 0;
   final List<String> feedback = []; // saved on device until online backend
+  final Set<String> graceDays = {}; // missed days bridged by grace
+  final Set<String> goalRewardDays = {};
+  final Map<String, int> activityLog = {}; // yyyy-mm-dd -> activities
+  int dailyGoal = 3; // activities per day (1..10)
+  bool reminderOptIn = false; // in-app reminder only, no notifications
+  int reminderHour = 18;
+  int albumQuizBest = 0;
   /// Wired in main() to the offline sync queue (avoids import cycle).
   static void Function(String type, Map<String, dynamic> payload)? onSync;
 
@@ -85,6 +92,19 @@ class AppStore extends ChangeNotifier {
     feedback
       ..clear()
       ..addAll(p.getStringList('feedback') ?? const []);
+    graceDays
+      ..clear()
+      ..addAll(p.getStringList('graceDays') ?? const []);
+    goalRewardDays
+      ..clear()
+      ..addAll(p.getStringList('goalRewardDays') ?? const []);
+    activityLog
+      ..clear()
+      ..addAll(decodeActivity(p.getString('activityLog')));
+    dailyGoal = (p.getInt('dailyGoal') ?? 3).clamp(1, 10);
+    reminderOptIn = p.getBool('reminderOptIn') ?? false;
+    reminderHour = (p.getInt('reminderHour') ?? 18).clamp(0, 23);
+    albumQuizBest = p.getInt('albumQuizBest') ?? 0;
     loaded = true;
     notifyListeners();
   }
@@ -111,6 +131,13 @@ class AppStore extends ChangeNotifier {
     await p.setInt('wordIndex', wordIndex);
     await p.setInt('wordScore', wordScore);
     await p.setStringList('feedback', feedback);
+    await p.setStringList('graceDays', graceDays.toList()..sort());
+    await p.setStringList('goalRewardDays', goalRewardDays.toList()..sort());
+    await p.setString('activityLog', jsonEncode(activityLog));
+    await p.setInt('dailyGoal', dailyGoal);
+    await p.setBool('reminderOptIn', reminderOptIn);
+    await p.setInt('reminderHour', reminderHour);
+    await p.setInt('albumQuizBest', albumQuizBest);
   }
 
   void setProfile(String name, String city) {
@@ -140,6 +167,13 @@ class AppStore extends ChangeNotifier {
     completedLevels.clear();
     checkinDays.clear();
     feedback.clear();
+    graceDays.clear();
+    goalRewardDays.clear();
+    activityLog.clear();
+    dailyGoal = 3;
+    reminderOptIn = false;
+    reminderHour = 18;
+    albumQuizBest = 0;
     notifyListeners();
     // Let any save already in flight finish first, then clear the
     // in-memory queue/duels, then wipe every stored key.
@@ -237,6 +271,7 @@ class AppStore extends ChangeNotifier {
             ? 10
             : 20;
     onSync?.call('progress', {'level': level, 'coins': coins});
+    recordActivity();
     notifyListeners();
     _save();
     return true;
@@ -246,6 +281,7 @@ class AppStore extends ChangeNotifier {
     if (score > quizBest) quizBest = score;
     coins += score * 5;
     onSync?.call('quiz', {'score': score, 'best': quizBest});
+    recordActivity();
     notifyListeners();
     _save();
   }
@@ -253,7 +289,16 @@ class AppStore extends ChangeNotifier {
   /// Daily check-in. Returns true (and +50 coins) only once per day.
   bool checkIn(DateTime day) {
     if (!checkinDays.add(dayKey(day))) return false;
+    // Grace: one missed day does not break the streak. If yesterday was
+    // missed but the day before was checked in, bridge yesterday.
+    final yesterday = day.subtract(const Duration(days: 1));
+    final before = day.subtract(const Duration(days: 2));
+    if (!checkinDays.contains(dayKey(yesterday)) &&
+        checkinDays.contains(dayKey(before))) {
+      graceDays.add(dayKey(yesterday));
+    }
     coins += 50;
+    recordActivity(day);
     onSync?.call('checkin', {'day': dayKey(day)});
     notifyListeners();
     _save();
@@ -262,14 +307,93 @@ class AppStore extends ChangeNotifier {
 
   bool checkedIn(DateTime day) => checkinDays.contains(dayKey(day));
 
+  /// Streak of checked-in days ending today/yesterday. One missed day
+  /// is bridged by grace (recorded in [graceDays] on the next check-in,
+  /// or counted provisionally here) so a single missed day never
+  /// resets the streak; two missed days in a row do.
   int streak(DateTime today) {
     var count = 0;
+    var missed = 0;
     var day = DateTime(today.year, today.month, today.day);
-    while (checkinDays.contains(dayKey(day))) {
-      count++;
+    // Streak is still alive if today is not checked in yet.
+    if (!checkinDays.contains(dayKey(day))) {
       day = day.subtract(const Duration(days: 1));
     }
+    while (true) {
+      if (checkinDays.contains(dayKey(day))) {
+        count++;
+        missed = 0;
+      } else if (graceDays.contains(dayKey(day)) ||
+          (missed == 0 && count > 0)) {
+        missed++;
+        if (missed > 1) break;
+      } else {
+        break;
+      }
+      day = day.subtract(const Duration(days: 1));
+      if (count > 3660) break;
+    }
     return count;
+  }
+
+  bool graceUsedOn(DateTime day) => graceDays.contains(dayKey(day));
+
+  int activitiesOn(DateTime day) => activityLog[dayKey(day)] ?? 0;
+  bool goalMet(DateTime day) => activitiesOn(day) >= dailyGoal;
+  double goalProgress(DateTime day) =>
+      dailyGoal == 0 ? 1 : (activitiesOn(day) / dailyGoal).clamp(0.0, 1.0);
+
+  /// Count one finished activity toward today's goal. Reaching the
+  /// goal awards +30 coins once per day. Returns true if goal just met.
+  bool recordActivity([DateTime? day]) {
+    final d = day ?? DateTime.now();
+    final key = dayKey(d);
+    activityLog[key] = (activityLog[key] ?? 0) + 1;
+    var justMet = false;
+    if (activityLog[key]! >= dailyGoal && goalRewardDays.add(key)) {
+      coins += 30;
+      justMet = true;
+    }
+    notifyListeners();
+    _save();
+    return justMet;
+  }
+
+  void setDailyGoal(int goal) {
+    dailyGoal = goal.clamp(1, 10);
+    notifyListeners();
+    _save();
+  }
+
+  void setReminder({required bool optIn, int? hour}) {
+    reminderOptIn = optIn;
+    if (hour != null) reminderHour = hour.clamp(0, 23);
+    notifyListeners();
+    _save();
+  }
+
+  /// In-app reminder is due when opted in, past the chosen hour, and
+  /// today's goal is not met yet. No notification permission is used.
+  bool reminderDue(DateTime now) =>
+      reminderOptIn && now.hour >= reminderHour && !goalMet(now);
+
+  void recordAlbumQuiz(int score) {
+    if (score > albumQuizBest) albumQuizBest = score;
+    coins += score * 10;
+    recordActivity();
+    notifyListeners();
+    _save();
+  }
+
+  static Map<String, int> decodeActivity(String? raw) {
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      return (jsonDecode(raw) as Map).map(
+        (k, v) => MapEntry(k as String, (v as num).toInt()),
+      );
+    } catch (_) {
+      return {};
+    }
   }
 
   static String dayKey(DateTime d) =>
