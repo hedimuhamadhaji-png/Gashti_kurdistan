@@ -63,6 +63,7 @@ class SyncQueue extends ChangeNotifier {
   SyncTransport transport = const OfflineTransport();
   final List<SyncOp> _ops = [];
   bool _loaded = false;
+  Future<void> _pendingPersist = Future<void>.value();
   int get pending => _ops.length;
   List<SyncOp> get ops => List.unmodifiable(_ops);
 
@@ -79,12 +80,24 @@ class SyncQueue extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _persist() async {
+  Future<void> _persist() {
+    _pendingPersist = _pendingPersist.then((_) async {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList(
+        'syncQueue',
+        _ops.map((o) => jsonEncode(o.toJson())).toList(),
+      );
+    });
+    return _pendingPersist;
+  }
+
+  /// Delete every queued op, in memory and on disk (account deletion).
+  Future<void> clearAll() async {
+    _ops.clear();
+    notifyListeners();
+    await _pendingPersist;
     final p = await SharedPreferences.getInstance();
-    await p.setStringList(
-      'syncQueue',
-      _ops.map((o) => jsonEncode(o.toJson())).toList(),
-    );
+    await p.remove('syncQueue');
   }
 
   void enqueue(String type, Map<String, dynamic> payload) {
@@ -165,6 +178,7 @@ class DuelStore extends ChangeNotifier {
   static final DuelStore instance = DuelStore._();
   final List<DuelChallenge> challenges = [];
   bool _loaded = false;
+  Future<void> _pendingPersist = Future<void>.value();
 
   Future<void> load() async {
     if (_loaded) return;
@@ -181,12 +195,24 @@ class DuelStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _persist() async {
+  Future<void> _persist() {
+    _pendingPersist = _pendingPersist.then((_) async {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList(
+        'duels',
+        challenges.map((c) => jsonEncode(c.toJson())).toList(),
+      );
+    });
+    return _pendingPersist;
+  }
+
+  /// Delete every duel challenge, in memory and on disk.
+  Future<void> clearAll() async {
+    challenges.clear();
+    notifyListeners();
+    await _pendingPersist;
     final p = await SharedPreferences.getInstance();
-    await p.setStringList(
-      'duels',
-      challenges.map((c) => jsonEncode(c.toJson())).toList(),
-    );
+    await p.remove('duels');
   }
 
   DuelChallenge create({
@@ -269,138 +295,150 @@ class _DuelPageState extends State<DuelPage> {
             DuelStore.instance,
             SyncQueue.instance,
           ]),
-          builder: (context, _) => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (!kOnlineDuelEnabled)
-                Card(
-                  color: _card,
-                  child: ListTile(
-                    leading: const Icon(Icons.hourglass_top, color: _gold),
-                    title: Text(
-                      _t('بەم زووانە دێت', 'قريباً', 'Coming soon'),
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                    subtitle: Text(
-                      _t(
-                        'ڕکابەریی ئۆنلاین هێشتا چالاک نییە؛ کاتێک ئامادە بوو لێرە دەکرێتەوە.',
-                        'التحدي عبر الإنترنت غير مفعّل بعد؛ سيفتح هنا عند جاهزيته.',
-                        'Online duels are not active yet; this will open here when ready.',
+          builder:
+              (context, _) => ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (!kOnlineDuelEnabled)
+                    Card(
+                      color: _card,
+                      child: ListTile(
+                        leading: const Icon(Icons.hourglass_top, color: _gold),
+                        title: Text(
+                          _t('بەم زووانە دێت', 'قريباً', 'Coming soon'),
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                        subtitle: Text(
+                          _t(
+                            'ڕکابەریی ئۆنلاین هێشتا چالاک نییە؛ کاتێک ئامادە بوو لێرە دەکرێتەوە.',
+                            'التحدي عبر الإنترنت غير مفعّل بعد؛ سيفتح هنا عند جاهزيته.',
+                            'Online duels are not active yet; this will open here when ready.',
+                          ),
+                          style: const TextStyle(color: Colors.white70),
+                        ),
                       ),
-                      style: const TextStyle(color: Colors.white70),
                     ),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              Text(
-                _t(
-                  'کۆدێک دروست بکە و بۆ هاوڕێکەت بنێرە؛ هەمان پەزڵ یاری دەکات، کەمتر جووڵە براوەیە.',
-                  'أنشئ رمزاً وأرسله لصديقك؛ يلعب نفس الأحجية، والأقل حركات يفوز.',
-                  'Create a code and send it to a friend; same puzzle, fewer moves wins.',
-                ),
-                style: const TextStyle(color: Colors.white70),
-              ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: !kOnlineDuelEnabled
-                    ? null
-                    : () {
-                        final c =
-                            DuelStore.instance.create(moves: 0, seconds: 0);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              '${_t('کۆدەکەت', 'رمزك', 'Your code')}: ${c.code}',
-                            ),
-                          ),
-                        );
-                      },
-                icon: const Icon(Icons.sports_esports),
-                label: Text(
-                  _t(
-                    'کۆدی ڕکابەری دروست بکە',
-                    'أنشئ رمز تحدي',
-                    'Create duel code',
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                enabled: kOnlineDuelEnabled,
-                controller: _code,
-                decoration: InputDecoration(
-                  labelText: _t('کۆدی هاوڕێکەت', 'رمز صديقك', "Friend's code"),
-                  hintText: 'GK-XXXXXX',
-                ),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: !kOnlineDuelEnabled
-                    ? null
-                    : () {
-                        if (_code.text.trim().isEmpty) return;
-                        SyncQueue.instance.enqueue('duel-accept', {
-                          'code': _code.text.trim().toUpperCase(),
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              _t(
-                                'وەرگیرا؛ کاتێک ئۆنلاین بوویت دەچێت.',
-                                'تم الاستلام؛ سيُرسل عند الاتصال.',
-                                'Accepted; sends when online.',
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                icon: const Icon(Icons.handshake),
-                label: Text(
-                  _t('ڕکابەرییەکە وەربگرە', 'اقبل التحدي', 'Accept duel'),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                color: _card,
-                child: ListTile(
-                  leading: const Icon(Icons.cloud_off, color: _gold),
-                  title: Text(
-                    '${_t('چاوەڕێی هاوکاتکردن', 'بانتظار المزامنة', 'Waiting to sync')}: ${locNum(SyncQueue.instance.pending, lang)}',
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                  subtitle: Text(
+                  const SizedBox(height: 12),
+                  Text(
                     _t(
-                      'پێشکەوتنەکەت لە ئامێرەکەتدا پارێزراوە.',
-                      'تقدمك محفوظ على جهازك.',
-                      'Your progress is safe on this device.',
+                      'کۆدێک دروست بکە و بۆ هاوڕێکەت بنێرە؛ هەمان پەزڵ یاری دەکات، کەمتر جووڵە براوەیە.',
+                      'أنشئ رمزاً وأرسله لصديقك؛ يلعب نفس الأحجية، والأقل حركات يفوز.',
+                      'Create a code and send it to a friend; same puzzle, fewer moves wins.',
                     ),
                     style: const TextStyle(color: Colors.white70),
                   ),
-                ),
-              ),
-              for (final c in DuelStore.instance.challenges)
-                Card(
-                  color: _card,
-                  child: ListTile(
-                    leading: Text(
-                      c.finished ? (c.won ? '🏆' : '🤝') : '⏳',
-                      style: const TextStyle(fontSize: 24),
-                    ),
-                    title: Text(c.code, style: const TextStyle(color: _gold)),
-                    subtitle: Text(
-                      c.finished
-                          ? '${locNum(c.moves, lang)} × ${locNum(c.opponentMoves!, lang)} ${_t('جووڵە', 'حركة', 'moves')}'
-                          : _t(
-                              'چاوەڕێی هاوڕێکەتە',
-                              'بانتظار صديقك',
-                              'Waiting for your friend',
-                            ),
-                      style: const TextStyle(color: Colors.white70),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed:
+                        !kOnlineDuelEnabled
+                            ? null
+                            : () {
+                              final c = DuelStore.instance.create(
+                                moves: 0,
+                                seconds: 0,
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '${_t('کۆدەکەت', 'رمزك', 'Your code')}: ${c.code}',
+                                  ),
+                                ),
+                              );
+                            },
+                    icon: const Icon(Icons.sports_esports),
+                    label: Text(
+                      _t(
+                        'کۆدی ڕکابەری دروست بکە',
+                        'أنشئ رمز تحدي',
+                        'Create duel code',
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    enabled: kOnlineDuelEnabled,
+                    controller: _code,
+                    decoration: InputDecoration(
+                      labelText: _t(
+                        'کۆدی هاوڕێکەت',
+                        'رمز صديقك',
+                        "Friend's code",
+                      ),
+                      hintText: 'GK-XXXXXX',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed:
+                        !kOnlineDuelEnabled
+                            ? null
+                            : () {
+                              if (_code.text.trim().isEmpty) return;
+                              SyncQueue.instance.enqueue('duel-accept', {
+                                'code': _code.text.trim().toUpperCase(),
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    _t(
+                                      'وەرگیرا؛ کاتێک ئۆنلاین بوویت دەچێت.',
+                                      'تم الاستلام؛ سيُرسل عند الاتصال.',
+                                      'Accepted; sends when online.',
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                    icon: const Icon(Icons.handshake),
+                    label: Text(
+                      _t('ڕکابەرییەکە وەربگرە', 'اقبل التحدي', 'Accept duel'),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Card(
+                    color: _card,
+                    child: ListTile(
+                      leading: const Icon(Icons.cloud_off, color: _gold),
+                      title: Text(
+                        '${_t('چاوەڕێی هاوکاتکردن', 'بانتظار المزامنة', 'Waiting to sync')}: ${locNum(SyncQueue.instance.pending, lang)}',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      subtitle: Text(
+                        _t(
+                          'پێشکەوتنەکەت لە ئامێرەکەتدا پارێزراوە.',
+                          'تقدمك محفوظ على جهازك.',
+                          'Your progress is safe on this device.',
+                        ),
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                  ),
+                  for (final c in DuelStore.instance.challenges)
+                    Card(
+                      color: _card,
+                      child: ListTile(
+                        leading: Text(
+                          c.finished ? (c.won ? '🏆' : '🤝') : '⏳',
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                        title: Text(
+                          c.code,
+                          style: const TextStyle(color: _gold),
+                        ),
+                        subtitle: Text(
+                          c.finished
+                              ? '${locNum(c.moves, lang)} × ${locNum(c.opponentMoves!, lang)} ${_t('جووڵە', 'حركة', 'moves')}'
+                              : _t(
+                                'چاوەڕێی هاوڕێکەتە',
+                                'بانتظار صديقك',
+                                'Waiting for your friend',
+                              ),
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
         ),
       ),
     );

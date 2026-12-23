@@ -42,131 +42,134 @@ class _AccountPageState extends State<AccountPage> {
       appBar: AppBar(title: const Text('هەژمار')),
       body: ListenableBuilder(
         listenable: s,
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Icon(Icons.account_circle, size: 72, color: kGold2),
-            const SizedBox(height: 8),
-            Text(
-              s.playerName.isEmpty ? 'میوان' : s.playerName,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-            if (s.playerCity.isNotEmpty)
-              Text(
-                s.playerCity,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70),
-              ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _name,
-              decoration: const InputDecoration(labelText: 'ناو'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _city,
-              decoration: const InputDecoration(labelText: 'شار'),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () {
-                s.setProfile(_name.text, _city.text);
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text('پاشەکەوت کرا ✓')));
-              },
-              child: const Text('پاشەکەوت بکە'),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              '🏆 پێشەنگەکان',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: kGold2,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Card(
-              color: const Color(0xFF123524),
-              child: ListTile(
-                leading: const Text('🥇', style: TextStyle(fontSize: 24)),
-                title: Text(
-                  s.playerName.isEmpty ? 'تۆ (میوان)' : s.playerName,
-                  style: const TextStyle(color: Colors.white),
-                ),
-                subtitle: Text(
-                  'ئاست ${s.completedLevels.length} • پرسیار ${s.quizBest}',
-                  style: const TextStyle(color: Colors.white70),
-                ),
-                trailing: Text(
-                  '${s.score}',
+        builder:
+            (context, _) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                const Icon(Icons.account_circle, size: 72, color: kGold2),
+                const SizedBox(height: 8),
+                Text(
+                  s.playerName.isEmpty ? 'میوان' : s.playerName,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: kGold2,
+                    fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    fontSize: 18,
+                    color: Colors.white,
                   ),
                 ),
-              ),
-            ),
-            const Text(
-              'پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.',
-              style: TextStyle(color: Colors.white54),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              color: const Color(0xFF123524),
-              child: ListTile(
-                leading: const Icon(Icons.card_giftcard, color: kGold2),
-                title: const Text(
-                  'کۆدی بانگهێشتەکەت',
-                  style: TextStyle(color: Colors.white),
+                if (s.playerCity.isNotEmpty)
+                  Text(
+                    s.playerCity,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _name,
+                  decoration: const InputDecoration(labelText: 'ناو'),
                 ),
-                subtitle: Text(
-                  s.referralCode,
-                  style: const TextStyle(color: kGold2, fontSize: 18),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _city,
+                  decoration: const InputDecoration(labelText: 'شار'),
                 ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            const JourneyBanner(),
-            const SizedBox(height: 24),
-            OutlinedButton(
-              onPressed: () async {
-                final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (c) => AlertDialog(
-                    title: const Text('هەژمار بسڕەوە؟'),
-                    content: const Text(
-                      'هەموو پێشکەوتنەکەت لەم ئامێرە دەسڕێتەوە.',
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () {
+                    s.setProfile(_name.text, _city.text);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('پاشەکەوت کرا ✓')),
+                    );
+                  },
+                  child: const Text('پاشەکەوت بکە'),
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  '🏆 پێشەنگەکان',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: kGold2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  color: const Color(0xFF123524),
+                  child: ListTile(
+                    leading: const Text('🥇', style: TextStyle(fontSize: 24)),
+                    title: Text(
+                      s.playerName.isEmpty ? 'تۆ (میوان)' : s.playerName,
+                      style: const TextStyle(color: Colors.white),
                     ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(c, false),
-                        child: const Text('نا'),
+                    subtitle: Text(
+                      'ئاست ${s.completedLevels.length} • پرسیار ${s.quizBest}',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    trailing: Text(
+                      '${s.score}',
+                      style: const TextStyle(
+                        color: kGold2,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
                       ),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(c, true),
-                        child: const Text('بەڵێ، بسڕەوە'),
-                      ),
-                    ],
+                    ),
                   ),
-                );
-                if (ok == true) {
-                  s.deleteLocalAccount();
-                  _name.clear();
-                  _city.clear();
-                  setState(() {});
-                }
-              },
-              child: const Text('سڕینەوەی هەژمار'),
+                ),
+                const Text(
+                  'پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.',
+                  style: TextStyle(color: Colors.white54),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  color: const Color(0xFF123524),
+                  child: ListTile(
+                    leading: const Icon(Icons.card_giftcard, color: kGold2),
+                    title: const Text(
+                      'کۆدی بانگهێشتەکەت',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    subtitle: Text(
+                      s.referralCode,
+                      style: const TextStyle(color: kGold2, fontSize: 18),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const JourneyBanner(),
+                const SizedBox(height: 24),
+                OutlinedButton(
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder:
+                          (c) => AlertDialog(
+                            title: const Text('هەژمار بسڕەوە؟'),
+                            content: const Text(
+                              'هەموو داتاکانت — پێشکەوتن، ڕێکخستنەکان، ناو و شار — لەم ئامێرە دەسڕێنەوە.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(c, false),
+                                child: const Text('نا'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(c, true),
+                                child: const Text('بەڵێ، بسڕەوە'),
+                              ),
+                            ],
+                          ),
+                    );
+                    if (ok == true) {
+                      await s.deleteLocalAccount();
+                      _name.clear();
+                      _city.clear();
+                      setState(() {});
+                    }
+                  },
+                  child: const Text('سڕینەوەی هەژمار'),
+                ),
+              ],
             ),
-          ],
-        ),
       ),
     );
   }

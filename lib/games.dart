@@ -174,10 +174,7 @@ const wordPool = <(String, String, String)>[
 
 Widget _shell(String title, Widget body) => Directionality(
   textDirection: TextDirection.rtl,
-  child: Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: body,
-  ),
+  child: Scaffold(appBar: AppBar(title: Text(title)), body: body),
 );
 
 class DamaPage extends StatefulWidget {
@@ -221,13 +218,14 @@ class _DamaPageState extends State<DamaPage> {
 
   @override
   Widget build(BuildContext context) {
-    final targets = _selected == null
-        ? const <int>{}
-        : _board
-              .moves()
-              .where((m) => m.from == _selected)
-              .map((m) => m.to)
-              .toSet();
+    final targets =
+        _selected == null
+            ? const <int>{}
+            : _board
+                .moves()
+                .where((m) => m.from == _selected)
+                .map((m) => m.to)
+                .toSet();
     final over = _board.moves().isEmpty;
     return _shell(
       'دامەی کوردی',
@@ -257,32 +255,39 @@ class _DamaPageState extends State<DamaPage> {
                 return InkWell(
                   onTap: () => _tap(i),
                   child: Container(
-                    color: _selected == i
-                        ? kGold
-                        : dark
-                        ? const Color(0xFF7A4A21)
-                        : const Color(0xFFE8D3A8),
+                    color:
+                        _selected == i
+                            ? kGold
+                            : dark
+                            ? const Color(0xFF7A4A21)
+                            : const Color(0xFFE8D3A8),
                     child: Center(
-                      child: p == Piece.none
-                          ? (targets.contains(i)
-                                ? const Icon(
+                      child:
+                          p == Piece.none
+                              ? (targets.contains(i)
+                                  ? const Icon(
                                     Icons.circle,
                                     size: 12,
                                     color: kGreen,
                                   )
-                                : null)
-                          : Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isGold(p) ? kGold : kGreen,
-                                border: Border.all(color: kBg, width: 2),
+                                  : null)
+                              : Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isGold(p) ? kGold : kGreen,
+                                  border: Border.all(color: kBg, width: 2),
+                                ),
+                                child:
+                                    isKing(p)
+                                        ? const Icon(
+                                          Icons.star,
+                                          size: 18,
+                                          color: kBg,
+                                        )
+                                        : null,
                               ),
-                              child: isKing(p)
-                                  ? const Icon(Icons.star, size: 18, color: kBg)
-                                  : null,
-                            ),
                     ),
                   ),
                 );
@@ -291,10 +296,11 @@ class _DamaPageState extends State<DamaPage> {
           ),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: () => setState(() {
-              _board = DamaBoard.initial();
-              _selected = null;
-            }),
+            onPressed:
+                () => setState(() {
+                  _board = DamaBoard.initial();
+                  _selected = null;
+                }),
             child: const Text('یاری نوێ'),
           ),
         ],
@@ -322,10 +328,8 @@ class _MemoryPageState extends State<MemoryPage> {
         if (seen.add(w.$2)) w,
     ]..shuffle(Random());
     final picks = unique.take(6).toList();
-    _cards = [
-      ...picks.map((w) => w.$2),
-      ...picks.map((w) => w.$2),
-    ]..shuffle(Random());
+    _cards = [...picks.map((w) => w.$2), ...picks.map((w) => w.$2)]
+      ..shuffle(Random());
     _open.clear();
     _matched.clear();
     _moves = 0;
@@ -492,27 +496,30 @@ class _WordPageState extends State<WordPage> {
             children: [
               for (var i = 0; i < _letters.length; i++)
                 FilledButton(
-                  onPressed: _picked.contains(i) || done
-                      ? null
-                      : () {
-                          SoundSettings.click();
-                          setState(() {
-                            _picked.add(i);
-                            if (_picked.map((j) => _letters[j]).join() ==
-                                _word.$1) {
-                              _score++;
-                              AppStore.instance
-                                  .saveWordProgress(_index + 1, _score);
-                              _advance?.cancel();
-                              _advance = Timer(
-                                const Duration(milliseconds: 1200),
-                                () {
-                                  if (mounted) setState(_next);
-                                },
-                              );
-                            }
-                          });
-                        },
+                  onPressed:
+                      _picked.contains(i) || done
+                          ? null
+                          : () {
+                            SoundSettings.click();
+                            setState(() {
+                              _picked.add(i);
+                              if (_picked.map((j) => _letters[j]).join() ==
+                                  _word.$1) {
+                                _score++;
+                                AppStore.instance.saveWordProgress(
+                                  _index + 1,
+                                  _score,
+                                );
+                                _advance?.cancel();
+                                _advance = Timer(
+                                  const Duration(milliseconds: 1200),
+                                  () {
+                                    if (mounted) setState(_next);
+                                  },
+                                );
+                              }
+                            });
+                          },
                   child: Text(
                     _letters[i],
                     style: const TextStyle(fontSize: 22),
@@ -596,22 +603,24 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                       for (var i = 0; i < 7; i++)
                         Chip(
                           label: Text(kuNum(i + 1)),
-                          backgroundColor: i < checkinStreak(_days, now)
-                              ? kGold
-                              : kBg,
+                          backgroundColor:
+                              i < checkinStreak(_days, now) ? kGold : kBg,
                         ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: checked
-                        ? null
-                        : () {
-                            SoundSettings.click();
-                            setState(() => AppStore.instance.checkIn(today));
-                          },
+                    onPressed:
+                        checked
+                            ? null
+                            : () {
+                              SoundSettings.click();
+                              setState(() => AppStore.instance.checkIn(today));
+                            },
                     child: Text(
-                      checked ? 'ئەمڕۆ تۆمارکردنی ڕۆژانە کرا ✓' : 'تۆمارکردنی ڕۆژانە بکە +٥٠ دراو',
+                      checked
+                          ? 'ئەمڕۆ تۆمارکردنی ڕۆژانە کرا ✓'
+                          : 'تۆمارکردنی ڕۆژانە بکە +٥٠ دراو',
                     ),
                   ),
                 ],
@@ -672,8 +681,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       ButtonSegment(value: l, label: Text(l.label)),
                   ],
                   selected: {AppStore.instance.lang},
-                  onSelectionChanged: (v) =>
-                      setState(() => AppStore.instance.setLang(v.first)),
+                  onSelectionChanged:
+                      (v) => setState(() => AppStore.instance.setLang(v.first)),
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -695,9 +704,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   'سیاسەتی تایبەتمەندی',
                   style: TextStyle(color: kCream),
                 ),
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const PrivacyPage())),
+                onTap:
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PrivacyPage()),
+                    ),
               ),
               ListTile(
                 leading: const Icon(Icons.description, color: kGold),
@@ -705,8 +715,23 @@ class _SettingsPageState extends State<SettingsPage> {
                   'مەرجەکانی بەکارهێنان',
                   style: TextStyle(color: kCream),
                 ),
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const TermsPage())),
+                onTap:
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const TermsPage()),
+                    ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.code, color: kGold),
+                title: const Text(
+                  'مۆڵەتە کراوەکان',
+                  style: TextStyle(color: kCream),
+                ),
+                onTap:
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const OpenSourceLicencesPage(),
+                      ),
+                    ),
               ),
               ListTile(
                 leading: const Icon(Icons.bug_report, color: kGold),
@@ -714,9 +739,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   'هەڵە ڕاپۆرت بکە',
                   style: TextStyle(color: kCream),
                 ),
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const FeedbackPage())),
+                onTap:
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const FeedbackPage()),
+                    ),
               ),
             ],
           ),

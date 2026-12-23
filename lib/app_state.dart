@@ -47,6 +47,15 @@ class AppStore extends ChangeNotifier {
   final List<String> feedback = []; // saved on device until online backend
   /// Wired in main() to the offline sync queue (avoids import cycle).
   static void Function(String type, Map<String, dynamic> payload)? onSync;
+
+  /// Wired in main() to clear the in-memory sync queue and duel store
+  /// (avoids import cycle) when the local account is deleted, so queued
+  /// copies of profile/feedback/progress cannot be re-persisted later.
+  static Future<void> Function()? onDeleteLocalData;
+
+  /// Serializes preference writes so a save started before deletion
+  /// cannot land afterwards and resurrect deleted keys.
+  Future<void> _pendingSave = Future<void>.value();
   int get score => completedLevels.length * 100 + quizBest * 10 + coins;
 
   Future<void> load() async {
@@ -80,7 +89,12 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _save() async {
+  Future<void> _save() {
+    _pendingSave = _pendingSave.then((_) => _writeAll());
+    return _pendingSave;
+  }
+
+  Future<void> _writeAll() async {
     final p = _prefs;
     if (p == null) return;
     await p.setString('lang', lang.code);
@@ -107,17 +121,32 @@ class AppStore extends ChangeNotifier {
     _save();
   }
 
-  void deleteLocalAccount() {
+  /// Delete ALL locally stored data: profile, progress, word game,
+  /// settings (language/sound/difficulty/music), feedback, the offline
+  /// sync queue and duel challenges. Every SharedPreferences key is
+  /// removed (not rewritten with defaults), so nothing is left behind.
+  Future<void> deleteLocalAccount() async {
+    lang = AppLang.ku;
+    sound = true;
+    difficulty = 'medium';
+    music = 'none';
     playerName = '';
     playerCity = '';
     coins = 100;
     hints = 3;
     quizBest = 0;
+    wordIndex = 0;
+    wordScore = 0;
     completedLevels.clear();
     checkinDays.clear();
     feedback.clear();
     notifyListeners();
-    _save();
+    // Let any save already in flight finish first, then clear the
+    // in-memory queue/duels, then wipe every stored key.
+    await _pendingSave;
+    await onDeleteLocalData?.call();
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.clear();
   }
 
   /// Exchange coins earned in the game for hints.
@@ -148,9 +177,13 @@ class AppStore extends ChangeNotifier {
 
   /// Offline referral code shown on the account page.
   String get referralCode {
-    final base = playerName.trim().isEmpty
-        ? 'GESHTI'
-        : playerName.trim().toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    final base =
+        playerName.trim().isEmpty
+            ? 'GESHTI'
+            : playerName.trim().toUpperCase().replaceAll(
+              RegExp(r'[^A-Z0-9]'),
+              '',
+            );
     return '${base.isEmpty ? 'GESHTI' : base}-1000';
   }
 
@@ -197,7 +230,12 @@ class AppStore extends ChangeNotifier {
   /// Returns true only the first time.
   bool completeLevel(int level) {
     if (!completedLevels.add(level)) return false;
-    coins += difficulty == 'hard' ? 40 : difficulty == 'easy' ? 10 : 20;
+    coins +=
+        difficulty == 'hard'
+            ? 40
+            : difficulty == 'easy'
+            ? 10
+            : 20;
     onSync?.call('progress', {'level': level, 'coins': coins});
     notifyListeners();
     _save();

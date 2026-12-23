@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
@@ -9,9 +10,8 @@ const _gold = Color(0xFFF2C23A);
 const _cream = Color(0xFFF7F0DC);
 
 Widget _page(String title, Widget body) => Directionality(
-  textDirection: AppStore.instance.lang.isRtl
-      ? TextDirection.rtl
-      : TextDirection.ltr,
+  textDirection:
+      AppStore.instance.lang.isRtl ? TextDirection.rtl : TextDirection.ltr,
   child: Scaffold(
     backgroundColor: _bg,
     appBar: AppBar(title: Text(title)),
@@ -46,60 +46,65 @@ class HintsPage extends StatelessWidget {
       _t('ئاماژەکان', 'التلميحات', 'Hints'),
       ListenableBuilder(
         listenable: s,
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              '${_t('دراو', 'عملات', 'Coins')}: ${locNum(s.coins, s.lang)} • '
-              '${_t('ئاماژە', 'تلميحات', 'Hints')}: ${locNum(s.hints, s.lang)}',
-              style: const TextStyle(color: _gold, fontSize: 19),
-            ),
-            const SizedBox(height: 16),
-            for (final (count, cost) in [(1, 30), (5, 120), (10, 200)])
-              Card(
-                color: _card,
-                child: ListTile(
-                  leading: const Icon(Icons.lightbulb, color: _gold),
-                  title: Text(
-                    '${locNum(count, s.lang)} ${_t('ئاماژە', 'تلميح', 'hints')}',
-                    style: const TextStyle(color: _cream),
-                  ),
-                  subtitle: Text(
-                    '${locNum(cost, s.lang)} ${_t('دراو', 'عملة', 'coins')}',
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                  trailing: FilledButton(
-                    onPressed: () {
-                      final ok = s.exchangeCoinsForHints(count, cost);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            ok
-                                ? _t('وەرگیرا ✓', 'تم الاستلام ✓', 'Received ✓')
-                                : _t(
-                                    'دراوەکەت بەش ناکات',
-                                    'عملاتك لا تكفي',
-                                    'Not enough coins',
-                                  ),
-                          ),
-                        ),
-                      );
-                    },
-                    child: Text(_t('وەربگرە', 'استلم', 'Get')),
-                  ),
+        builder:
+            (context, _) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(
+                  '${_t('دراو', 'عملات', 'Coins')}: ${locNum(s.coins, s.lang)} • '
+                  '${_t('ئاماژە', 'تلميحات', 'Hints')}: ${locNum(s.hints, s.lang)}',
+                  style: const TextStyle(color: _gold, fontSize: 19),
                 ),
-              ),
-            const SizedBox(height: 12),
-            Text(
-              _t(
-                'ئاماژە لە پەزڵدا وێنە تەواوەکە نیشان دەدات. دراوەکان تەنها بە یاریکردن دەست دەکەون و بەهای ڕاستەقینەیان نییە.',
-                'التلميح يُظهر الصورة الكاملة في اللغز. العملات تُكتسب باللعب فقط ولا قيمة حقيقية لها.',
-                'A hint reveals the full picture in a puzzle. Coins are earned only by playing and have no real-world value.',
-              ),
-              style: const TextStyle(color: Colors.white54),
+                const SizedBox(height: 16),
+                for (final (count, cost) in [(1, 30), (5, 120), (10, 200)])
+                  Card(
+                    color: _card,
+                    child: ListTile(
+                      leading: const Icon(Icons.lightbulb, color: _gold),
+                      title: Text(
+                        '${locNum(count, s.lang)} ${_t('ئاماژە', 'تلميح', 'hints')}',
+                        style: const TextStyle(color: _cream),
+                      ),
+                      subtitle: Text(
+                        '${locNum(cost, s.lang)} ${_t('دراو', 'عملة', 'coins')}',
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      trailing: FilledButton(
+                        onPressed: () {
+                          final ok = s.exchangeCoinsForHints(count, cost);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok
+                                    ? _t(
+                                      'وەرگیرا ✓',
+                                      'تم الاستلام ✓',
+                                      'Received ✓',
+                                    )
+                                    : _t(
+                                      'دراوەکەت بەش ناکات',
+                                      'عملاتك لا تكفي',
+                                      'Not enough coins',
+                                    ),
+                              ),
+                            ),
+                          );
+                        },
+                        child: Text(_t('وەربگرە', 'استلم', 'Get')),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Text(
+                  _t(
+                    'ئاماژە لە پەزڵدا وێنە تەواوەکە نیشان دەدات. دراوەکان تەنها بە یاریکردن دەست دەکەون و بەهای ڕاستەقینەیان نییە.',
+                    'التلميح يُظهر الصورة الكاملة في اللغز. العملات تُكتسب باللعب فقط ولا قيمة حقيقية لها.',
+                    'A hint reveals the full picture in a puzzle. Coins are earned only by playing and have no real-world value.',
+                  ),
+                  style: const TextStyle(color: Colors.white54),
+                ),
+              ],
             ),
-          ],
-        ),
       ),
     );
   }
@@ -120,10 +125,11 @@ class _MapPageState extends State<MapPage> {
     FutureBuilder<GameData>(
       future: GameData.load(),
       builder: (context, snap) {
-        final places = (snap.data?.album ?? const <AlbumCard>[])
-            .where((c) => c.kind == 'place')
-            .where((c) => _search.isEmpty || c.name.contains(_search))
-            .toList();
+        final places =
+            (snap.data?.album ?? const <AlbumCard>[])
+                .where((c) => c.kind == 'place')
+                .where((c) => _search.isEmpty || c.name.contains(_search))
+                .toList();
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
@@ -157,17 +163,18 @@ class _MapPageState extends State<MapPage> {
               Card(
                 color: _card,
                 child: ListTile(
-                  leading: c.photoAsset == null
-                      ? const Icon(Icons.location_city, color: _gold)
-                      : ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.asset(
-                            c.photoAsset!,
-                            width: 52,
-                            height: 52,
-                            fit: BoxFit.cover,
+                  leading:
+                      c.photoAsset == null
+                          ? const Icon(Icons.location_city, color: _gold)
+                          : ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.asset(
+                              c.photoAsset!,
+                              width: 52,
+                              height: 52,
+                              fit: BoxFit.cover,
+                            ),
                           ),
-                        ),
                   title: Text(c.name, style: const TextStyle(color: _cream)),
                 ),
               ),
@@ -178,8 +185,10 @@ class _MapPageState extends State<MapPage> {
   );
 }
 
-/// Privacy policy (trilingual, offline). Honest for current build:
-/// everything is stored on the device; no tracking, no advertising.
+/// Privacy policy (trilingual, offline). Matches the published policy
+/// draft: everything is stored on the device only, Android backup is
+/// disabled, no tracking, no advertising, no in-app purchases, and
+/// account deletion removes every stored key.
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
   @override
@@ -191,24 +200,117 @@ class PrivacyPage extends StatelessWidget {
         Text(
           _t(
             'گەشتی کوردستان — دروستکراوە لەلایەن هێدی حاجی.\n\n'
-                '• پێشکەوتن، دراو، ناو و شارەکەت تەنها لەسەر ئامێرەکەی خۆت دەپارێزرێن.\n'
-                '• هیچ شوێنپێهەڵگرتنێک (tracking) نییە و هیچ داتایەک نافرۆشرێت.\n'
-                '• لەم ئەپەدا ڕێکلام و کڕینی ناو ئەپ نییە.\n'
-                '• دەتوانیت هەر کاتێک لە بەشی هەژمار هەموو داتاکانت بسڕیتەوە.\n'
-                '• وێنەی تایبەتی خۆت (ئەگەر بەکار بهێنرێت) لەسەر ئامێرەکەت دەمێنێتەوە و بار ناکرێت.',
+                '• ئەپەکە ئۆفلاین کار دەکات: هەژماری ئۆنلاین نییە و هیچ داتایەک بۆ ئێمە یان بۆ هیچ کەسێکی تر نانێردرێت.\n'
+                '• ئەمانە تەنها لەسەر ئامێرەکەی خۆت دەپارێزرێن: پێشکەوتن (ئاستەکان، باشترین ئەنجامی پرسیار، پێشکەوتنی یاریی وشە)، دراو و ئاماژە، ڕۆژەکانی چوونەژوورەوەی ڕۆژانە، ڕێکخستنەکان (زمان، دەنگ، ئاستی قورسی، مۆسیقا)، کۆد و ئەنجامی ڕکابەری، دەقی هەڵە/پێشنیار کە دەنووسیت، و — تەنها ئەگەر خۆت بینووسیت — ناو و شارەکەت. ئێمە ناتوانین ئەمانە ببینین و نافرۆشرێن و هاوبەش ناکرێن.\n'
+                '• ئیمەیڵ، ژمارەی تەلەفۆن، وشەی نهێنی، شوێن، پەیوەندییەکان، کامێرا، مایکرۆفۆن و ناسنامەی ڕێکلام کۆناکرێنەوە. هیچ ڕێکلام، شوێنپێهەڵگرتن (tracking) و شیکارییەک لە ئەپەکەدا نییە.\n'
+                '• لەم وەشانەدا کڕینی ناو ئەپ و ڕێکلام نییە. دراو و ئاماژە بە یاریکردن دەست دەکەون، بەهای ڕاستەقینەیان نییە و ناگۆڕدرێن بۆ پارە.\n'
+                '• وێنەی تایبەتی خۆت بۆ پەزڵەکە تەنها لە بیرگەدا بەکاردێت؛ پاشەکەوت ناکرێت و بار ناکرێت.\n'
+                '• پاشەکەوتی ئۆتۆماتیکیی ئەندرۆید (backup) بۆ ئەم ئەپە کوژاوەتەوە، بۆیە داتاکانت لە ئامێرەکەت دەمێننەوە و بۆ هەژماری گووگڵەکەت ناچن.\n'
+                '• دەتوانیت هەر کاتێک لە بەشی هەژمار هەموو داتاکانت بسڕیتەوە — بە ڕێکخستنەکان و کۆدەکانی ڕکابەریشەوە — یان ئەپەکە بسڕیتەوە (uninstall) کە داتاکانی لە ئامێرەکەت دەسڕێتەوە.\n'
+                '• ئەگەر وەشانێکی داهاتوو هەژماری ئۆنلاین، ڕێکلام یان کڕین زیاد بکات، ئەم سیاسەتە پێش بڵاوکردنەوەی ئەو تایبەتمەندییانە نوێ دەکرێتەوە.',
             'گەشتی کوردستان — من صنع هيدي حاجي.\n\n'
-                '• تقدمك وعملاتك واسمك ومدينتك تُحفظ على جهازك فقط.\n'
-                '• لا تتبع ولا بيع لأي بيانات.\n'
-                '• لا إعلانات ولا مشتريات داخل التطبيق.\n'
-                '• يمكنك حذف كل بياناتك في أي وقت من قسم الحساب.',
+                '• يعمل التطبيق دون اتصال: لا حساب عبر الإنترنت، ولا تُرسل أي بيانات إلينا أو إلى أي جهة أخرى.\n'
+                '• تُحفظ هذه البيانات على جهازك فقط: التقدم (المستويات، أفضل نتيجة في الأسئلة، تقدم لعبة الكلمات)، العملات والتلميحات، أيام الدخول اليومي، الإعدادات (اللغة، الصوت، الصعوبة، الموسيقى)، رموز ونتائج التحدي، نصوص الملاحظات التي تكتبها، و — فقط إن أدخلتهما — اسمك ومدينتك. لا يمكننا رؤيتها ولا تُباع ولا تُشارك.\n'
+                '• لا نجمع البريد الإلكتروني أو رقم الهاتف أو كلمة المرور أو الموقع أو جهات الاتصال أو الكاميرا أو الميكروفون أو معرّفات الإعلانات. لا إعلانات ولا تتبع ولا تحليلات في التطبيق.\n'
+                '• لا مشتريات داخل التطبيق ولا إعلانات في هذا الإصدار. العملات والتلميحات تُكتسب باللعب، بلا قيمة حقيقية، ولا تُستبدل بمال.\n'
+                '• صورتك الخاصة للأحجية تُستخدم في الذاكرة فقط؛ لا تُحفظ ولا تُرفع.\n'
+                '• النسخ الاحتياطي التلقائي في أندرويد معطّل لهذا التطبيق، فتبقى بياناتك على جهازك ولا تذهب إلى حسابك في غوغل.\n'
+                '• يمكنك حذف كل بياناتك في أي وقت من قسم الحساب — بما فيها الإعدادات ورموز التحدي — أو إلغاء تثبيت التطبيق فيُحذف ما على جهازك.\n'
+                '• إن أضاف إصدار مستقبلي حسابات عبر الإنترنت أو إعلانات أو مشتريات، ستُحدّث هذه السياسة قبل إطلاق تلك المزايا.',
             'Kurd Journey — made by Hedi Haji.\n\n'
-                '• Your progress, coins, name and city are stored only on your device.\n'
-                '• No tracking, and no data is sold.\n'
-                '• This app has no ads and no in-app purchases.\n'
-                '• You can delete all your data at any time from the Account section.\n'
-                '• Your own photos, if used, stay on your device and are never uploaded.',
+                '• The app works offline: there is no online account, and no data is sent to us or to anyone else.\n'
+                '• Stored on your device only: game progress (levels, quiz best score, word-game progress), coins and hints, daily check-in dates, settings (language, sound, difficulty, music), duel challenge codes/results, any feedback text you write, and — only if you enter them — a display name and city. We cannot see this data, and it is not sold or shared.\n'
+                '• We do not collect your email address, phone number, password, location, contacts, camera or microphone data, or advertising identifiers. There is no advertising, tracking or analytics software in the app.\n'
+                '• This version has no in-app purchases and no ads. Coins and hints are earned by playing, have no real-world value, and cannot be exchanged for money.\n'
+                '• Your own photo for the custom jigsaw is used only in memory; it is not stored or uploaded.\n'
+                '• Android automatic backup is disabled for this app, so your data stays on your device and is not copied to your Google account.\n'
+                '• You can delete all your data at any time from the Account section — including settings and duel codes — or uninstall the app, which removes its on-device data.\n'
+                '• If a future version adds online accounts, advertising or purchases, this policy will be updated before those features are released.',
           ),
           style: const TextStyle(color: _cream, fontSize: 17, height: 1.7),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Open-source licences: the bundled fonts (SIL OFL 1.1, full text
+/// loaded from assets) plus Flutter/package licences.
+class OpenSourceLicencesPage extends StatelessWidget {
+  const OpenSourceLicencesPage({super.key});
+
+  static const _fonts = <(String, String)>[
+    ('Vazirmatn', 'assets/fonts/OFL-Vazirmatn.txt'),
+    ('Noto Kufi Arabic', 'assets/fonts/OFL-NotoKufiArabic.txt'),
+    ('Noto Sans Arabic', 'assets/fonts/OFL-NotoSansArabic.txt'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _page(
+    _t('مۆڵەتە کراوەکان', 'التراخيص مفتوحة المصدر', 'Open-Source Licences'),
+    ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Text(
+          _t(
+            'فۆنتەکانی ئەم ئەپە بە مۆڵەتی SIL Open Font License 1.1 بڵاوکراونەتەوە:',
+            'خطوط هذا التطبيق مرخّصة بموجب SIL Open Font License 1.1:',
+            'The fonts in this app are licensed under the SIL Open Font License 1.1:',
+          ),
+          style: const TextStyle(color: _cream, fontSize: 17, height: 1.6),
+        ),
+        const SizedBox(height: 12),
+        for (final (name, asset) in _fonts)
+          Card(
+            color: _card,
+            child: ExpansionTile(
+              iconColor: _gold,
+              collapsedIconColor: _gold,
+              title: Text(name, style: const TextStyle(color: _cream)),
+              subtitle: const Text(
+                'SIL Open Font License 1.1',
+                style: TextStyle(color: Colors.white54),
+              ),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: FutureBuilder<String>(
+                    future: rootBundle.loadString(asset),
+                    builder:
+                        (context, snap) => SelectableText(
+                          snap.data ?? '…',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 12),
+        Card(
+          color: _card,
+          child: ListTile(
+            leading: const Icon(Icons.code, color: _gold),
+            title: Text(
+              _t(
+                'مۆڵەتی فلاتەر و پاکێجەکان',
+                'تراخيص Flutter والحزم',
+                'Flutter & package licences',
+              ),
+              style: const TextStyle(color: _cream),
+            ),
+            trailing: const Icon(Icons.chevron_right, color: _gold),
+            onTap:
+                () => showLicensePage(
+                  context: context,
+                  applicationName: 'Kurd Journey',
+                  applicationLegalese: '© Hedi Haji',
+                ),
+          ),
         ),
       ],
     ),

@@ -72,6 +72,9 @@ flutter:
     - assets/audio/
     - assets/audio/history/
     - assets/audio/music/
+    - assets/fonts/OFL-Vazirmatn.txt
+    - assets/fonts/OFL-NotoKufiArabic.txt
+    - assets/fonts/OFL-NotoSansArabic.txt
   fonts:
     - family: Vazirmatn
       fonts:
