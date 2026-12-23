@@ -20,11 +20,11 @@ Future<void> main() async {
   runApp(const GeshtiApp());
 }
 
-const kBg = Color(0xFF0B1F17);
-const kCard = Color(0xFF143527);
-const kGreen = Color(0xFF1E7A46);
-const kGold = Color(0xFFF2C23A);
-const kCream = Color(0xFFF7F0DC);
+const kBg = Color(0xFF0C100C);
+const kCard = Color(0xFF171E17);
+const kGreen = Color(0xFF1F9D55);
+const kGold = Color(0xFFF2B705);
+const kCream = Color(0xFFF5EFDD);
 
 class GeshtiApp extends StatelessWidget {
   const GeshtiApp({super.key});
@@ -79,9 +79,9 @@ class _HomeShellState extends State<HomeShell> {
     final pages = <Widget>[
       HomePage(onOpen: (i) => setState(() => _index = i)),
       const LevelsPage(),
-      const QuizPage(),
-      const AlbumPage(),
-      const HistoryPage(),
+      const ShopPage(),
+      const AccountPage(),
+      const AccountPage(),
     ];
     return Scaffold(
       body: SafeArea(child: pages[_index]),
@@ -100,16 +100,16 @@ class _HomeShellState extends State<HomeShell> {
             label: S(AppStore.instance.lang).levels,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.quiz),
-            label: S(AppStore.instance.lang).quiz,
+            icon: const Icon(Icons.shopping_bag),
+            label: 'فرۆشگا',
           ),
           NavigationDestination(
-            icon: const Icon(Icons.photo_library),
-            label: S(AppStore.instance.lang).album,
+            icon: const Icon(Icons.emoji_events),
+            label: 'پێشەنگەکان',
           ),
           NavigationDestination(
-            icon: const Icon(Icons.menu_book),
-            label: S(AppStore.instance.lang).history,
+            icon: const Icon(Icons.person),
+            label: 'هەژمار',
           ),
         ],
       ),
@@ -139,258 +139,108 @@ class DataBuilder extends StatelessWidget {
   }
 }
 
+
 class HomePage extends StatelessWidget {
   const HomePage({super.key, required this.onOpen});
   final ValueChanged<int> onOpen;
-
   @override
   Widget build(BuildContext context) {
-    final store = AppStore.instance;
-    final t = S(store.lang);
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            Chip(
-              avatar: const Icon(Icons.monetization_on, color: kGold),
-              label: Text('${locNum(store.coins, store.lang)} ${t.coins}'),
-            ),
-            SegmentedButton<AppLang>(
-              segments: [
-                for (final l in AppLang.values)
-                  ButtonSegment(value: l, label: Text(l.label)),
-              ],
-              selected: {store.lang},
-              onSelectionChanged: (v) => store.setLang(v.first),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Center(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: Image.asset('assets/icon.png', width: 120, height: 120),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text(
-          'گەشتی کوردستان',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'NotoKufiArabic',
-            fontSize: 34,
-            fontWeight: FontWeight.bold,
-            color: kCream,
-          ),
-        ),
-        const Text(
-          'Kurd Journey',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: kGold),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          t.tagline,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: Colors.white70),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          children: [
-            Chip(label: Text('${locNum(1000, store.lang)} ${t.levels}')),
-            Chip(label: Text('${locNum(597, store.lang)} ${t.quiz}')),
-            Chip(
-              label: Text(
-                '${locNum(store.completedLevels.length, store.lang)} ${t.completed}',
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        _MenuCard(
-          icon: Icons.extension,
-          title: 'ئاستەکان',
-          subtitle: '١٠٠٠ ئاست • ١٠ بەش',
-          onTap: () => onOpen(1),
-        ),
-        _MenuCard(
-          icon: Icons.quiz,
-          title: 'پرسیار و وەڵام',
-          subtitle: '٥٩٧ پرسیاری کلتوور و مێژووی کوردی',
-          onTap: () => onOpen(2),
-        ),
-        _MenuCard(
-          icon: Icons.photo_library,
-          title: 'ئەلبوومی کوردستان',
-          subtitle: '٢٦٦ کارت • شار و قەزا و ناحیەکان',
-          onTap: () => onOpen(3),
-        ),
-        _MenuCard(
-          icon: Icons.extension,
-          title: 'پەزڵی جیگسۆ 🧩',
-          subtitle: '١٢ / ٢٤ / ٤٨ پارچە • وێنەی کوردستان',
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const JigsawPage())),
-        ),
-        _MenuCard(
-          icon: Icons.grid_on,
-          title: 'دامەی کوردی',
-          subtitle: 'بەرامبەر کۆمپیوتەر',
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const DamaPage())),
-        ),
-        _MenuCard(
-          icon: Icons.psychology,
-          title: 'بیرەوەری و وشە',
-          subtitle: 'یاری بیرەوەری • یاری وشە',
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const MemoryPage())),
-        ),
-        _MenuCard(
-          icon: Icons.spellcheck,
-          title: 'یاری وشە',
-          subtitle: 'پیتەکان ڕێک بخە',
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const WordPage())),
-        ),
-        _MenuCard(
-          icon: Icons.calendar_today,
-          title: 'پەزڵی ڕۆژانە و چێک-ئین',
-          subtitle: 'هەر ڕۆژێک پەزڵێک و خەڵات',
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const DailyCheckinPage())),
-        ),
-        _MenuCard(
-          icon: Icons.settings,
-          title: 'ڕێکخستنەکان',
-          subtitle: 'دەنگ چالاکە / بێدەنگە',
-          onTap: () => Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => const SettingsPage())),
-        ),
-        _MenuCard(
-          icon: Icons.menu_book,
-          title: 'مێژووی کوردی',
-          subtitle: '٢٠ بابەت • بخوێنەرەوە',
-          onTap: () => onOpen(4),
-        ),
-        _MenuCard(
-          icon: Icons.account_circle,
-          title: 'هەژمار و پێشەنگەکان',
-          subtitle: 'ناو، شار و خاڵەکانت',
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const AccountPage())),
-        ),
-        if (seasonalEvent(DateTime.now()) case final ev?) ...[
-          Card(
-            color: kCard,
-            child: ListTile(
-              leading: Text(ev.emoji, style: const TextStyle(fontSize: 28)),
-              title: Text(
-                ev.title,
-                style: const TextStyle(color: kGold, fontSize: 19),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        _MenuCard(
-          icon: Icons.map,
-          title: 'نەخشەی کوردستان',
-          subtitle: '٢٤٢ شار و قەزا و ناحیە بە وێنەوە',
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const MapPage())),
-        ),
-        _MenuCard(
-          icon: Icons.lightbulb,
-          title: 'فرۆشگای هینت',
-          subtitle: 'هینت بە دراو بکڕە',
-          onTap: () => Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => const HintShopPage())),
-        ),
-        _MenuCard(
-          icon: Icons.sports_esports,
-          title: 'دوئێلی هاوڕێ',
-          subtitle: 'کۆد بنێرە، هەمان پەزڵ، کەمتر جووڵە براوەیە',
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const DuelPage())),
-        ),
-        _MenuCard(
-          icon: Icons.shopping_bag,
-          title: 'فرۆشگا',
-          subtitle: 'دراو، هینت و پاکێجی تایبەت',
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const ShopPage())),
-        ),
-        const AdsPlaceholder(),
-        const SizedBox(height: 18),
-        const Text(
-          'دروستکراوە لەلایەن هێدی حاجی • Hedi Haji',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white54),
-        ),
-      ],
-    );
+    final store = AppStore.instance; final t = S(store.lang);
+    void go(Widget w)=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>Directionality(textDirection:store.lang.isRtl?TextDirection.rtl:TextDirection.ltr,child:w)));
+    final tiles=<List<Object>>[
+      ['ئاستەکان','١٠٠٠ ئاست - ١٠ بەش','assets/pictures/erbil-citadel.webp',()=>onOpen(1)],
+      ['پرسیار و وەڵام','٥٩٧ پرسیار','assets/pictures/shanidar.webp',()=>go(const QuizPage())],
+      ['ئەلبوومی کوردستان','٢٦٦ کارت بە دەنگەوە','assets/pictures/amadiya.webp',()=>go(const AlbumPage())],
+      ['پەزڵی جیگسۆ','١٢ / ٢٤ / ٤٨ پارچە','assets/pictures/rawandiz.webp',()=>go(const JigsawPage())],
+      ['دامەی کوردی','بەرامبەر کۆمپیوتەر','assets/pictures/games-traditional.webp',()=>go(const DamaPage())],
+      ['مێژووی کوردی','٢٠ بابەت بە دەنگەوە','assets/pictures/lalish.webp',()=>go(const HistoryPage())],
+      ['بیرەوەری','وێنەکان بدۆزەرەوە','assets/pictures/newroz.webp',()=>go(const MemoryPage())],
+      ['یاری وشە','پیتەکان ڕێک بخە','assets/pictures/tea.webp',()=>go(const WordPage())],
+      ['پەزڵی ڕۆژانە','هەر ڕۆژێک خەڵات','assets/pictures/bekhal.webp',()=>go(const DailyCheckinPage())],
+      ['نەخشەی کوردستان','٢٤٢ شوێن بە وێنەوە','assets/pictures/kurdistan-map-clean.webp',()=>go(const MapPage())],
+      ['دوئێلی هاوڕێ','کۆد بنێرە بۆ هاوڕێکەت','assets/pictures/hawraman.webp',()=>go(const DuelPage())],
+      ['فرۆشگا و هینت','دراو و هینت','assets/pictures/kilim.webp',()=>go(const ShopPage())],
+    ];
+    return ListView(padding:EdgeInsets.zero,children:[
+      Stack(children:[
+        Image.asset('assets/pictures/erbil-citadel.webp',height:300,width:double.infinity,fit:BoxFit.cover),
+        Container(height:300,decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.black54,Colors.transparent,kBg],stops:[0,.45,1]))),
+        Padding(padding:const EdgeInsets.all(16),child:Column(children:[
+          Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+            Chip(avatar:const Icon(Icons.monetization_on,color:kGold),label:Text('${locNum(store.coins,store.lang)} ${t.coins}')),
+            SegmentedButton<AppLang>(segments:[for(final l in AppLang.values)ButtonSegment(value:l,label:Text(l.label))],selected:{store.lang},onSelectionChanged:(v)=>store.setLang(v.first)),
+          ]),
+          const SizedBox(height:36),
+          ClipRRect(borderRadius:BorderRadius.circular(24),child:Image.asset('assets/icon.png',width:92,height:92)),
+          const SizedBox(height:8),
+          const Text('گەشتی کوردستان',style:TextStyle(fontFamily:'NotoKufiArabic',fontSize:36,fontWeight:FontWeight.bold,color:kCream,shadows:[Shadow(blurRadius:12,color:Colors.black)])),
+          const Text('Kurd Journey',style:TextStyle(fontSize:16,color:kGold,fontWeight:FontWeight.bold)),
+          Text(t.tagline,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white)),
+        ])),
+      ]),
+
+      const _KilimBand(),
+      Padding(padding:const EdgeInsets.fromLTRB(16,14,16,0),child:Column(children:[
+        Container(padding:const EdgeInsets.symmetric(horizontal:16,vertical:8),decoration:BoxDecoration(color:const Color(0xFF14532D),borderRadius:BorderRadius.circular(999)),child:const Text('👑 دروستکراوە لەلایەن هێدی حاجی • Hedi Haji',style:TextStyle(color:kCream,fontWeight:FontWeight.bold))),
+        const SizedBox(height:12),
+        SizedBox(width:double.infinity,height:58,child:FilledButton(onPressed:()=>onOpen(1),style:FilledButton.styleFrom(backgroundColor:kGold,foregroundColor:Colors.black,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(999))),child:Text('▶ دەست پێ بکە — ئاستی ${locNum(store.completedLevels.length+1,store.lang)}',style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)))),
+        const SizedBox(height:14),
+        InkWell(onTap:()=>go(const MapPage()),child:ClipRRect(borderRadius:BorderRadius.circular(16),child:Stack(children:[Image.asset('assets/pictures/kurdistan-map-clean.webp',height:210,width:double.infinity,fit:BoxFit.cover),Positioned(bottom:10,right:12,child:Container(padding:const EdgeInsets.all(8),color:Colors.black54,child:const Text('🗺️ نەخشەی کوردستانی گەورە\nباکوور • باشوور • ڕۆژاوا • ڕۆژهەڵات',style:TextStyle(color:kCream,fontWeight:FontWeight.bold))))]))),
+        const SizedBox(height:14),
+        const Align(alignment:Alignment.centerRight,child:Text('🎚️ ئاستی قورسی',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream))),
+        const SizedBox(height:8),
+        Row(children:[for(final x in ['🟢 ئاسان','🟡 مامناوەند','🔴 قورس'])Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(x),selected:x.contains('مامناوەند'),selectedColor:kGold,onSelected:(_){}))) ] ),
+      ])),
+      Padding(padding:const EdgeInsets.fromLTRB(16,14,16,0),child:Row(children:[
+        _Stat('١٠٠٠',t.levels),_Stat('٥٩٧',t.quiz),_Stat('٢٦٦',t.album),_Stat(locNum(store.completedLevels.length,store.lang),t.completed),
+      ])),
+      Padding(padding:const EdgeInsets.all(16),child:Card(color:kCard,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)),child:ListTile(
+        leading:const CircleAvatar(backgroundColor:kGold,child:Icon(Icons.play_arrow,color:kBg,size:30)),
+        title:Text(store.completedLevels.isEmpty?'دەست پێ بکە':'بەردەوام بە لە یارییەکە',style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream)),
+        subtitle:Text('${locNum(store.completedLevels.length,store.lang)} / ١٠٠٠ ${t.completed}',style:const TextStyle(color:Colors.white70)),
+        trailing:const Icon(Icons.chevron_left,color:kGold),onTap:()=>onOpen(1)))),
+      if(seasonalEvent(DateTime.now()) case final ev?) Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Card(color:kCard,child:ListTile(leading:Text(ev.emoji,style:const TextStyle(fontSize:28)),title:Text(ev.title,style:const TextStyle(color:kGold,fontSize:19))))),
+      const Padding(padding:EdgeInsets.fromLTRB(16,18,16,10),child:Text('یارییەکان',style:TextStyle(fontFamily:'NotoKufiArabic',fontSize:24,fontWeight:FontWeight.bold,color:kCream))),
+      GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),padding:const EdgeInsets.symmetric(horizontal:16),
+        gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,mainAxisSpacing:12,crossAxisSpacing:12,childAspectRatio:1.15),
+        itemCount:tiles.length,itemBuilder:(context,i){final x=tiles[i];return InkWell(borderRadius:BorderRadius.circular(20),onTap:x[3] as VoidCallback,child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(fit:StackFit.expand,children:[
+          Image.asset(x[2] as String,fit:BoxFit.cover),
+          Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.transparent,Colors.black87],stops:[.35,1]))),
+          Positioned(bottom:10,right:12,left:12,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(x[0] as String,style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:kCream)),
+            Text(x[1] as String,style:const TextStyle(color:kGold,fontSize:13)),
+          ])),
+        ])));}),
+      const SizedBox(height:16),
+      Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Wrap(spacing:8,runSpacing:8,children:[
+        ActionChip(avatar:const Icon(Icons.account_circle),label:const Text('هەژمار و پێشەنگەکان'),onPressed:()=>go(const AccountPage())),
+        ActionChip(avatar:const Icon(Icons.lightbulb),label:const Text('فرۆشگای هینت'),onPressed:()=>go(const HintShopPage())),
+        ActionChip(avatar:const Icon(Icons.settings),label:const Text('ڕێکخستنەکان'),onPressed:()=>go(const SettingsPage())),
+      ])),
+
+      Padding(padding:const EdgeInsets.all(16),child:Card(color:kCard,child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('چێک-ئینی ڕۆژانە',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream)),
+        const Text('هەموو ڕۆژێک بێرەوە و خەڵاتەکە گەورەتر دەبێت',style:TextStyle(color:Colors.white70)),
+        const SizedBox(height:10),
+        Wrap(spacing:8,children:[for(final x in ['ڕۆژ١ ٢٠🪙','ڕۆژ٢ ٣٠🪙','ڕۆژ٣ ١💡','ڕۆژ٤ ٥٠🪙','ڕۆژ٥ ٢💡','ڕۆژ٦ ٨٠🪙','ڕۆژ٧ ١٥٠🪙 ٣💡'])Chip(label:Text(x))]),
+        const SizedBox(height:10),
+        FilledButton(onPressed:()=>go(const DailyCheckinPage()),child:const Text('خەڵاتی ئەمڕۆ وەربگرە')),
+        const Divider(height:28),
+        const Text('🎵 دەنگی گەشتیار',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream)),
+        Wrap(spacing:8,children:[for(final x in ['🔇 بێ مۆسیقا','🪈 بلوێر','🎶 شمشاڵ','🪕 سەنتوور'])ChoiceChip(label:Text(x),selected:x.contains('بێ'),selectedColor:kGold,onSelected:(_){})]),
+        const Divider(height:28),
+        Text('پێشکەوتن ${locNum(store.completedLevels.length,store.lang)} / ١٠٠٠',style:const TextStyle(color:kGold,fontSize:18)),
+        LinearProgressIndicator(value:store.completedLevels.length/1000,color:kGold,backgroundColor:Colors.white12),
+        const SizedBox(height:10),
+        const Text('🧩 چۆن یاری دەکەیت؟\n١. قورسی هەڵبژێرە: ئاسان، مامناوەند، قورس.\n٢. جۆری یاری هەڵبژێرە.\n٣. وێنەکە تەواو بکە یان وەڵامی ڕاست بدەرەوە — ئەستێرە و دراو کۆبکەرەوە!',style:TextStyle(color:Colors.white70,height:1.6)),
+      ])))),
+      const Padding(padding:EdgeInsets.all(16),child:AdsPlaceholder()),
+      const Padding(padding:EdgeInsets.only(bottom:24),child:Text('دروستکراوە لەلایەن هێدی حاجی - Hedi Haji',textAlign:TextAlign.center,style:TextStyle(color:Colors.white54))),
+    ]);
   }
 }
+class _Stat extends StatelessWidget{const _Stat(this.v,this.l);final String v,l;@override Widget build(BuildContext c)=>Expanded(child:Card(color:kCard,child:Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Column(children:[Text(v,style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kGold)),Text(l,style:const TextStyle(color:Colors.white70,fontSize:12))]))));}
 
-class _MenuCard extends StatelessWidget {
-  const _MenuCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: kCard,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 10,
-        ),
-        leading: CircleAvatar(
-          backgroundColor: kGold,
-          child: Icon(icon, color: kBg),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.bold,
-            color: kCream,
-          ),
-        ),
-        subtitle: Text(subtitle, style: const TextStyle(color: Colors.white70)),
-        trailing: const Icon(Icons.chevron_left, color: kGold),
-        onTap: onTap,
-      ),
-    );
-  }
-}
 
 class _PageTitle extends StatelessWidget {
   const _PageTitle(this.title, this.subtitle);
@@ -1338,3 +1188,6 @@ class HistoryArticlePage extends StatelessWidget {
     );
   }
 }
+
+class _KilimBand extends StatelessWidget{const _KilimBand();@override Widget build(BuildContext c)=>CustomPaint(size:const Size(double.infinity,14),painter:_KilimPainter());}
+class _KilimPainter extends CustomPainter{@override void paint(Canvas cv,Size z){cv.drawRect(Offset.zero&z,Paint()..color=const Color(0xFF14532D));for(double x=0;x<z.width;x+=28){final p=Path()..moveTo(x+14,1)..lineTo(x+27,7)..lineTo(x+14,13)..lineTo(x+1,7)..close();cv.drawPath(p,Paint()..color=kGold);final q=Path()..moveTo(x+14,4)..lineTo(x+20,7)..lineTo(x+14,10)..lineTo(x+8,7)..close();cv.drawPath(q,Paint()..color=const Color(0xFFE83A55));}}@override bool shouldRepaint(_)=>false;}
