@@ -24,7 +24,7 @@ void main() {
     final all = await CardAudioPlayer.manifest();
     expect(all.length, 266);
     expect(all.map((c) => c.batch).toSet().length, 14);
-    expect(all.first.asset, 'audio/batch01.mp3');
+    expect(all.first.asset, 'audio/cards/card001.mp3');
     expect((await CardAudioPlayer.forAlbumOrder(266))!.code, 'PLACE-242');
     for (final c in all) {
       expect(c.end, greaterThan(c.start));

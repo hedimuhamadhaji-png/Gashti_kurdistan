@@ -70,6 +70,7 @@ flutter:
     - assets/places/
     - assets/culture/
     - assets/audio/
+    - assets/audio/cards/
     - assets/audio/history/
     - assets/audio/music/
     - assets/fonts/OFL-Vazirmatn.txt

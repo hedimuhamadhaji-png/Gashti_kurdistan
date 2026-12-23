@@ -19,7 +19,8 @@ class CardAudio {
   final int batch;
   final double start;
   final double end;
-  String get asset => 'audio/batch${batch.toString().padLeft(2, '0')}.mp3';
+  int order = 0;
+  String get asset => 'audio/cards/card${order.toString().padLeft(3, '0')}.mp3';
 }
 
 /// Plays a single card segment: seek to start, stop at end.
@@ -41,9 +42,13 @@ class CardAudioPlayer {
   static Future<List<CardAudio>> manifest() =>
       _manifest ??= () async {
         final raw = await rootBundle.loadString('assets/data/card_audio.json');
-        return (jsonDecode(raw) as List)
+        final list = (jsonDecode(raw) as List)
             .map((e) => CardAudio.fromJson(e as Map<String, dynamic>))
             .toList();
+        for (var i = 0; i < list.length; i++) {
+          list[i].order = i + 1;
+        }
+        return list;
       }();
 
   /// Album order is 1-based and matches manifest order.
@@ -58,14 +63,11 @@ class CardAudioPlayer {
     await stop();
     playingCode = card.code;
     _changes.add(playingCode);
-    await _player.play(
-      AssetSource(card.asset),
-      position: Duration(milliseconds: (card.start * 1000).round()),
-    );
-    _stopTimer = Timer(
-      Duration(milliseconds: ((card.end - card.start) * 1000).round()),
-      stop,
-    );
+    // Whole per-card file: no seek/timer, so narration never truncates.
+    await _player.play(AssetSource(card.asset));
+    _player.onPlayerComplete.first.then((_) {
+      if (playingCode == card.code) stop();
+    });
   }
 
   Future<void> stop() async {
