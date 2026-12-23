@@ -134,3 +134,13 @@ version meanwhile.
   golden tests (test/screenshots_test.dart); webp photos/icons don't
   decode in the test renderer, so retake final store shots on a real
   Android device. Fixed a real home-screen Row overflow at phone width.
+
+## Stage 8 (23 December 2026): non-commercial clean-up
+- Shop/ads/IAP placeholder UI removed: bottom nav + home tile now open
+  Rewards (خەڵاتەکان) — coins earned by playing exchange for hints,
+  no prices, nothing sold. Hint shop renamed Hints, same exchange.
+- Async duel gated as "coming soon" (kOnlineDuelEnabled = false,
+  actions disabled) until an online backend is live; code kept.
+- QA tests (test/qa_rtl_audio_test.dart): ku/ar RTL + en LTR root
+  direction, rewards page free of price/shop wording, duel disabled,
+  card/history/music audio manifests and assets verified.

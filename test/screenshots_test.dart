@@ -72,7 +72,7 @@ void main() {
   testWidgets('screenshot duel', (tester) async {
     await shot(tester, const DuelPage(), '03-duel');
   }, skip: onCi);
-  testWidgets('screenshot shop', (tester) async {
-    await shot(tester, const ShopPage(), '04-shop');
+  testWidgets('screenshot rewards', (tester) async {
+    await shot(tester, const RewardsPage(), '04-rewards');
   }, skip: onCi);
 }

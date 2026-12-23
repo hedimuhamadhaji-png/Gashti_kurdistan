@@ -132,7 +132,7 @@ class _HomeShellState extends State<HomeShell> {
     final pages = <Widget>[
       HomePage(onOpen: (i) => setState(() => _index = i)),
       const LevelsPage(),
-      const ShopPage(),
+      const RewardsPage(),
       const AccountPage(),
       const AccountPage(),
     ];
@@ -153,8 +153,8 @@ class _HomeShellState extends State<HomeShell> {
             label: S(AppStore.instance.lang).levels,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.shopping_bag),
-            label: 'فرۆشگا',
+            icon: const Icon(Icons.card_giftcard),
+            label: 'خەڵاتەکان',
           ),
           NavigationDestination(
             icon: const Icon(Icons.emoji_events),
@@ -211,8 +211,8 @@ class HomePage extends StatelessWidget {
       ['یاری وشە','پیتەکان ڕێک بخە','assets/pictures/tea.webp',()=>go(const WordPage())],
       ['پەزڵی ڕۆژانە','هەر ڕۆژێک خەڵات','assets/pictures/bekhal.webp',()=>go(const DailyCheckinPage())],
       ['نەخشەی کوردستان','٢٤٢ شوێن بە وێنەوە','assets/pictures/kurdistan-map-clean.webp',()=>go(const MapPage())],
-      ['ڕکابەریی هاوڕێ','کۆد بنێرە بۆ هاوڕێکەت','assets/pictures/hawraman.webp',()=>go(const DuelPage())],
-      ['فرۆشگا و ئاماژە','دراو و ئاماژە','assets/pictures/kilim.webp',()=>go(const ShopPage())],
+      ['ڕکابەریی هاوڕێ','بەم زووانە دێت','assets/pictures/hawraman.webp',()=>go(const DuelPage())],
+      ['خەڵات و ئاماژە','دراوی یاری و ئاماژە','assets/pictures/kilim.webp',()=>go(const RewardsPage())],
     ];
     return ListView(padding:EdgeInsets.zero,children:[
       Stack(children:[
@@ -269,7 +269,7 @@ class HomePage extends StatelessWidget {
       const SizedBox(height:16),
       Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Wrap(spacing:8,runSpacing:8,children:[
         ActionChip(avatar:const Icon(Icons.account_circle),label:const Text('هەژمار و پێشەنگەکان'),onPressed:()=>go(const AccountPage())),
-        ActionChip(avatar:const Icon(Icons.lightbulb),label:const Text('فرۆشگای ئاماژە'),onPressed:()=>go(const HintShopPage())),
+        ActionChip(avatar:const Icon(Icons.lightbulb),label:const Text('ئاماژەکان'),onPressed:()=>go(const HintsPage())),
         ActionChip(avatar:const Icon(Icons.settings),label:const Text('ڕێکخستنەکان'),onPressed:()=>go(const SettingsPage())),
       ])),
 
@@ -289,7 +289,7 @@ class HomePage extends StatelessWidget {
         const SizedBox(height:10),
         const Text('🧩 چۆن یاری دەکەیت؟\n١. قورسی هەڵبژێرە: ئاسان، مامناوەند، قورس.\n٢. جۆری یاری هەڵبژێرە.\n٣. وێنەکە تەواو بکە یان وەڵامی ڕاست بدەرەوە — ئەستێرە و دراو کۆبکەرەوە!',style:TextStyle(color:Colors.white70,height:1.6)),
       ])))),
-      const Padding(padding:EdgeInsets.all(16),child:AdsPlaceholder()),
+      const Padding(padding:EdgeInsets.all(16),child:JourneyBanner()),
       const Padding(padding:EdgeInsets.only(bottom:24),child:Text('دروستکراوە لەلایەن هێدی حاجی - Hedi Haji',textAlign:TextAlign.center,style:TextStyle(color:Colors.white54))),
     ]);
   }
@@ -325,7 +325,7 @@ class _PageTitle extends StatelessWidget {
   }
 }
 
-/// 1000 levels in 10 chapters (+ 40 premium), real pictures and grids
+/// 1000 levels in 10 chapters (+ 40 extra), real pictures and grids
 /// imported from the web game.
 class LevelsPage extends StatefulWidget {
   const LevelsPage({super.key});
@@ -355,7 +355,7 @@ class _LevelsPageState extends State<LevelsPage> {
                 itemBuilder: (context, i) {
                   final label = i < data.chapters.length
                       ? '${locNum(i + 1, AppStore.instance.lang)}. ${loc(data.chapters[i], AppStore.instance.lang)}'
-                      : 'تایبەت ⭐';
+                      : 'زیاتر ⭐';
                   return ChoiceChip(
                     label: Text(label),
                     selected: _chapter == i,
@@ -734,7 +734,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('ئاماژەت نەماوە — لە فرۆشگا بیکڕە'),
+                    content: Text('ئاماژەت نەماوە — بە دراوی یاری لە بەشی خەڵاتەکان وەریبگرە'),
                   ),
                 );
               }

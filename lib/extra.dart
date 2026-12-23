@@ -35,15 +35,15 @@ String _t(String ku, String ar, String en) => switch (AppStore.instance.lang) {
   return null;
 }
 
-/// Hint shop: buy hints with coins earned in game (no real money here;
-/// real in-app purchases come with the store build).
-class HintShopPage extends StatelessWidget {
-  const HintShopPage({super.key});
+/// Hints: exchange coins earned in the game for hints.
+/// Everything is earned by playing; nothing is sold.
+class HintsPage extends StatelessWidget {
+  const HintsPage({super.key});
   @override
   Widget build(BuildContext context) {
     final s = AppStore.instance;
     return _page(
-      _t('فرۆشگای ئاماژە', 'متجر التلميحات', 'Hint Shop'),
+      _t('ئاماژەکان', 'التلميحات', 'Hints'),
       ListenableBuilder(
         listenable: s,
         builder: (context, _) => ListView(
@@ -70,12 +70,12 @@ class HintShopPage extends StatelessWidget {
                   ),
                   trailing: FilledButton(
                     onPressed: () {
-                      final ok = s.buyHints(count, cost);
+                      final ok = s.exchangeCoinsForHints(count, cost);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
                             ok
-                                ? _t('کڕدرا ✓', 'تم الشراء ✓', 'Bought ✓')
+                                ? _t('وەرگیرا ✓', 'تم الاستلام ✓', 'Received ✓')
                                 : _t(
                                     'دراوەکەت بەش ناکات',
                                     'عملاتك لا تكفي',
@@ -85,16 +85,16 @@ class HintShopPage extends StatelessWidget {
                         ),
                       );
                     },
-                    child: Text(_t('بکڕە', 'اشترِ', 'Buy')),
+                    child: Text(_t('وەربگرە', 'استلم', 'Get')),
                   ),
                 ),
               ),
             const SizedBox(height: 12),
             Text(
               _t(
-                'ئاماژە لە پەزڵدا وێنە تەواوەکە نیشان دەدات. کڕینی ڕاستەقینە بە پارە لەگەڵ بڵاوکردنەوەی فرۆشگا دێت.',
-                'التلميح يُظهر الصورة الكاملة في اللغز. الشراء الحقيقي يأتي مع إصدار المتجر.',
-                'A hint reveals the full picture in a puzzle. Real-money purchases come with the store release.',
+                'ئاماژە لە پەزڵدا وێنە تەواوەکە نیشان دەدات. دراوەکان تەنها بە یاریکردن دەست دەکەون و بەهای ڕاستەقینەیان نییە.',
+                'التلميح يُظهر الصورة الكاملة في اللغز. العملات تُكتسب باللعب فقط ولا قيمة حقيقية لها.',
+                'A hint reveals the full picture in a puzzle. Coins are earned only by playing and have no real-world value.',
               ),
               style: const TextStyle(color: Colors.white54),
             ),
@@ -179,7 +179,7 @@ class _MapPageState extends State<MapPage> {
 }
 
 /// Privacy policy (trilingual, offline). Honest for current build:
-/// everything is stored on the device; no tracking, no ads yet.
+/// everything is stored on the device; no tracking, no advertising.
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
   @override
@@ -193,18 +193,18 @@ class PrivacyPage extends StatelessWidget {
             'گەشتی کوردستان — دروستکراوە لەلایەن هێدی حاجی.\n\n'
                 '• پێشکەوتن، دراو، ناو و شارەکەت تەنها لەسەر ئامێرەکەی خۆت دەپارێزرێن.\n'
                 '• هیچ شوێنپێهەڵگرتنێک (tracking) نییە و هیچ داتایەک نافرۆشرێت.\n'
-                '• لەم وەشانەدا ڕێکلام و کڕینی ناو ئەپ نییە؛ ئەگەر لە داهاتوودا زیاد کران، ئەم سیاسەتە نوێ دەکرێتەوە و پێشتر ئاگادارت دەکەینەوە.\n'
+                '• لەم ئەپەدا ڕێکلام و کڕینی ناو ئەپ نییە.\n'
                 '• دەتوانیت هەر کاتێک لە بەشی هەژمار هەموو داتاکانت بسڕیتەوە.\n'
                 '• وێنەی تایبەتی خۆت (ئەگەر بەکار بهێنرێت) لەسەر ئامێرەکەت دەمێنێتەوە و بار ناکرێت.',
             'گەشتی کوردستان — من صنع هيدي حاجي.\n\n'
                 '• تقدمك وعملاتك واسمك ومدينتك تُحفظ على جهازك فقط.\n'
                 '• لا تتبع ولا بيع لأي بيانات.\n'
-                '• لا إعلانات ولا مشتريات داخل التطبيق في هذا الإصدار؛ إن أُضيفت لاحقاً ستُحدّث هذه السياسة.\n'
+                '• لا إعلانات ولا مشتريات داخل التطبيق.\n'
                 '• يمكنك حذف كل بياناتك في أي وقت من قسم الحساب.',
             'Kurd Journey — made by Hedi Haji.\n\n'
                 '• Your progress, coins, name and city are stored only on your device.\n'
                 '• No tracking, and no data is sold.\n'
-                '• This version has no ads and no in-app purchases; if they are added later, this policy will be updated first.\n'
+                '• This app has no ads and no in-app purchases.\n'
                 '• You can delete all your data at any time from the Account section.\n'
                 '• Your own photos, if used, stay on your device and are never uploaded.',
           ),

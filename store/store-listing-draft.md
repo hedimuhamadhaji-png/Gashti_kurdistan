@@ -2,7 +2,7 @@
 
 Developer: Hedi Haji • Package: com.hedihaji.geshti_kurdistan
 Blockers before publishing: identity verification, trader public phone/address
-solution (HeDi decision), image licences, real ads/IAP, APK/AAB build,
+solution (HeDi decision), image licences, APK/AAB build,
 12 testers × 14 days closed test.
 
 ## Title (30 chars max)
@@ -40,7 +40,9 @@ Kurdish, Arabic and English, works offline.
 - Data collected: none sent off device. Progress/name/city stored locally.
 - No ads, no in-app purchases, no tracking in current build.
 - Account deletion: in-app (Account section) deletes local data.
-- Update this section before adding online accounts/ads/IAP.
+- App is non-commercial: rewards are earned in game only; no shop,
+  prices, ads or in-app purchases. Duel is gated as coming soon
+  until an online backend exists.
 
 ## Content rating notes
 Everyone. No violence/gambling. Historical articles mention Anfal/Halabja

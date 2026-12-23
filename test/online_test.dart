@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geshti_kurdistan/jigsaw.dart';
+import 'package:geshti_kurdistan/app_state.dart';
 import 'package:geshti_kurdistan/online.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,11 +37,19 @@ void main() {
     expect(accepted.seed, c.seed);
   });
 
-  test('shop products and placeholder monetisation charge nothing', () async {
-    expect(shopProducts.length, 4);
-    expect(await const PlaceholderIap().buy(shopProducts.first), isFalse);
-    expect(const PlaceholderAds().enabled, isFalse);
-    expect(await const PlaceholderAds().showRewarded(), isFalse);
+  test('rewards: coins earned in game exchange for hints, nothing sold', () {
+    final s = AppStore.instance;
+    final coins = s.coins;
+    final hints = s.hints;
+    expect(s.exchangeCoinsForHints(1, coins + 1), isFalse);
+    expect(s.coins, coins);
+    expect(s.exchangeCoinsForHints(2, 30), isTrue);
+    expect(s.coins, coins - 30);
+    expect(s.hints, hints + 2);
+  });
+
+  test('async duel is gated until the online backend is live', () {
+    expect(kOnlineDuelEnabled, isFalse);
   });
 
   test('culture placeholders cover missing categories', () {

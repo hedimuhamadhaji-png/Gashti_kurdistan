@@ -120,8 +120,9 @@ class AppStore extends ChangeNotifier {
     _save();
   }
 
-  /// Buy hints with coins. Returns false if not enough coins.
-  bool buyHints(int count, int cost) {
+  /// Exchange coins earned in the game for hints.
+  /// Returns false if not enough coins. No real money is involved.
+  bool exchangeCoinsForHints(int count, int cost) {
     if (coins < cost) return false;
     coins -= cost;
     hints += count;
@@ -145,7 +146,7 @@ class AppStore extends ChangeNotifier {
     _save();
   }
 
-  /// Offline referral code (online reward activates with store backend).
+  /// Offline referral code shown on the account page.
   String get referralCode {
     final base = playerName.trim().isEmpty
         ? 'GESHTI'

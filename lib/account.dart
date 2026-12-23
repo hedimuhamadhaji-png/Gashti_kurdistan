@@ -4,10 +4,9 @@ import 'app_state.dart';
 
 const kGold2 = Color(0xFFF2C23A);
 
-/// Clean ads placeholder: swap body for AdMob banner in store build.
-/// No fake ads, no tracking, collapses cleanly.
-class AdsPlaceholder extends StatelessWidget {
-  const AdsPlaceholder({super.key});
+/// Decorative journey banner (no advertising).
+class JourneyBanner extends StatelessWidget {
+  const JourneyBanner({super.key});
   @override
   Widget build(BuildContext context) => Container(
     height: 56,
@@ -25,7 +24,7 @@ class AdsPlaceholder extends StatelessWidget {
 }
 
 /// Local account placeholder: profile saved on device only.
-/// Online accounts/friends come with the store backend.
+/// Online accounts/friends come with a future online backend.
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
   @override
@@ -134,7 +133,7 @@ class _AccountPageState extends State<AccountPage> {
               ),
             ),
             const SizedBox(height: 24),
-            const AdsPlaceholder(),
+            const JourneyBanner(),
             const SizedBox(height: 24),
             OutlinedButton(
               onPressed: () async {

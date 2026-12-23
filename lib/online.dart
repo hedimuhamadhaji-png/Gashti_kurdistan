@@ -235,6 +235,11 @@ class DuelStore extends ChangeNotifier {
   }
 }
 
+/// The async duel needs the online backend, which is not live yet.
+/// Until then the page is shown as "coming soon" and its actions are
+/// disabled; [DuelStore] code is kept ready for the backend launch.
+const bool kOnlineDuelEnabled = false;
+
 class DuelPage extends StatefulWidget {
   const DuelPage({super.key});
   @override
@@ -267,6 +272,26 @@ class _DuelPageState extends State<DuelPage> {
           builder: (context, _) => ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (!kOnlineDuelEnabled)
+                Card(
+                  color: _card,
+                  child: ListTile(
+                    leading: const Icon(Icons.hourglass_top, color: _gold),
+                    title: Text(
+                      _t('بەم زووانە دێت', 'قريباً', 'Coming soon'),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    subtitle: Text(
+                      _t(
+                        'ڕکابەریی ئۆنلاین هێشتا چالاک نییە؛ کاتێک ئامادە بوو لێرە دەکرێتەوە.',
+                        'التحدي عبر الإنترنت غير مفعّل بعد؛ سيفتح هنا عند جاهزيته.',
+                        'Online duels are not active yet; this will open here when ready.',
+                      ),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 12),
               Text(
                 _t(
                   'کۆدێک دروست بکە و بۆ هاوڕێکەت بنێرە؛ هەمان پەزڵ یاری دەکات، کەمتر جووڵە براوەیە.',
@@ -277,16 +302,19 @@ class _DuelPageState extends State<DuelPage> {
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
-                onPressed: () {
-                  final c = DuelStore.instance.create(moves: 0, seconds: 0);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        '${_t('کۆدەکەت', 'رمزك', 'Your code')}: ${c.code}',
-                      ),
-                    ),
-                  );
-                },
+                onPressed: !kOnlineDuelEnabled
+                    ? null
+                    : () {
+                        final c =
+                            DuelStore.instance.create(moves: 0, seconds: 0);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '${_t('کۆدەکەت', 'رمزك', 'Your code')}: ${c.code}',
+                            ),
+                          ),
+                        );
+                      },
                 icon: const Icon(Icons.sports_esports),
                 label: Text(
                   _t(
@@ -298,6 +326,7 @@ class _DuelPageState extends State<DuelPage> {
               ),
               const SizedBox(height: 16),
               TextField(
+                enabled: kOnlineDuelEnabled,
                 controller: _code,
                 decoration: InputDecoration(
                   labelText: _t('کۆدی هاوڕێکەت', 'رمز صديقك', "Friend's code"),
@@ -306,23 +335,25 @@ class _DuelPageState extends State<DuelPage> {
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: () {
-                  if (_code.text.trim().isEmpty) return;
-                  SyncQueue.instance.enqueue('duel-accept', {
-                    'code': _code.text.trim().toUpperCase(),
-                  });
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        _t(
-                          'وەرگیرا؛ کاتێک ئۆنلاین بوویت دەچێت.',
-                          'تم الاستلام؛ سيُرسل عند الاتصال.',
-                          'Accepted; sends when online.',
-                        ),
-                      ),
-                    ),
-                  );
-                },
+                onPressed: !kOnlineDuelEnabled
+                    ? null
+                    : () {
+                        if (_code.text.trim().isEmpty) return;
+                        SyncQueue.instance.enqueue('duel-accept', {
+                          'code': _code.text.trim().toUpperCase(),
+                        });
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              _t(
+                                'وەرگیرا؛ کاتێک ئۆنلاین بوویت دەچێت.',
+                                'تم الاستلام؛ سيُرسل عند الاتصال.',
+                                'Accepted; sends when online.',
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                 icon: const Icon(Icons.handshake),
                 label: Text(
                   _t('ڕکابەرییەکە وەربگرە', 'اقبل التحدي', 'Accept duel'),
@@ -376,149 +407,124 @@ class _DuelPageState extends State<DuelPage> {
   }
 }
 
-// ---------------------------------------------------------- monetisation
+// ------------------------------------------------------------- rewards
 
-/// Ads/IAP seams for the store build. Placeholder implementations show
-/// no fake ads and charge nothing; swap for AdMob / Play Billing with
-/// HeDi's own ad-unit and product IDs at store setup time.
-abstract class AdsService {
-  bool get enabled;
-  Future<bool> showRewarded(); // true = reward earned
-}
-
-class PlaceholderAds implements AdsService {
-  const PlaceholderAds();
-  @override
-  bool get enabled => false;
-  @override
-  Future<bool> showRewarded() async => false;
-}
-
-class ShopProduct {
-  const ShopProduct(this.id, this.ku, this.ar, this.en, this.priceLabel);
-  final String id, ku, ar, en, priceLabel;
-  String name(AppLang l) => switch (l) {
-    AppLang.ku => ku,
-    AppLang.ar => ar,
-    AppLang.en => en,
-  };
-}
-
-const shopProducts = <ShopProduct>[
-  ShopProduct('coins_500', '٥٠٠ دراو', '٥٠٠ عملة', '500 coins', '£0.99'),
-  ShopProduct('hints_10', '١٠ ئاماژە', '١٠ تلميحات', '10 hints', '£0.99'),
-  ShopProduct(
-    'remove_ads',
-    'ڕێکلام لاببە',
-    'إزالة الإعلانات',
-    'Remove ads',
-    '£2.99',
-  ),
-  ShopProduct(
-    'premium_pack',
-    'پاکێجی تایبەت',
-    'الحزمة الخاصة',
-    'Premium pack',
-    '£3.99',
-  ),
-];
-
-abstract class IapService {
-  Future<bool> buy(ShopProduct product);
-}
-
-class PlaceholderIap implements IapService {
-  const PlaceholderIap();
-  @override
-  Future<bool> buy(ShopProduct product) async => false; // store not live yet
-}
-
-class ShopPage extends StatelessWidget {
-  const ShopPage({
-    super.key,
-    this.ads = const PlaceholderAds(),
-    this.iap = const PlaceholderIap(),
-  });
-  final AdsService ads;
-  final IapService iap;
+/// Rewards earned by playing: coins from levels, quizzes and daily
+/// check-ins can be exchanged for hints. Nothing here is sold, there
+/// are no prices and no advertising.
+class RewardsPage extends StatelessWidget {
+  const RewardsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final lang = AppStore.instance.lang;
+    final s = AppStore.instance;
+    final lang = s.lang;
     return Directionality(
       textDirection: lang.isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(title: Text(_t('فرۆشگا', 'المتجر', 'Shop'))),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Card(
-              color: _card,
-              child: ListTile(
-                leading: const Icon(Icons.ondemand_video, color: _gold),
-                title: Text(
-                  _t(
-                    'ڕێکلام ببینە، دراو وەربگرە',
-                    'شاهد إعلاناً واربح عملات',
-                    'Watch an ad, earn coins',
-                  ),
-                  style: const TextStyle(color: Colors.white),
-                ),
-                subtitle: Text(
-                  ads.enabled
-                      ? ''
-                      : _t(
-                          'بەم زووانە لە وەشانی فرۆشگادا',
-                          'قريباً في نسخة المتجر',
-                          'Coming with the store release',
+        appBar: AppBar(title: Text(_t('خەڵاتەکان', 'المكافآت', 'Rewards'))),
+        body: ListenableBuilder(
+          listenable: s,
+          builder:
+              (context, _) => ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Card(
+                    color: _card,
+                    child: ListTile(
+                      leading: const Icon(Icons.card_giftcard, color: _gold),
+                      title: Text(
+                        '${_t('دراو', 'عملات', 'Coins')}: ${locNum(s.coins, lang)} • '
+                        '${_t('ئاماژە', 'تلميحات', 'Hints')}: ${locNum(s.hints, lang)}',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      subtitle: Text(
+                        _t(
+                          'دراو بە یاریکردن دەست دەکەوێت و بەهای ڕاستەقینەی نییە.',
+                          'العملات تُكتسب باللعب ولا قيمة حقيقية لها.',
+                          'Coins are earned by playing and have no real-world value.',
                         ),
-                  style: const TextStyle(color: Colors.white70),
-                ),
-                trailing: FilledButton(
-                  onPressed: ads.enabled
-                      ? () async {
-                          if (await ads.showRewarded()) {
-                            AppStore.instance.addCoins(30);
-                          }
-                        }
-                      : null,
-                  child: const Text('+٣٠ 🪙'),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            for (final p in shopProducts)
-              Card(
-                color: _card,
-                child: ListTile(
-                  leading: const Icon(Icons.shopping_bag, color: _gold),
-                  title: Text(
-                    p.name(lang),
-                    style: const TextStyle(color: Colors.white),
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ),
                   ),
-                  trailing: FilledButton(
-                    onPressed: () async {
-                      final ok = await iap.buy(p);
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            ok
-                                ? _t('سوپاس! ✓', 'شكراً! ✓', 'Thank you! ✓')
-                                : _t(
-                                    'کڕین بەم زووانە لە Google Play دەکرێتەوە.',
-                                    'الشراء يفتح قريباً في Google Play.',
-                                    'Purchases open soon on Google Play.',
-                                  ),
-                          ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _t(
+                      'دراوەکەت بگۆڕە بۆ ئاماژە',
+                      'استبدل عملاتك بتلميحات',
+                      'Exchange your coins for hints',
+                    ),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final (count, cost) in [(1, 30), (5, 120), (10, 200)])
+                    Card(
+                      color: _card,
+                      child: ListTile(
+                        leading: const Icon(Icons.lightbulb, color: _gold),
+                        title: Text(
+                          '${locNum(count, lang)} ${_t('ئاماژە', 'تلميح', 'hints')}',
+                          style: const TextStyle(color: Colors.white),
                         ),
-                      );
-                    },
-                    child: Text(p.priceLabel),
+                        subtitle: Text(
+                          '${locNum(cost, lang)} ${_t('دراو', 'عملة', 'coins')}',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                        trailing: FilledButton(
+                          onPressed: () {
+                            final ok = s.exchangeCoinsForHints(count, cost);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? _t(
+                                        'وەرگیرا ✓',
+                                        'تم الاستلام ✓',
+                                        'Received ✓',
+                                      )
+                                      : _t(
+                                        'دراوەکەت بەش ناکات',
+                                        'عملاتك لا تكفي',
+                                        'Not enough coins',
+                                      ),
+                                ),
+                              ),
+                            );
+                          },
+                          child: Text(_t('وەربگرە', 'استلم', 'Get')),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  Card(
+                    color: _card,
+                    child: ListTile(
+                      leading: const Icon(Icons.emoji_events, color: _gold),
+                      title: Text(
+                        _t(
+                          'چۆن دراو دەست دەکەوێت؟',
+                          'كيف تكتسب العملات؟',
+                          'How do you earn coins?',
+                        ),
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      subtitle: Text(
+                        _t(
+                          'ئاستەکان تەواو بکە، وەڵامی پرسیارەکان بدەرەوە و هەموو ڕۆژێک بگەڕێوە بۆ خەڵاتی ڕۆژانە.',
+                          'أكمل المستويات، أجب عن الأسئلة، وعد كل يوم لمكافأة يومية.',
+                          'Complete levels, answer quiz questions, and come back daily for the check-in reward.',
+                        ),
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
-          ],
         ),
       ),
     );
