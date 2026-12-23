@@ -78,9 +78,9 @@ class _AccountPageState extends State<AccountPage> {
               onPressed: () {
                 s.setProfile(_name.text, _city.text);
                 ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text('خەزن کرا ✓')));
+                    .showSnackBar(const SnackBar(content: Text('پاشەکەوت کرا ✓')));
               },
-              child: const Text('خەزن بکە'),
+              child: const Text('پاشەکەوت بکە'),
             ),
             const SizedBox(height: 24),
             const Text(

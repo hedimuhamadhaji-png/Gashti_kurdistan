@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
+import 'package:flutter_localizations/flutter_localizations.dart' as fl;
 import 'package:material_ui/material_ui.dart';
 
 import 'account.dart';
@@ -26,6 +28,39 @@ const kGreen = Color(0xFF1F9D55);
 const kGold = Color(0xFFF2B705);
 const kCream = Color(0xFFF5EFDD);
 
+/// Flutter has no built-in `ckb` Material/Cupertino strings yet, so
+/// Central Kurdish reuses the Arabic (RTL) system strings while all
+/// app UI text stays Sorani.
+class _CkbMaterialDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _CkbMaterialDelegate();
+  @override
+  bool isSupported(Locale locale) =>
+      ['ckb', 'ar', 'en'].contains(locale.languageCode);
+  @override
+  Future<MaterialLocalizations> load(Locale locale) =>
+      GlobalMaterialLocalizations.delegate.load(
+        locale.languageCode == 'ckb' ? const Locale('ar') : locale,
+      );
+  @override
+  bool shouldReload(_CkbMaterialDelegate old) => false;
+}
+
+class _CkbCupertinoDelegate
+    extends LocalizationsDelegate<cup.CupertinoLocalizations> {
+  const _CkbCupertinoDelegate();
+  @override
+  bool isSupported(Locale locale) =>
+      ['ckb', 'ar', 'en'].contains(locale.languageCode);
+  @override
+  Future<cup.CupertinoLocalizations> load(Locale locale) =>
+      cup.GlobalCupertinoLocalizations.delegate.load(
+        locale.languageCode == 'ckb' ? const Locale('ar') : locale,
+      );
+  @override
+  bool shouldReload(_CkbCupertinoDelegate old) => false;
+}
+
 class GeshtiApp extends StatelessWidget {
   const GeshtiApp({super.key});
 
@@ -42,10 +77,24 @@ class GeshtiApp extends StatelessWidget {
     return MaterialApp(
       title: 'Kurd Journey',
       debugShowCheckedModeBanner: false,
+      // Central Kurdish (Sorani) default: lang=ckb, RTL root below.
+      locale: Locale(lang.languageTag),
+      supportedLocales: const [Locale('ckb'), Locale('ar'), Locale('en')],
+      localizationsDelegates: const [
+        _CkbMaterialDelegate(),
+        _CkbCupertinoDelegate(),
+        fl.GlobalWidgetsLocalizations.delegate,
+      ],
+      builder: (context, child) => Directionality(
+        textDirection: lang.isRtl ? TextDirection.rtl : TextDirection.ltr,
+        child: child ?? const SizedBox.shrink(),
+      ),
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: kBg,
-        fontFamily: 'NotoSansArabic',
+        // Vazirmatn primary (bundled, OFL), Noto Sans Arabic fallback.
+        fontFamily: 'Vazirmatn',
+        fontFamilyFallback: const ['NotoSansArabic'],
         colorScheme: ColorScheme.fromSeed(
           seedColor: kGreen,
           brightness: Brightness.dark,
@@ -151,15 +200,15 @@ class HomePage extends StatelessWidget {
       ['ئاستەکان','١٠٠٠ ئاست - ١٠ بەش','assets/pictures/erbil-citadel.webp',()=>onOpen(1)],
       ['پرسیار و وەڵام','٥٩٧ پرسیار','assets/pictures/shanidar.webp',()=>go(const QuizPage())],
       ['ئەلبوومی کوردستان','٢٦٦ کارت بە دەنگەوە','assets/pictures/amadiya.webp',()=>go(const AlbumPage())],
-      ['پەزڵی جیگسۆ','١٢ / ٢٤ / ٤٨ پارچە','assets/pictures/rawandiz.webp',()=>go(const JigsawPage())],
+      ['پەزڵی پارچەکان','١٢ / ٢٤ / ٤٨ پارچە','assets/pictures/rawandiz.webp',()=>go(const JigsawPage())],
       ['دامەی کوردی','بەرامبەر کۆمپیوتەر','assets/pictures/games-traditional.webp',()=>go(const DamaPage())],
       ['مێژووی کوردی','٢٠ بابەت بە دەنگەوە','assets/pictures/lalish.webp',()=>go(const HistoryPage())],
       ['بیرەوەری','وێنەکان بدۆزەرەوە','assets/pictures/newroz.webp',()=>go(const MemoryPage())],
       ['یاری وشە','پیتەکان ڕێک بخە','assets/pictures/tea.webp',()=>go(const WordPage())],
       ['پەزڵی ڕۆژانە','هەر ڕۆژێک خەڵات','assets/pictures/bekhal.webp',()=>go(const DailyCheckinPage())],
       ['نەخشەی کوردستان','٢٤٢ شوێن بە وێنەوە','assets/pictures/kurdistan-map-clean.webp',()=>go(const MapPage())],
-      ['دوئێلی هاوڕێ','کۆد بنێرە بۆ هاوڕێکەت','assets/pictures/hawraman.webp',()=>go(const DuelPage())],
-      ['فرۆشگا و هینت','دراو و هینت','assets/pictures/kilim.webp',()=>go(const ShopPage())],
+      ['ڕکابەریی هاوڕێ','کۆد بنێرە بۆ هاوڕێکەت','assets/pictures/hawraman.webp',()=>go(const DuelPage())],
+      ['فرۆشگا و ئاماژە','دراو و ئاماژە','assets/pictures/kilim.webp',()=>go(const ShopPage())],
     ];
     return ListView(padding:EdgeInsets.zero,children:[
       Stack(children:[
@@ -173,7 +222,7 @@ class HomePage extends StatelessWidget {
           const SizedBox(height:36),
           ClipRRect(borderRadius:BorderRadius.circular(24),child:Image.asset('assets/icon.png',width:92,height:92)),
           const SizedBox(height:8),
-          const Text('گەشتی کوردستان',style:TextStyle(fontFamily:'NotoKufiArabic',fontSize:36,fontWeight:FontWeight.bold,color:kCream,shadows:[Shadow(blurRadius:12,color:Colors.black)])),
+          const Text('گەشتی کوردستان',style:TextStyle(fontFamily:'Vazirmatn',fontSize:36,fontWeight:FontWeight.bold,color:kCream,shadows:[Shadow(blurRadius:12,color:Colors.black)])),
           const Text('Kurd Journey',style:TextStyle(fontSize:16,color:kGold,fontWeight:FontWeight.bold)),
           Text(t.tagline,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white)),
         ])),
@@ -187,7 +236,7 @@ class HomePage extends StatelessWidget {
         const SizedBox(height:14),
         InkWell(onTap:()=>go(const MapPage()),child:ClipRRect(borderRadius:BorderRadius.circular(16),child:Stack(children:[Image.asset('assets/pictures/kurdistan-map-clean.webp',height:210,width:double.infinity,fit:BoxFit.cover),Positioned(bottom:10,right:12,child:Container(padding:const EdgeInsets.all(8),color:Colors.black54,child:const Text('🗺️ نەخشەی کوردستانی گەورە\nباکوور • باشوور • ڕۆژاوا • ڕۆژهەڵات',style:TextStyle(color:kCream,fontWeight:FontWeight.bold))))]))),
         const SizedBox(height:14),
-        const Align(alignment:Alignment.centerRight,child:Text('🎚️ ئاستی قورسی',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream))),
+        const Align(alignment:Alignment.centerRight,child:Text('🎚️ ئاستی سەختی',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream))),
         const SizedBox(height:8),
         Row(children:[for(final x in ['🟢 ئاسان','🟡 مامناوەند','🔴 قورس'])Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(x),selected:x.contains('مامناوەند'),selectedColor:kGold,onSelected:(_){}))) ] ),
       ])),
@@ -200,7 +249,7 @@ class HomePage extends StatelessWidget {
         subtitle:Text('${locNum(store.completedLevels.length,store.lang)} / ١٠٠٠ ${t.completed}',style:const TextStyle(color:Colors.white70)),
         trailing:const Icon(Icons.chevron_left,color:kGold),onTap:()=>onOpen(1)))),
       if(seasonalEvent(DateTime.now()) case final ev?) Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Card(color:kCard,child:ListTile(leading:Text(ev.emoji,style:const TextStyle(fontSize:28)),title:Text(ev.title,style:const TextStyle(color:kGold,fontSize:19))))),
-      const Padding(padding:EdgeInsets.fromLTRB(16,18,16,10),child:Text('یارییەکان',style:TextStyle(fontFamily:'NotoKufiArabic',fontSize:24,fontWeight:FontWeight.bold,color:kCream))),
+      const Padding(padding:EdgeInsets.fromLTRB(16,18,16,10),child:Text('یارییەکان',style:TextStyle(fontFamily:'Vazirmatn',fontSize:24,fontWeight:FontWeight.bold,color:kCream))),
       GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),padding:const EdgeInsets.symmetric(horizontal:16),
         gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,mainAxisSpacing:12,crossAxisSpacing:12,childAspectRatio:1.15),
         itemCount:tiles.length,itemBuilder:(context,i){final x=tiles[i];return InkWell(borderRadius:BorderRadius.circular(20),onTap:x[3] as VoidCallback,child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(fit:StackFit.expand,children:[
@@ -214,19 +263,19 @@ class HomePage extends StatelessWidget {
       const SizedBox(height:16),
       Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Wrap(spacing:8,runSpacing:8,children:[
         ActionChip(avatar:const Icon(Icons.account_circle),label:const Text('هەژمار و پێشەنگەکان'),onPressed:()=>go(const AccountPage())),
-        ActionChip(avatar:const Icon(Icons.lightbulb),label:const Text('فرۆشگای هینت'),onPressed:()=>go(const HintShopPage())),
+        ActionChip(avatar:const Icon(Icons.lightbulb),label:const Text('فرۆشگای ئاماژە'),onPressed:()=>go(const HintShopPage())),
         ActionChip(avatar:const Icon(Icons.settings),label:const Text('ڕێکخستنەکان'),onPressed:()=>go(const SettingsPage())),
       ])),
 
       Padding(padding:const EdgeInsets.all(16),child:Card(color:kCard,child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Text('چێک-ئینی ڕۆژانە',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream)),
+        const Text('تۆمارکردنی ڕۆژانە',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream)),
         const Text('هەموو ڕۆژێک بێرەوە و خەڵاتەکە گەورەتر دەبێت',style:TextStyle(color:Colors.white70)),
         const SizedBox(height:10),
         Wrap(spacing:8,children:[for(final x in ['ڕۆژ١ ٢٠🪙','ڕۆژ٢ ٣٠🪙','ڕۆژ٣ ١💡','ڕۆژ٤ ٥٠🪙','ڕۆژ٥ ٢💡','ڕۆژ٦ ٨٠🪙','ڕۆژ٧ ١٥٠🪙 ٣💡'])Chip(label:Text(x))]),
         const SizedBox(height:10),
         FilledButton(onPressed:()=>go(const DailyCheckinPage()),child:const Text('خەڵاتی ئەمڕۆ وەربگرە')),
         const Divider(height:28),
-        const Text('🎵 دەنگی گەشتیار',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream)),
+        const Text('🎵 مۆسیقای گەشتەکە',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:kCream)),
         Wrap(spacing:8,children:[for(final x in ['🔇 بێ مۆسیقا','🪈 بلوێر','🎶 شمشاڵ','🪕 سەنتوور'])ChoiceChip(label:Text(x),selected:x.contains('بێ'),selectedColor:kGold,onSelected:(_){})]),
         const Divider(height:28),
         Text('پێشکەوتن ${locNum(store.completedLevels.length,store.lang)} / ١٠٠٠',style:const TextStyle(color:kGold,fontSize:18)),
@@ -257,7 +306,7 @@ class _PageTitle extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              fontFamily: 'NotoKufiArabic',
+              fontFamily: 'Vazirmatn',
               fontSize: 28,
               fontWeight: FontWeight.bold,
               color: kCream,
@@ -358,7 +407,7 @@ class _LevelsPageState extends State<LevelsPage> {
                           child: Text(
                             locNum(level.level, AppStore.instance.lang),
                             style: const TextStyle(
-                              fontFamily: 'NotoKufiArabic',
+                              fontFamily: 'Vazirmatn',
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                               color: kCream,
@@ -524,7 +573,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
             segments: const [
               ButtonSegment(
                 value: 'slide',
-                label: Text('سلاید'),
+                label: Text('خلیسکان'),
                 icon: Icon(Icons.swap_horiz),
               ),
               ButtonSegment(
@@ -648,13 +697,13 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('هینتت نەماوە — لە فرۆشگا بیکڕە'),
+                    content: Text('ئاماژەت نەماوە — لە فرۆشگا بیکڕە'),
                   ),
                 );
               }
             },
             icon: const Icon(Icons.lightbulb, color: kGold),
-            label: Text('هینت بەکاربهێنە (${kuNum(AppStore.instance.hints)})'),
+            label: Text('ئاماژە بەکاربهێنە (${kuNum(AppStore.instance.hints)})'),
           ),
         ],
       ),
@@ -960,7 +1009,7 @@ class _AlbumPageState extends State<AlbumPage> {
               Text(
                 card.name,
                 style: const TextStyle(
-                  fontFamily: 'NotoKufiArabic',
+                  fontFamily: 'Vazirmatn',
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                   color: kCream,
@@ -1122,7 +1171,7 @@ class HistoryArticlePage extends StatelessWidget {
           Text(
             loc(article.title, AppStore.instance.lang),
             style: const TextStyle(
-              fontFamily: 'NotoKufiArabic',
+              fontFamily: 'Vazirmatn',
               fontSize: 26,
               fontWeight: FontWeight.bold,
               color: kCream,

@@ -43,7 +43,7 @@ class HintShopPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppStore.instance;
     return _page(
-      _t('فرۆشگای هینت', 'متجر التلميحات', 'Hint Shop'),
+      _t('فرۆشگای ئاماژە', 'متجر التلميحات', 'Hint Shop'),
       ListenableBuilder(
         listenable: s,
         builder: (context, _) => ListView(
@@ -51,7 +51,7 @@ class HintShopPage extends StatelessWidget {
           children: [
             Text(
               '${_t('دراو', 'عملات', 'Coins')}: ${locNum(s.coins, s.lang)} • '
-              '${_t('هینت', 'تلميحات', 'Hints')}: ${locNum(s.hints, s.lang)}',
+              '${_t('ئاماژە', 'تلميحات', 'Hints')}: ${locNum(s.hints, s.lang)}',
               style: const TextStyle(color: _gold, fontSize: 19),
             ),
             const SizedBox(height: 16),
@@ -61,7 +61,7 @@ class HintShopPage extends StatelessWidget {
                 child: ListTile(
                   leading: const Icon(Icons.lightbulb, color: _gold),
                   title: Text(
-                    '${locNum(count, s.lang)} ${_t('هینت', 'تلميح', 'hints')}',
+                    '${locNum(count, s.lang)} ${_t('ئاماژە', 'تلميح', 'hints')}',
                     style: const TextStyle(color: _cream),
                   ),
                   subtitle: Text(
@@ -92,7 +92,7 @@ class HintShopPage extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               _t(
-                'هینت لە پەزڵدا وێنە تەواوەکە نیشان دەدات. کڕینی ڕاستەقینە بە پارە لەگەڵ بڵاوکردنەوەی فرۆشگا دێت.',
+                'ئاماژە لە پەزڵدا وێنە تەواوەکە نیشان دەدات. کڕینی ڕاستەقینە بە پارە لەگەڵ بڵاوکردنەوەی فرۆشگا دێت.',
                 'التلميح يُظهر الصورة الكاملة في اللغز. الشراء الحقيقي يأتي مع إصدار المتجر.',
                 'A hint reveals the full picture in a puzzle. Real-money purchases come with the store release.',
               ),
@@ -191,9 +191,9 @@ class PrivacyPage extends StatelessWidget {
         Text(
           _t(
             'گەشتی کوردستان — دروستکراوە لەلایەن هێدی حاجی.\n\n'
-                '• پێشکەوتن، دراو، ناو و شارەکەت تەنها لەسەر ئامێرەکەی خۆت خەزن دەکرێن.\n'
+                '• پێشکەوتن، دراو، ناو و شارەکەت تەنها لەسەر ئامێرەکەی خۆت دەپارێزرێن.\n'
                 '• هیچ شوێنپێهەڵگرتنێک (tracking) نییە و هیچ داتایەک نافرۆشرێت.\n'
-                '• لەم وەشانەدا ڕیکلام و کڕینی ناو ئەپ نییە؛ ئەگەر لە داهاتوودا زیاد کران، ئەم سیاسەتە نوێ دەکرێتەوە و پێشتر ئاگادارت دەکەینەوە.\n'
+                '• لەم وەشانەدا ڕێکلام و کڕینی ناو ئەپ نییە؛ ئەگەر لە داهاتوودا زیاد کران، ئەم سیاسەتە نوێ دەکرێتەوە و پێشتر ئاگادارت دەکەینەوە.\n'
                 '• دەتوانیت هەر کاتێک لە بەشی هەژمار هەموو داتاکانت بسڕیتەوە.\n'
                 '• وێنەی تایبەتی خۆت (ئەگەر بەکار بهێنرێت) لەسەر ئامێرەکەت دەمێنێتەوە و بار ناکرێت.',
             'گەشتی کوردستان — من صنع هيدي حاجي.\n\n'
@@ -226,9 +226,9 @@ class TermsPage extends StatelessWidget {
       children: [
         Text(
           _t(
-            '• یارییەکە بۆ خۆشی و فێربوونی کلتوور و مێژووی کوردییە.\n'
-                '• دراو و هینتەکانی ناو یاری بەهای ڕاستەقینەیان نییە و ناگۆڕدرێن بۆ پارە.\n'
-                '• ناوەڕۆکی مێژوویی بۆ زانیاریی گشتییە؛ سەرچاوەکان لە هەر بابەتێکدا نوسراون.\n'
+            '• یارییەکە بۆ خۆشی و فێربوونی کەلتوور و مێژووی کوردییە.\n'
+                '• دراو و ئاماژەەکانی ناو یاری بەهای ڕاستەقینەیان نییە و ناگۆڕدرێن بۆ پارە.\n'
+                '• ناوەڕۆکی مێژوویی بۆ زانیاریی گشتییە؛ سەرچاوەکان لە هەر بابەتێکدا نووسراون.\n'
                 '• بەکارهێنانی خراپ، فێڵکردن لە پێشەنگەکاندا یان زیانگەیاندن بە یارییەکە ڕێگەپێدراو نییە.\n'
                 '• ئەم مەرجانە لەگەڵ وەشانە نوێیەکاندا دەکرێت نوێ بکرێنەوە.',
             '• اللعبة للمتعة وتعلم الثقافة والتاريخ الكردي.\n'
@@ -294,7 +294,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                 SnackBar(
                   content: Text(
                     _t(
-                      'سوپاس! لە ئامێرەکەت خەزن کرا ✓',
+                      'سوپاس! لە ئامێرەکەت پاشەکەوت کرا ✓',
                       'شكراً! حُفظ على جهازك ✓',
                       'Thanks! Saved on your device ✓',
                     ),

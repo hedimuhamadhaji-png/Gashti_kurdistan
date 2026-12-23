@@ -514,7 +514,7 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
     final today = DateTime(now.year, now.month, now.day);
     final checked = _days.contains(today);
     return _shell(
-      'پەزڵی ڕۆژانە و چێک-ئین',
+      'پەزڵی ڕۆژانە و تۆمارکردنی ڕۆژانە',
       ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -540,7 +540,7 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
               child: Column(
                 children: [
                   Text(
-                    'چێک-ئینی ڕۆژانە • زنجیرە: ${kuNum(checkinStreak(_days, now))} ڕۆژ',
+                    'تۆمارکردنی ڕۆژانە • زنجیرە: ${kuNum(checkinStreak(_days, now))} ڕۆژ',
                     style: const TextStyle(color: kCream, fontSize: 18),
                   ),
                   const SizedBox(height: 12),
@@ -565,7 +565,7 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                             setState(() => AppStore.instance.checkIn(today));
                           },
                     child: Text(
-                      checked ? 'ئەمڕۆ چێک-ئین کرا ✓' : 'چێک-ئین بکە +٥٠ دراو',
+                      checked ? 'ئەمڕۆ تۆمارکردنی ڕۆژانە کرا ✓' : 'تۆمارکردنی ڕۆژانە بکە +٥٠ دراو',
                     ),
                   ),
                 ],
@@ -599,7 +599,7 @@ class _SettingsPageState extends State<SettingsPage> {
               style: const TextStyle(color: kCream, fontSize: 18),
             ),
             subtitle: const Text(
-              'دەنگی دوگمە و یارییەکان',
+              'دەنگی دوگمەکان و یارییەکان',
               style: TextStyle(color: Colors.white70),
             ),
             value: SoundSettings.enabled,

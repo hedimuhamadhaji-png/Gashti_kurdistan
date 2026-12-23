@@ -8,6 +8,13 @@ enum AppLang { ku, ar, en }
 
 extension AppLangX on AppLang {
   String get code => name;
+
+  /// BCP 47 language tag: Central Kurdish (Sorani) is `ckb`.
+  String get languageTag => switch (this) {
+    AppLang.ku => 'ckb',
+    AppLang.ar => 'ar',
+    AppLang.en => 'en',
+  };
   bool get isRtl => this != AppLang.en;
   String get label => switch (this) {
     AppLang.ku => 'کوردی',

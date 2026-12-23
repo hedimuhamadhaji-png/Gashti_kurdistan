@@ -151,7 +151,7 @@ List<JigsawPicture> allJigsawPictures(GameData data) => [
   ),
   const JigsawPicture(
     'assets/pictures/games-traditional.webp',
-    'یارییە کلتوورییەکان',
+    'یارییە کەلتوورییەکان',
     'culture',
   ),
   const JigsawPicture('assets/pictures/flag.webp', 'ئاڵای کوردستان', 'culture'),
@@ -267,7 +267,7 @@ class _JigsawPageState extends State<JigsawPage> {
       textDirection: lang.isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_t('پەزڵی جیگسۆ', 'أحجية الصور', 'Jigsaw Puzzle')),
+          title: Text(_t('پەزڵی پارچەکان', 'أحجية الصور', 'Jigsaw Puzzle')),
         ),
         body: FutureBuilder<GameData>(
           future: GameData.load(),
@@ -318,7 +318,7 @@ class _JigsawPageState extends State<JigsawPage> {
                     ),
                     ButtonSegment(
                       value: 'culture',
-                      label: Text(_t('کلتوور', 'ثقافة', 'Culture')),
+                      label: Text(_t('کەلتوور', 'ثقافة', 'Culture')),
                     ),
                     ButtonSegment(
                       value: 'places',

@@ -257,7 +257,7 @@ class _DuelPageState extends State<DuelPage> {
       textDirection: lang.isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_t('دوئێلی هاوڕێ', 'تحدي صديق', 'Friend Duel')),
+          title: Text(_t('ڕکابەریی هاوڕێ', 'تحدي صديق', 'Friend Duel')),
         ),
         body: ListenableBuilder(
           listenable: Listenable.merge([
@@ -290,7 +290,7 @@ class _DuelPageState extends State<DuelPage> {
                 icon: const Icon(Icons.sports_esports),
                 label: Text(
                   _t(
-                    'کۆدی دوئێل دروست بکە',
+                    'کۆدی ڕکابەری دروست بکە',
                     'أنشئ رمز تحدي',
                     'Create duel code',
                   ),
@@ -325,7 +325,7 @@ class _DuelPageState extends State<DuelPage> {
                 },
                 icon: const Icon(Icons.handshake),
                 label: Text(
-                  _t('دوئێلەکە وەربگرە', 'اقبل التحدي', 'Accept duel'),
+                  _t('ڕکابەرییەکە وەربگرە', 'اقبل التحدي', 'Accept duel'),
                 ),
               ),
               const SizedBox(height: 16),
@@ -406,10 +406,10 @@ class ShopProduct {
 
 const shopProducts = <ShopProduct>[
   ShopProduct('coins_500', '٥٠٠ دراو', '٥٠٠ عملة', '500 coins', '£0.99'),
-  ShopProduct('hints_10', '١٠ هینت', '١٠ تلميحات', '10 hints', '£0.99'),
+  ShopProduct('hints_10', '١٠ ئاماژە', '١٠ تلميحات', '10 hints', '£0.99'),
   ShopProduct(
     'remove_ads',
-    'ڕیکلام لاببە',
+    'ڕێکلام لاببە',
     'إزالة الإعلانات',
     'Remove ads',
     '£2.99',
@@ -458,7 +458,7 @@ class ShopPage extends StatelessWidget {
                 leading: const Icon(Icons.ondemand_video, color: _gold),
                 title: Text(
                   _t(
-                    'ڕیکلام ببینە، دراو وەربگرە',
+                    'ڕێکلام ببینە، دراو وەربگرە',
                     'شاهد إعلاناً واربح عملات',
                     'Watch an ad, earn coins',
                   ),
@@ -468,7 +468,7 @@ class ShopPage extends StatelessWidget {
                   ads.enabled
                       ? ''
                       : _t(
-                          'بەم زووانە لە وەشانی فرۆشگا',
+                          'بەم زووانە لە وەشانی فرۆشگادا',
                           'قريباً في نسخة المتجر',
                           'Coming with the store release',
                         ),
