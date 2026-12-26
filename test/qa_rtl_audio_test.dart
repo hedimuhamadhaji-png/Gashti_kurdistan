@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geshti_kurdistan/app_state.dart';
-import 'package:geshti_kurdistan/audio.dart';
 import 'package:geshti_kurdistan/main.dart';
 import 'package:geshti_kurdistan/online.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,26 +59,23 @@ void main() {
     expect(accept.onPressed, isNull);
   });
 
-  test('card audio manifest segments are valid and batches exist', () async {
-    final cards = await CardAudioPlayer.manifest();
-    expect(cards.length, 266);
-    for (final c in cards) {
-      expect(c.end, greaterThan(c.start), reason: c.code);
-      expect(c.batch, inInclusiveRange(1, 14), reason: c.code);
-    }
-    for (final asset in cards.map((c) => 'assets/${c.asset}').toSet()) {
-      final data = await rootBundle.load(asset);
-      expect(data.lengthInBytes, greaterThan(0), reason: asset);
-    }
+  test('narration voices removed: not bundled, label says coming soon',
+      () async {
+    // HeDi removed all voices 26 Dec 2026; they return in a later update.
+    expect(S(AppLang.ku).voiceSoon, 'دەنگ بەم زووانە دێت');
+    expect(S(AppLang.ar).voiceSoon, 'الصوت قادم قريباً');
+    expect(S(AppLang.en).voiceSoon, 'Voice coming soon');
+    await expectLater(
+      rootBundle.load('assets/audio/cards/card001.mp3'),
+      throwsA(anything),
+    );
+    await expectLater(
+      rootBundle.load('assets/audio/history/emirates.mp3'),
+      throwsA(anything),
+    );
   });
 
-  test('history and music audio assets exist', () async {
-    final history = await HistoryAudio.manifest();
-    expect(history, isNotEmpty);
-    for (final asset in history.values.whereType<String>()) {
-      final data = await rootBundle.load('assets/$asset');
-      expect(data.lengthInBytes, greaterThan(0), reason: asset);
-    }
+  test('music audio assets still exist', () async {
     for (final name in ['blwer', 'shamshal', 'santur']) {
       final data = await rootBundle.load('assets/audio/music/$name.mp3');
       expect(data.lengthInBytes, greaterThan(0), reason: name);
