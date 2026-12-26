@@ -46,10 +46,15 @@ void main() {
     }
   });
 
-  test('release manifest declares zero permissions; iOS photo string set', () {
+  test('release manifest declares INTERNET only; iOS photo string set', () {
     final manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    expect(manifest, isNot(contains('<uses-permission')));
+    expect(
+      'uses-permission'.allMatches(manifest).length,
+      1,
+      reason: 'INTERNET only (future online features)',
+    );
+    expect(manifest, contains('android.permission.INTERNET'));
     expect(manifest, contains('android:allowBackup="false"'));
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
     expect(plist, contains('NSPhotoLibraryUsageDescription'));

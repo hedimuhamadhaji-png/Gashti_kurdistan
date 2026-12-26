@@ -217,7 +217,7 @@ const wordPool = <(String, String, String)>[
 ];
 
 Widget _shell(String title, Widget body) => Directionality(
-  textDirection: TextDirection.rtl,
+  textDirection: AppStore.instance.lang.isRtl ? TextDirection.rtl : TextDirection.ltr,
   child: Scaffold(appBar: AppBar(title: Text(title)), body: body),
 );
 
@@ -272,7 +272,7 @@ class _DamaPageState extends State<DamaPage> {
                 .toSet();
     final over = _board.moves().isEmpty;
     return _shell(
-      'دامەی کوردی',
+      tr('دامەی کوردی','الداما الكردية','Kurdish Dama'),
       ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -345,7 +345,7 @@ class _DamaPageState extends State<DamaPage> {
                   _board = DamaBoard.initial();
                   _selected = null;
                 }),
-            child: const Text('یاری نوێ'),
+            child: Text(tr('یاری نوێ','لعبة جديدة','New game')),
           ),
         ],
       ),
@@ -406,7 +406,7 @@ class _MemoryPageState extends State<MemoryPage> {
 
   @override
   Widget build(BuildContext context) => _shell(
-    'یاری بیرەوەری',
+    tr('یاری بیرەوەری','لعبة الذاكرة','Memory Game'),
     ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -450,7 +450,7 @@ class _MemoryPageState extends State<MemoryPage> {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: () => setState(_start),
-          child: const Text('دووبارە'),
+          child: Text(tr('دووبارە','مرة أخرى','Again')),
         ),
       ],
     ),
@@ -506,7 +506,7 @@ class _WordPageState extends State<WordPage> {
     final built = _picked.map((i) => _letters[i]).join();
     final done = built == _word.$1;
     return _shell(
-      'یاری وشە',
+      tr('یاری وشە','لعبة الكلمات','Word Game'),
       ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -536,7 +536,7 @@ class _WordPageState extends State<WordPage> {
             done
                 ? '🎉 ڕاستە: ${_word.$1}'
                 : built.isEmpty
-                ? 'پیتەکان ڕێک بخە'
+                ? tr('پیتەکان ڕێک بخە','رتّب الحروف','Arrange the letters')
                 : built,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 28, color: kCream),
@@ -585,14 +585,14 @@ class _WordPageState extends State<WordPage> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => setState(_picked.clear),
-                  child: const Text('پاککردنەوە'),
+                  child: Text(tr('پاککردنەوە','مسح','Clear')),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
                   onPressed: () => setState(_next),
-                  child: const Text('وشەی داهاتوو'),
+                  child: Text(tr('وشەی داهاتوو','الكلمة التالية','Next word')),
                 ),
               ),
             ],
@@ -618,7 +618,7 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
     final checked = store.checkedIn(today);
     final streak = store.streak(now);
     return _shell(
-      'پەزڵی ڕۆژانە و تۆمارکردنی ڕۆژانە',
+      tr('پەزڵی ڕۆژانە و تۆمارکردنی ڕۆژانە','الأحجية اليومية والتسجيل اليومي','Daily Puzzle & Check-in'),
       ListenableBuilder(
         listenable: store,
         builder:
@@ -637,8 +637,8 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                       'پەزڵی ئەمڕۆ: ئاستی ${kuNum(dailyLevel(now))}',
                       style: const TextStyle(color: kCream, fontSize: 18),
                     ),
-                    subtitle: const Text(
-                      'هەمان پەزڵ بۆ هەمووان ئەمڕۆ',
+                    subtitle: Text(
+                      tr('هەمان پەزڵ بۆ هەمووان ئەمڕۆ','نفس الأحجية للجميع اليوم','Same puzzle for everyone today'),
                       style: TextStyle(color: Colors.white70),
                     ),
                   ),
@@ -659,8 +659,8 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const Text(
-                          'ڕۆژێک لەبیر بکەیت زنجیرەکە ناشکێت — ڕۆژی بەخشین هەیە',
+                        Text(
+                          tr('ڕۆژێک لەبیر بکەیت زنجیرەکە ناشکێت — ڕۆژی بەخشین هەیە','تفويت يوم لا يكسر السلسلة — هناك يوم سماح','Missing a day does not break your streak — there is a grace day'),
                           style: TextStyle(color: Colors.white70),
                         ),
                         const SizedBox(height: 12),
@@ -717,8 +717,8 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                                   },
                           child: Text(
                             checked
-                                ? 'ئەمڕۆ تۆمارکردنی ڕۆژانە کرا ✓'
-                                : 'تۆمارکردنی ڕۆژانە بکە +٥٠ دراو',
+                                ? tr('ئەمڕۆ تۆمارکردنی ڕۆژانە کرا ✓','تم التسجيل اليومي اليوم ✓','Checked in today ✓')
+                                : tr('تۆمارکردنی ڕۆژانە بکە +٥٠ دراو','سجّل يومياً +٥٠ عملة','Daily check-in +50 coins'),
                           ),
                         ),
                       ],
@@ -750,8 +750,8 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                         ),
                         Text(
                           store.goalMet(now)
-                              ? 'ئامانجەکە تەواو بوو 🎉 +٣٠ دراو'
-                              : 'ئاست، پرسیار یان تۆمارکردن تەواو بکە بۆ ئامانجەکە',
+                              ? tr('ئامانجەکە تەواو بوو 🎉 +٣٠ دراو','اكتمل الهدف 🎉 +٣٠ عملة','Goal complete 🎉 +30 coins')
+                              : tr('ئاست، پرسیار یان تۆمارکردن تەواو بکە بۆ ئامانجەکە','أكمل مستوى أو سؤالاً أو تسجيلاً للهدف','Complete a level, question or check-in for the goal'),
                           style: const TextStyle(color: Colors.white70),
                         ),
                         const SizedBox(height: 8),
@@ -787,12 +787,12 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                   child: Column(
                     children: [
                       SwitchListTile(
-                        title: const Text(
-                          '🔔 بیرخستنەوەی ڕۆژانە',
+                        title: Text(
+                          tr('🔔 بیرخستنەوەی ڕۆژانە','🔔 التذكير اليومي','🔔 Daily reminder'),
                           style: TextStyle(color: kCream, fontSize: 18),
                         ),
-                        subtitle: const Text(
-                          'تەنها لەناو ئەپەکەدا دەردەکەوێت، هیچ ئاگادارکردنەوەیەک نانێردرێت',
+                        subtitle: Text(
+                          tr('تەنها لەناو ئەپەکەدا دەردەکەوێت، هیچ ئاگادارکردنەوەیەک نانێردرێت','يظهر داخل التطبيق فقط، لا تُرسل إشعارات','Shown in-app only, no notifications are sent'),
                           style: TextStyle(color: Colors.white70),
                         ),
                         value: store.reminderOptIn,
@@ -827,8 +827,8 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                   color: kCard,
                   child: ListTile(
                     leading: const Icon(Icons.quiz, color: kGold),
-                    title: const Text(
-                      'پرسیاری خێرای ئەلبووم',
+                    title: Text(
+                      tr('پرسیاری خێرای ئەلبووم','اختبار الألبوم السريع','Album Quick Quiz'),
                       style: TextStyle(color: kCream, fontSize: 18),
                     ),
                     subtitle: Text(
@@ -849,13 +849,13 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                   color: kCard,
                   child: ListTile(
                     leading: const Icon(Icons.replay, color: kGold),
-                    title: const Text(
-                      'دووبارەکردنەوەی هەڵەکان',
+                    title: Text(
+                      tr('دووبارەکردنەوەی هەڵەکان','مراجعة الأخطاء','Review Mistakes'),
                       style: TextStyle(color: kCream, fontSize: 18),
                     ),
                     subtitle: Text(
                       store.missedCount == 0
-                          ? 'هیچ هەڵەیەک نییە — ئافەرین! 🎉'
+                          ? tr('هیچ هەڵەیەک نییە — ئافەرین! 🎉','لا أخطاء — أحسنت! 🎉','No mistakes — well done! 🎉')
                           : '${kuNum(store.missedCount)} پرسیار چاوەڕێی دووبارەکردنەوەن',
                       style: const TextStyle(color: Colors.white70),
                     ),
@@ -900,7 +900,7 @@ class _AlbumMiniQuizPageState extends State<AlbumMiniQuizPage> {
   @override
   Widget build(BuildContext context) {
     return _shell(
-      'پرسیاری خێرای ئەلبووم',
+      tr('پرسیاری خێرای ئەلبووم','اختبار الألبوم السريع','Album Quick Quiz'),
       FutureBuilder<GameData>(
         future: GameData.load(),
         builder: (context, snap) {
@@ -929,7 +929,7 @@ class _AlbumMiniQuizPageState extends State<AlbumMiniQuizPage> {
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: () => setState(() => _start(snap.data!.album)),
-                    child: const Text('دووبارە یاری بکە'),
+                    child: Text(tr('دووبارە یاری بکە','العب مرة أخرى','Play again')),
                   ),
                 ],
               ),
@@ -961,8 +961,8 @@ class _AlbumMiniQuizPageState extends State<AlbumMiniQuizPage> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'ئەم شوێنە ناوی چییە؟',
+              Text(
+                tr('ئەم شوێنە ناوی چییە؟','ما اسم هذا المكان؟','What is this place called?'),
                 style: TextStyle(color: kCream, fontSize: 20),
               ),
               const SizedBox(height: 10),
@@ -1034,7 +1034,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) => _shell(
-    'ڕێکخستنەکان',
+    tr('ڕێکخستنەکان','الإعدادات','Settings'),
     ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -1042,11 +1042,11 @@ class _SettingsPageState extends State<SettingsPage> {
           color: kCard,
           child: SwitchListTile(
             title: Text(
-              SoundSettings.enabled ? 'دەنگ چالاکە' : 'دەنگ بێدەنگە',
+              SoundSettings.enabled ? tr('دەنگ چالاکە','الصوت يعمل','Sound on') : tr('دەنگ بێدەنگە','الصوت صامت','Sound off'),
               style: const TextStyle(color: kCream, fontSize: 18),
             ),
-            subtitle: const Text(
-              'دەنگی دوگمەکان و یارییەکان',
+            subtitle: Text(
+              tr('دەنگی دوگمەکان و یارییەکان','أصوات الأزرار والألعاب','Button and game sounds'),
               style: TextStyle(color: Colors.white70),
             ),
             value: SoundSettings.enabled,
@@ -1092,8 +1092,8 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               ListTile(
                 leading: const Icon(Icons.privacy_tip, color: kGold),
-                title: const Text(
-                  'سیاسەتی تایبەتمەندی',
+                title: Text(
+                  tr('سیاسەتی تایبەتمەندی','سياسة الخصوصية','Privacy Policy'),
                   style: TextStyle(color: kCream),
                 ),
                 onTap:
@@ -1103,8 +1103,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               ListTile(
                 leading: const Icon(Icons.description, color: kGold),
-                title: const Text(
-                  'مەرجەکانی بەکارهێنان',
+                title: Text(
+                  tr('مەرجەکانی بەکارهێنان','شروط الاستخدام','Terms of Use'),
                   style: TextStyle(color: kCream),
                 ),
                 onTap:
@@ -1114,8 +1114,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               ListTile(
                 leading: const Icon(Icons.code, color: kGold),
-                title: const Text(
-                  'مۆڵەتە کراوەکان',
+                title: Text(
+                  tr('مۆڵەتە کراوەکان','التراخيص المفتوحة','Open Licences'),
                   style: TextStyle(color: kCream),
                 ),
                 onTap:
@@ -1127,8 +1127,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               ListTile(
                 leading: const Icon(Icons.photo_library, color: kGold),
-                title: const Text(
-                  'سەرچاوەی وێنەکان',
+                title: Text(
+                  tr('سەرچاوەی وێنەکان','مصادر الصور','Image Sources'),
                   style: TextStyle(color: kCream),
                 ),
                 onTap:
@@ -1140,8 +1140,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               ListTile(
                 leading: const Icon(Icons.bug_report, color: kGold),
-                title: const Text(
-                  'هەڵە ڕاپۆرت بکە',
+                title: Text(
+                  tr('هەڵە ڕاپۆرت بکە','الإبلاغ عن خطأ','Report a Problem'),
                   style: TextStyle(color: kCream),
                 ),
                 onTap:

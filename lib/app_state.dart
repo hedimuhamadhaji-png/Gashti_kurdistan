@@ -525,12 +525,25 @@ class S {
       _pick('پرسیاری داهاتوو', 'السؤال التالي', 'Next question');
   String get didYouKnow => _pick('ئایا دەزانیت؟', 'هل تعلم؟', 'Did you know?');
   String get source => _pick('سەرچاوە', 'المصدر', 'Source');
+  String pick(String ku, String ar, String en) => _pick(ku, ar, en);
+  String get rewards => _pick('خەڵاتەکان', 'المكافآت', 'Rewards');
+  String get leaders => _pick('پێشەنگەکان', 'المتصدرون', 'Leaders');
+  String get account => _pick('هەژمار', 'الحساب', 'Account');
+  String get premiumLocked => _pick(
+    'ئەم ئاستە تایبەتە ⭐ بەم زووانە بەردەست دەبێت',
+    'هذا المستوى مميز ⭐ سيتوفر قريباً',
+    'This is a premium level ⭐ coming soon',
+  );
   String get won => _pick(
     '🎉 پیرۆزە! ئاستەکەت تەواو کرد',
     '🎉 أحسنت! أكملت المستوى',
     '🎉 Well done! Level complete',
   );
 }
+
+/// Short trilingual UI string in the currently selected language.
+String tr(String ku, String ar, String en) =>
+    S(AppStore.instance.lang).pick(ku, ar, en);
 
 /// Localised value from a {ku, ar, en} map, falling back to Kurdish.
 String loc(Map<String, dynamic>? m, AppLang lang) {

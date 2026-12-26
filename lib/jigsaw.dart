@@ -139,8 +139,9 @@ class JigsawPicture {
 /// All Kurdish cultural pictures available in the app: the 24 level
 /// pictures (citadel, flag/map, Newroz, daf, kilim, tea, traditional
 /// games, landmarks…) plus all 242 album city/district/subdistrict
-/// photos = 266 pictures. NOTE: image licences are not yet verified
-/// for commercial/store release — verify before publishing/monetising.
+/// photos = 266 pictures. Licences are documented per image in
+/// assets/data/image_credits.json (Wikimedia CC/PD or own work),
+/// shown in-app under Image Sources; audit: tools/audit_licences.py.
 List<JigsawPicture> allJigsawPictures(GameData data) => [
   for (final pic in data.pictures)
     JigsawPicture(pic.asset, ku(pic.name), 'culture'),

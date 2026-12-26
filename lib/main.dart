@@ -201,15 +201,15 @@ class _HomeShellState extends State<HomeShell> {
           ),
           NavigationDestination(
             icon: const Icon(Icons.card_giftcard),
-            label: 'خەڵاتەکان',
+            label: S(AppStore.instance.lang).rewards,
           ),
           NavigationDestination(
             icon: const Icon(Icons.emoji_events),
-            label: 'پێشەنگەکان',
+            label: S(AppStore.instance.lang).leaders,
           ),
           NavigationDestination(
             icon: const Icon(Icons.person),
-            label: 'هەژمار',
+            label: S(AppStore.instance.lang).account,
           ),
         ],
       ),
@@ -291,82 +291,82 @@ class _HomePageState extends State<HomePage> {
     );
     final tiles = <List<Object>>[
       [
-        'ئاستەکان',
-        '١٠٠٠ ئاست - ١٠ بەش',
+        tr('ئاستەکان','المستويات','Levels'),
+        tr('١٠٠٠ ئاست - ١٠ بەش','١٠٠٠ مستوى - ١٠ فصول','1000 levels - 10 chapters'),
         'assets/pictures/erbil-citadel.webp',
         () => widget.onOpen(1),
       ],
       [
-        'پرسیار و وەڵام',
-        '٥٩٧ پرسیار',
+        tr('پرسیار و وەڵام','الأسئلة والأجوبة','Questions & Answers'),
+        tr('٥٩٧ پرسیار','٥٩٧ سؤالاً','597 questions'),
         'assets/pictures/shanidar.webp',
         () => go(const QuizPage()),
       ],
       [
-        'ئەلبوومی کوردستان',
-        '٢٦٦ کارت بە دەنگەوە',
+        tr('ئەلبوومی کوردستان','ألبوم كردستان','Kurdistan Album'),
+        tr('٢٦٦ کارت بە دەنگەوە','٢٦٦ بطاقة بصوت','266 voiced cards'),
         'assets/pictures/amadiya.webp',
         () => go(const AlbumPage()),
       ],
       [
-        'پەزڵی پارچەکان',
-        '١٢ / ٢٤ / ٤٨ پارچە',
+        tr('پەزڵی پارچەکان','أحجية القطع','Jigsaw Puzzle'),
+        tr('١٢ / ٢٤ / ٤٨ پارچە','١٢ / ٢٤ / ٤٨ قطعة','12 / 24 / 48 pieces'),
         'assets/pictures/rawandiz.webp',
         () => go(const JigsawPage()),
       ],
       [
-        'دامەی کوردی',
-        'بەرامبەر کۆمپیوتەر',
+        tr('دامەی کوردی','الداما الكردية','Kurdish Dama'),
+        tr('بەرامبەر کۆمپیوتەر','ضد الكمبيوتر','Against the computer'),
         'assets/pictures/games-traditional.webp',
         () => go(const DamaPage()),
       ],
       [
-        'مێژووی کوردی',
-        '٢٠ بابەت بە دەنگەوە',
+        tr('مێژووی کوردی','التاريخ الكردي','Kurdish History'),
+        tr('٢٠ بابەت بە دەنگەوە','٢٠ موضوعاً بصوت','20 voiced topics'),
         'assets/pictures/lalish.webp',
         () => go(const HistoryPage()),
       ],
       [
-        'بیرەوەری',
-        'وێنەکان بدۆزەرەوە',
+        tr('بیرەوەری','الذاكرة','Memory'),
+        tr('وێنەکان بدۆزەرەوە','اعثر على الصور','Find the pictures'),
         'assets/pictures/newroz.webp',
         () => go(const MemoryPage()),
       ],
       [
-        'یاری وشە',
-        'پیتەکان ڕێک بخە',
+        tr('یاری وشە','لعبة الكلمات','Word Game'),
+        tr('پیتەکان ڕێک بخە','رتّب الحروف','Arrange the letters'),
         'assets/pictures/tea.webp',
         () => go(const WordPage()),
       ],
       [
-        'پەزڵی ڕۆژانە',
-        'هەر ڕۆژێک خەڵات',
+        tr('پەزڵی ڕۆژانە','الأحجية اليومية','Daily Puzzle'),
+        tr('هەر ڕۆژێک خەڵات','مكافأة كل يوم','A reward every day'),
         'assets/pictures/bekhal.webp',
         () => go(const DailyCheckinPage()),
       ],
       [
-        'نەخشەی کوردستان',
-        '٢٤٢ شوێن بە وێنەوە',
+        tr('نەخشەی کوردستان','خريطة كردستان','Map of Kurdistan'),
+        tr('٢٤٢ شوێن بە وێنەوە','٢٤٢ مكاناً بالصور','242 places with photos'),
         'assets/pictures/kurdistan-map-clean.webp',
         () => go(const MapPage()),
       ],
       [
-        'ڕکابەریی هاوڕێ',
-        'بەم زووانە دێت',
+        tr('ڕکابەریی هاوڕێ','تحدي صديق','Friend Duel'),
+        tr('بەم زووانە دێت','قادم قريباً','Coming soon'),
         'assets/pictures/hawraman.webp',
         () => go(const DuelPage()),
       ],
       [
-        'دووبارەکردنەوەی هەڵەکان',
+        tr('دووبارەکردنەوەی هەڵەکان','مراجعة الأخطاء','Review Mistakes'),
         store.missedCount == 0
-            ? 'هیچ هەڵەیەک نییە 🎉'
-            : '${kuNum(store.missedCount)} پرسیار چاوەڕێن',
+            ? tr('هیچ هەڵەیەک نییە 🎉','لا أخطاء 🎉','No mistakes 🎉')
+            : tr('${kuNum(store.missedCount)} پرسیار چاوەڕێن','${kuNum(store.missedCount)} أسئلة بانتظارك','${store.missedCount} questions waiting'),
         'assets/pictures/shanidar.webp',
         () => go(const QuizPage(reviewOnly: true)),
       ],
       [
-        'خەڵات و ئاماژە',
-        'دراوی یاری و ئاماژە',
+        tr('خەڵات و ئاماژە','المكافآت والتلميحات','Rewards & Hints'),
+        tr('دراوی یاری و ئاماژە','عملات وتلميحات اللعب','Game coins and hints'),
         'assets/pictures/kilim.webp',
         () => go(const RewardsPage()),
       ],
@@ -432,7 +432,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'گەشتی کوردستان',
                     style: TextStyle(
                       fontFamily: 'Vazirmatn',
@@ -475,8 +475,12 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '👋 بەخێربێیت بۆ گەشتی کوردستان!',
+                    Text(
+                      tr(
+                        '👋 بەخێربێیت بۆ گەشتی کوردستان!',
+                        '👋 مرحباً بك في رحلة كردستان!',
+                        '👋 Welcome to Kurd Journey!',
+                      ),
                       style: TextStyle(
                         color: kCream,
                         fontSize: 20,
@@ -484,8 +488,12 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      '١. ئاستێک هەڵبژێرە و پەزڵەکە تەواو بکە.\n٢. هەموو ڕۆژێک بگەڕێوە بۆ زنجیرە و ئامانجی ڕۆژانە.\n٣. هەڵەکانت لە «دووبارەکردنەوەی هەڵەکان» دووبارە بکەرەوە.',
+                    Text(
+                      tr(
+                        '١. ئاستێک هەڵبژێرە و پەزڵەکە تەواو بکە.\n٢. هەموو ڕۆژێک بگەڕێوە بۆ زنجیرە و ئامانجی ڕۆژانە.\n٣. هەڵەکانت لە «دووبارەکردنەوەی هەڵەکان» دووبارە بکەرەوە.',
+                        '١. اختر مستوى وأكمل الأحجية.\n٢. عد كل يوم للسلسلة والهدف اليومي.\n٣. راجع أخطاءك في «مراجعة الأخطاء».',
+                        '1. Pick a level and complete the puzzle.\n2. Come back daily for your streak and daily goal.\n3. Review your mistakes in Review Mistakes.',
+                      ),
                       style: TextStyle(color: Colors.white70, height: 1.6),
                     ),
                     const SizedBox(height: 12),
@@ -496,12 +504,12 @@ class _HomePageState extends State<HomePage> {
                             store.markOnboardingSeen();
                             widget.onOpen(1);
                           },
-                          child: const Text('دەست پێ بکە'),
+                          child: Text(tr('دەست پێ بکە','ابدأ','Start')),
                         ),
                         const SizedBox(width: 10),
                         TextButton(
                           onPressed: store.markOnboardingSeen,
-                          child: const Text('دوایی'),
+                          child: Text(tr('دوایی','لاحقاً','Later')),
                         ),
                       ],
                     ),
@@ -523,7 +531,7 @@ class _HomePageState extends State<HomePage> {
                   color: const Color(0xFF14532D),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text(
+                child: Text(
                   '👑 دروستکراوە لەلایەن هێدی حاجی • Hedi Haji',
                   style: TextStyle(color: kCream, fontWeight: FontWeight.bold),
                 ),
@@ -586,10 +594,10 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Align(
-                alignment: Alignment.centerRight,
+              Align(
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(
-                  '🎚️ ئاستی سەختی',
+                  tr('🎚️ ئاستی سەختی','🎚️ مستوى الصعوبة','🎚️ Difficulty'),
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -601,9 +609,9 @@ class _HomePageState extends State<HomePage> {
               Row(
                 children: [
                   for (final x in [
-                    ('easy', '🟢 ئاسان'),
-                    ('medium', '🟡 مامناوەند'),
-                    ('hard', '🔴 قورس'),
+                    ('easy', tr('🟢 ئاسان','🟢 سهل','🟢 Easy')),
+                    ('medium', tr('🟡 مامناوەند','🟡 متوسط','🟡 Medium')),
+                    ('hard', tr('🔴 قورس','🔴 صعب','🔴 Hard')),
                   ])
                     Expanded(
                       child: Padding(
@@ -621,10 +629,10 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: 6),
               Text(
                 store.difficulty == 'easy'
-                    ? 'پەزڵی بچووکتر • ٣ سەیرکردنی خۆڕایی • خەڵات ١٠ دراو'
+                    ? tr('پەزڵی بچووکتر • ٣ سەیرکردنی خۆڕایی • خەڵات ١٠ دراو','أحجية أصغر • ٣ نظرات مجانية • مكافأة ١٠ عملات','Smaller puzzle • 3 free peeks • 10 coin reward')
                     : store.difficulty == 'hard'
-                    ? 'پەزڵی گەورەتر • سەیرکردنی خۆڕایی نییە • خەڵات ٤٠ دراو'
-                    : 'پەزڵی مامناوەند • ١ سەیرکردنی خۆڕایی • خەڵات ٢٠ دراو',
+                    ? tr('پەزڵی گەورەتر • سەیرکردنی خۆڕایی نییە • خەڵات ٤٠ دراو','أحجية أكبر • بلا نظرات مجانية • مكافأة ٤٠ عملة','Bigger puzzle • no free peeks • 40 coin reward')
+                    : tr('پەزڵی مامناوەند • ١ سەیرکردنی خۆڕایی • خەڵات ٢٠ دراو','أحجية متوسطة • نظرة مجانية واحدة • مكافأة ٢٠ عملة','Medium puzzle • 1 free peek • 20 coin reward'),
                 style: const TextStyle(color: Colors.white70),
               ),
             ],
@@ -634,9 +642,9 @@ class _HomePageState extends State<HomePage> {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
           child: Row(
             children: [
-              _Stat('١٠٠٠', t.levels),
-              _Stat('٥٩٧', t.quiz),
-              _Stat('٢٦٦', t.album),
+              _Stat(locNum(1000, store.lang), t.levels),
+              _Stat(locNum(597, store.lang), t.quiz),
+              _Stat(locNum(266, store.lang), t.album),
               _Stat(
                 locNum(store.completedLevels.length, store.lang),
                 t.completed,
@@ -659,7 +667,7 @@ class _HomePageState extends State<HomePage> {
               title: Text(
                 store.completedLevels.isEmpty
                     ? 'دەست پێ بکە'
-                    : 'بەردەوام بە لە یارییەکە',
+                    : tr('بەردەوام بە لە یارییەکە','تابع اللعب','Continue playing'),
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -721,10 +729,10 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 6),
                     Text(
                       store.reminderDue(DateTime.now())
-                          ? '🔔 ئامانجی ئەمڕۆت هێشتا تەواو نەبووە — یارییەک بکە!'
+                          ? tr('🔔 ئامانجی ئەمڕۆت هێشتا تەواو نەبووە — یارییەک بکە!','🔔 هدف اليوم لم يكتمل بعد — العب لعبة!','🔔 Today goal not complete yet — play a game!')
                           : store.goalMet(DateTime.now())
-                          ? 'ئامانجی ئەمڕۆ تەواو بوو 🎉'
-                          : 'ئامانجی ڕۆژانە و زنجیرەکەت لێرە دەبینیت',
+                          ? tr('ئامانجی ئەمڕۆ تەواو بوو 🎉','اكتمل هدف اليوم 🎉','Today goal complete 🎉')
+                          : tr('ئامانجی ڕۆژانە و زنجیرەکەت لێرە دەبینیت','هدفك اليومي وسلسلتك هنا','Your daily goal and streak are here'),
                       style: const TextStyle(color: Colors.white70),
                     ),
                   ],
@@ -748,10 +756,10 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(16, 18, 16, 10),
           child: Text(
-            'یارییەکان',
+            tr('یارییەکان','الألعاب','Games'),
             style: TextStyle(
               fontFamily: 'Vazirmatn',
               fontSize: 24,
@@ -842,17 +850,17 @@ class _HomePageState extends State<HomePage> {
             children: [
               ActionChip(
                 avatar: const Icon(Icons.account_circle),
-                label: const Text('هەژمار و پێشەنگەکان'),
+                label: Text(tr('هەژمار و پێشەنگەکان','الحساب والمتصدرون','Account & Leaders')),
                 onPressed: () => go(const AccountPage()),
               ),
               ActionChip(
                 avatar: const Icon(Icons.lightbulb),
-                label: const Text('ئاماژەکان'),
+                label: Text(tr('ئاماژەکان','التلميحات','Hints')),
                 onPressed: () => go(const HintsPage()),
               ),
               ActionChip(
                 avatar: const Icon(Icons.settings),
-                label: const Text('ڕێکخستنەکان'),
+                label: Text(tr('ڕێکخستنەکان','الإعدادات','Settings')),
                 onPressed: () => go(const SettingsPage()),
               ),
             ],
@@ -868,16 +876,16 @@ class _HomePageState extends State<HomePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'تۆمارکردنی ڕۆژانە',
+                  Text(
+                    tr('تۆمارکردنی ڕۆژانە','التسجيل اليومي','Daily Check-in'),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: kCream,
                     ),
                   ),
-                  const Text(
-                    'هەموو ڕۆژێک بێرەوە و خەڵاتەکە گەورەتر دەبێت',
+                  Text(
+                    tr('هەموو ڕۆژێک بێرەوە و خەڵاتەکە گەورەتر دەبێت','عد كل يوم وتكبر المكافأة','Come back daily and the reward grows'),
                     style: TextStyle(color: Colors.white70),
                   ),
                   const SizedBox(height: 10),
@@ -902,11 +910,11 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(height: 10),
                   FilledButton(
                     onPressed: () => go(const DailyCheckinPage()),
-                    child: const Text('خەڵاتی ئەمڕۆ وەربگرە'),
+                    child: Text(tr('خەڵاتی ئەمڕۆ وەربگرە','خذ مكافأة اليوم','Claim today reward')),
                   ),
                   const Divider(height: 28),
-                  const Text(
-                    '🎵 مۆسیقای گەشتەکە',
+                  Text(
+                    tr('🎵 مۆسیقای گەشتەکە','🎵 موسيقى الرحلة','🎵 Journey Music'),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -1070,7 +1078,7 @@ class _LevelsPageState extends State<LevelsPage> {
                                 final label =
                                     i < data.chapters.length
                                         ? '${locNum(i + 1, AppStore.instance.lang)}. ${loc(data.chapters[i], AppStore.instance.lang)}'
-                                        : 'زیاتر ⭐';
+                                        : tr('زیاتر ⭐','المزيد ⭐','More ⭐');
                                 return ChoiceChip(
                                   label: Text(label),
                                   selected: _chapter == i,
@@ -1103,7 +1111,20 @@ class _LevelsPageState extends State<LevelsPage> {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
                             onTap:
-                                () => Navigator.of(context).push(
+                                level.premium
+                                    ? () =>
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              S(
+                                                AppStore.instance.lang,
+                                              ).premiumLocked,
+                                            ),
+                                          ),
+                                        )
+                                    : () => Navigator.of(context).push(
                                   MaterialPageRoute(
                                     builder:
                                         (_) => Directionality(
@@ -1131,6 +1152,16 @@ class _LevelsPageState extends State<LevelsPage> {
                                     cacheWidth: 270,
                                   ),
                                   Container(color: Colors.black38),
+                                  if (level.premium)
+                                    const Positioned(
+                                      top: 4,
+                                      left: 4,
+                                      child: Icon(
+                                        Icons.lock,
+                                        color: kGold,
+                                        size: 20,
+                                      ),
+                                    ),
                                   if (AppStore.instance.completedLevels
                                       .contains(level.level))
                                     const Positioned(
@@ -1182,6 +1213,22 @@ class PuzzlePlayPage extends StatefulWidget {
   State<PuzzlePlayPage> createState() => _PuzzlePlayPageState();
 }
 
+/// Arrange mode: every value 0..count-1 is a real tappable piece
+/// (no blank). A shuffled board is a permutation, never already
+/// solved, and always solvable by swapping.
+List<int> arrangeShuffle(int count, [Random? rng]) {
+  final tiles = List.generate(count, (i) => i)..shuffle(rng);
+  if (count > 1 && tiles.asMap().entries.every((e) => e.value == e.key)) {
+    final t = tiles[0];
+    tiles[0] = tiles[1];
+    tiles[1] = t;
+  }
+  return tiles;
+}
+
+bool arrangeWon(List<int> tiles) =>
+    tiles.asMap().entries.every((e) => e.value == e.key);
+
 class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
   late final String _difficulty = AppStore.instance.difficulty;
   late final int _n = widget.level.grid(_difficulty);
@@ -1203,12 +1250,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
   int get _count => _n * _n;
 
   bool get _won {
-    if (_mode == 'arrange') {
-      for (var i = 0; i < _count; i++) {
-        if (_tiles[i] != i) return false;
-      }
-      return true;
-    }
+    if (_mode == 'arrange') return arrangeWon(_tiles);
     for (var i = 0; i < _count - 1; i++) {
       if (_tiles[i] != i + 1) return false;
     }
@@ -1216,14 +1258,8 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
   }
 
   void _shuffleArrange() {
-    final tiles = List.generate(_count, (i) => i)..shuffle();
-    if (_tiles.length == _count && tiles.every((t) => tiles[t] == t)) {
-      final t = tiles[0];
-      tiles[0] = tiles[1];
-      tiles[1] = t;
-    }
     setState(() {
-      _tiles = tiles;
+      _tiles = arrangeShuffle(_count);
       _moves = 0;
       _picked = null;
       _rewarded = false;
@@ -1342,24 +1378,24 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
         children: [
           Text(
             'جووڵەکان: ${kuNum(_moves)} • $_n×$_n • ⏱ $_time • ${_difficulty == 'easy'
-                ? 'ئاسان'
+                ? tr('ئاسان','سهل','Easy')
                 : _difficulty == 'hard'
-                ? 'قورس'
-                : 'مامناوەند'}',
+                ? tr('قورس','صعب','Hard')
+                : tr('مامناوەند','متوسط','Medium')}',
             style: const TextStyle(fontSize: 17, color: kGold),
           ),
           const SizedBox(height: 10),
           SegmentedButton<String>(
-            segments: const [
+            segments: [
               ButtonSegment(
                 value: 'slide',
-                label: Text('خلیسکان'),
-                icon: Icon(Icons.swap_horiz),
+                label: Text(tr('خلیسکان','انزلاق','Slide')),
+                icon: const Icon(Icons.swap_horiz),
               ),
               ButtonSegment(
                 value: 'arrange',
-                label: Text('ڕێکخستنەوە'),
-                icon: Icon(Icons.grid_view),
+                label: Text(tr('ڕێکخستنەوە','ترتيب','Arrange')),
+                icon: const Icon(Icons.grid_view),
               ),
             ],
             selected: {_mode},
@@ -1394,7 +1430,11 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
                             itemCount: _count,
                             itemBuilder: (context, i) {
                               final value = _tiles[i];
-                              if (value == 0) {
+                              // Arrange mode: value 0 is a real piece
+                              // (top-left), tappable/swappable like
+                              // every other tile. Only slide mode has
+                              // a blank slot.
+                              if (value == 0 && _mode == 'slide') {
                                 return const DecoratedBox(
                                   decoration: BoxDecoration(
                                     color: Color(0xFF08150F),
@@ -1471,7 +1511,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
                 child: FilledButton.icon(
                   onPressed: _mode == 'arrange' ? _shuffleArrange : _shuffle,
                   icon: const Icon(Icons.shuffle),
-                  label: const Text('دووبارە تێکەڵ بکە'),
+                  label: Text(tr('دووبارە تێکەڵ بکە','اخلط مرة أخرى','Shuffle again')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1497,7 +1537,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
                   },
                   icon: const Icon(Icons.visibility),
                   label: Text(
-                    _peek ? 'بگەڕێوە' : 'سەیرکردن (${kuNum(_freePeeks)})',
+                    _peek ? tr('بگەڕێوە','عودة','Back') : 'سەیرکردن (${kuNum(_freePeeks)})',
                   ),
                 ),
               ),
@@ -1595,16 +1635,15 @@ class _QuizPageState extends State<QuizPage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text('🎉', style: TextStyle(fontSize: 56)),
-                const Text(
-                  'هیچ هەڵەیەک نییە بۆ دووبارەکردنەوە — ئافەرین!',
+                Text('🎉', style: TextStyle(fontSize: 56)),
+                Text(tr('هیچ هەڵەیەک نییە بۆ دووبارەکردنەوە — ئافەرین!','لا أخطاء للمراجعة — أحسنت!','No mistakes to review — well done!'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 22, color: kCream),
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  child: const Text('گەڕانەوە'),
+                  child: Text(tr('گەڕانەوە','عودة','Back')),
                 ),
               ],
             ),
@@ -1651,7 +1690,7 @@ class _QuizPageState extends State<QuizPage> {
           padding: const EdgeInsets.all(20),
           children: [
             _PageTitle(
-              widget.reviewOnly ? 'دووبارەکردنەوەی هەڵەکان' : 'پرسیار و وەڵام',
+              widget.reviewOnly ? tr('دووبارەکردنەوەی هەڵەکان','مراجعة الأخطاء','Review Mistakes') : 'پرسیار و وەڵام',
               '${kuNum(data.quiz.length)} پرسیار • هەر جارێک ١٠ پرسیار',
             ),
             Text(

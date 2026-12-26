@@ -69,7 +69,6 @@ flutter:
     - assets/pictures/
     - assets/places/
     - assets/culture/
-    - assets/audio/
     - assets/audio/cards/
     - assets/audio/history/
     - assets/audio/music/

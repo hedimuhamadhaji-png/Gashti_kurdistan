@@ -4,9 +4,9 @@ import 'dart:convert';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 
-/// One album card's narration segment inside a batch MP3.
-/// 266 cards live in 14 batch files (assets/audio/batch01..14.mp3),
+/// One album card's narration (per-card MP3 in assets/audio/cards/),
 /// recorded in Google AI Studio (Iapetus), same as the web game.
+/// The old 14 batch MP3s were removed from the bundle (unused).
 class CardAudio {
   CardAudio.fromJson(Map<String, dynamic> j)
     : code = j['code'] as String,

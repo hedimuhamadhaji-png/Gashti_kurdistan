@@ -240,7 +240,7 @@ class PrivacyPage extends StatelessWidget {
                 '• وێنەی تایبەتی خۆت بۆ پەزڵەکە تەنها لە بیرگەدا بەکاردێت؛ پاشەکەوت ناکرێت و بار ناکرێت.\n'
                 '• پاشەکەوتی ئۆتۆماتیکیی ئەندرۆید (backup) بۆ ئەم ئەپە کوژاوەتەوە، بۆیە داتاکانت لە ئامێرەکەت دەمێننەوە و بۆ هەژماری گووگڵەکەت ناچن.\n'
                 '• دەتوانیت هەر کاتێک لە بەشی هەژمار هەموو داتاکانت بسڕیتەوە — بە ڕێکخستنەکان و کۆدەکانی ڕکابەریشەوە — یان ئەپەکە بسڕیتەوە (uninstall) کە داتاکانی لە ئامێرەکەت دەسڕێتەوە.\n'
-                '• ئەگەر وەشانێکی داهاتوو هەژماری ئۆنلاین، ڕێکلام یان کڕین زیاد بکات، ئەم سیاسەتە پێش بڵاوکردنەوەی ئەو تایبەتمەندییانە نوێ دەکرێتەوە.',
+                '• مۆڵەتی ئینتەرنێت بۆ تایبەتمەندییە ئۆنلاینەکانی داهاتووە؛ لەم وەشانەدا هیچ داتایەک نانێردرێت و ڕێکلامی تاقیکاری تەنیا لە وەشانی وێبدایە.\n• ئەگەر وەشانێکی داهاتوو هەژماری ئۆنلاین، ڕێکلام یان کڕین زیاد بکات، ئەم سیاسەتە پێش بڵاوکردنەوەی ئەو تایبەتمەندییانە نوێ دەکرێتەوە.',
             'گەشتی کوردستان — من صنع هيدي حاجي.\n\n'
                 '• يعمل التطبيق دون اتصال: لا حساب عبر الإنترنت، ولا تُرسل أي بيانات إلينا أو إلى أي جهة أخرى.\n'
                 '• تُحفظ هذه البيانات على جهازك فقط: التقدم (المستويات، أفضل نتيجة في الأسئلة، تقدم لعبة الكلمات)، العملات والتلميحات، أيام الدخول اليومي، الإعدادات (اللغة، الصوت، الصعوبة، الموسيقى)، رموز ونتائج التحدي، نصوص الملاحظات التي تكتبها، و — فقط إن أدخلتهما — اسمك ومدينتك. لا يمكننا رؤيتها ولا تُباع ولا تُشارك.\n'
@@ -249,7 +249,7 @@ class PrivacyPage extends StatelessWidget {
                 '• صورتك الخاصة للأحجية تُستخدم في الذاكرة فقط؛ لا تُحفظ ولا تُرفع.\n'
                 '• النسخ الاحتياطي التلقائي في أندرويد معطّل لهذا التطبيق، فتبقى بياناتك على جهازك ولا تذهب إلى حسابك في غوغل.\n'
                 '• يمكنك حذف كل بياناتك في أي وقت من قسم الحساب — بما فيها الإعدادات ورموز التحدي — أو إلغاء تثبيت التطبيق فيُحذف ما على جهازك.\n'
-                '• إن أضاف إصدار مستقبلي حسابات عبر الإنترنت أو إعلانات أو مشتريات، ستُحدّث هذه السياسة قبل إطلاق تلك المزايا.',
+                '• إذن الإنترنت لميزات مستقبلية عبر الإنترنت؛ في هذا الإصدار لا تُرسل بيانات والإعلانات التجريبية في نسخة الويب فقط.\n• إن أضاف إصدار مستقبلي حسابات عبر الإنترنت أو إعلانات أو مشتريات، ستُحدّث هذه السياسة قبل إطلاق تلك المزايا.',
             'Kurd Journey — made by Hedi Haji.\n\n'
                 '• The app works offline: there is no online account, and no data is sent to us or to anyone else.\n'
                 '• Stored on your device only: game progress (levels, quiz best score, word-game progress), coins and hints, daily check-in dates, settings (language, sound, difficulty, music), duel challenge codes/results, any feedback text you write, and — only if you enter them — a display name and city. We cannot see this data, and it is not sold or shared.\n'
@@ -258,7 +258,7 @@ class PrivacyPage extends StatelessWidget {
                 '• Your own photo for the custom jigsaw is used only in memory; it is not stored or uploaded.\n'
                 '• Android automatic backup is disabled for this app, so your data stays on your device and is not copied to your Google account.\n'
                 '• You can delete all your data at any time from the Account section — including settings and duel codes — or uninstall the app, which removes its on-device data.\n'
-                '• If a future version adds online accounts, advertising or purchases, this policy will be updated before those features are released.',
+                '• The INTERNET permission is for future online features; this version sends no data, and test ads exist only in the web version.\n• If a future version adds online accounts, advertising or purchases, this policy will be updated before those features are released.',
           ),
           style: const TextStyle(color: _cream, fontSize: 17, height: 1.7),
         ),

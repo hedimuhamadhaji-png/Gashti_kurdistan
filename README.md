@@ -1,17 +1,41 @@
-# geshti_kurdistan
+# گەشتی کوردستان — Kurd Journey
 
-A new Flutter project.
+یارییەکی کوردییە: ١٠٠٠ ئاست (+٤٠ ئاستی تایبەت)، ٥٩٧ پرسیار، ئەلبوومی
+٢٦٦ کارت بە دەنگەوە، ٢٠ بابەتی مێژوو، دامە، بیرەوەری، یاری وشە و
+پەزڵی پارچەکان. بە سێ زمان: کوردی (سۆرانی)، عەرەبی، ئینگلیزی.
 
-## Getting Started
+دروستکراوە لەلایەن هێدی حاجی • Hedi Haji
 
-This project is a starting point for a Flutter application.
+## دەستپێکردن (بۆ گەشەپێدەر)
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+sh tool/restore_assets.sh   # binary assets from ci-assets/*.b64
+flutter pub get
+flutter test
+flutter run
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+وێنەکان: مۆڵەتی هەر وێنەیەک لە `assets/data/image_credits.json`دایە
+(Wikimedia Commons بە مۆڵەتی ئازاد یان کاری ڕەسەنی پڕۆژەکە)؛ پشکنین:
+`python3 tool/audit_licences.py`
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+واژۆی بڵاوکردنەوە: `docs/RELEASE-SIGNING.md`
+
+---
+
+## English
+
+Kurd Journey (گەشتی کوردستان) is a Kurdish puzzle, quiz and history
+game by **Hedi Haji**: 1,000 levels (+40 premium), 597 quiz questions,
+a 266-card voiced album, 20 history topics, Kurdish dama, memory and
+word games, and a jigsaw. Trilingual: Kurdish (Sorani, `ckb`, RTL,
+Vazirmatn), Arabic and English. Package id:
+`com.hedihaji.geshti_kurdistan`. Platforms: Android, iOS, web,
+Windows, Linux, macOS scaffolding included.
+
+Fresh clone: run `sh tool/restore_assets.sh` first (decodes the
+base64 binary assets in `ci-assets/`), then `flutter pub get`,
+`flutter test`, `flutter run`. Image licences are documented per
+image in `assets/data/image_credits.json` and shown in-app under
+Image Sources. Release signing: see `docs/RELEASE-SIGNING.md` — no
+keystore or password is committed to this repo.

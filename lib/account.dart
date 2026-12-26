@@ -40,7 +40,7 @@ class _AccountPageState extends State<AccountPage> {
   Widget build(BuildContext context) {
     final s = AppStore.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('هەژمار')),
+      appBar: AppBar(title: Text(tr('هەژمار','الحساب','Account'))),
       body: ListenableBuilder(
         listenable: s,
         builder:
@@ -50,7 +50,7 @@ class _AccountPageState extends State<AccountPage> {
                 const Icon(Icons.account_circle, size: 72, color: kGold2),
                 const SizedBox(height: 8),
                 Text(
-                  s.playerName.isEmpty ? 'میوان' : s.playerName,
+                  s.playerName.isEmpty ? tr('میوان','ضيف','Guest') : s.playerName,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 24,
@@ -67,26 +67,26 @@ class _AccountPageState extends State<AccountPage> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: _name,
-                  decoration: const InputDecoration(labelText: 'ناو'),
+                  decoration: InputDecoration(labelText: tr('ناو','الاسم','Name')),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _city,
-                  decoration: const InputDecoration(labelText: 'شار'),
+                  decoration: InputDecoration(labelText: tr('شار','المدينة','City')),
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () {
                     s.setProfile(_name.text, _city.text);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('پاشەکەوت کرا ✓')),
+                      SnackBar(content: Text(tr('پاشەکەوت کرا ✓','تم الحفظ ✓','Saved ✓'))),
                     );
                   },
-                  child: const Text('پاشەکەوت بکە'),
+                  child: Text(tr('پاشەکەوت بکە','احفظ','Save')),
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  '🏆 پێشەنگەکان',
+                Text(
+                  tr('🏆 پێشەنگەکان','🏆 المتصدرون','🏆 Leaders'),
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -97,9 +97,9 @@ class _AccountPageState extends State<AccountPage> {
                 Card(
                   color: const Color(0xFF123524),
                   child: ListTile(
-                    leading: const Text('🥇', style: TextStyle(fontSize: 24)),
+                    leading: Text('🥇', style: TextStyle(fontSize: 24)),
                     title: Text(
-                      s.playerName.isEmpty ? 'تۆ (میوان)' : s.playerName,
+                      s.playerName.isEmpty ? tr('تۆ (میوان)','أنت (ضيف)','You (guest)') : s.playerName,
                       style: const TextStyle(color: Colors.white),
                     ),
                     subtitle: Text(
@@ -116,8 +116,8 @@ class _AccountPageState extends State<AccountPage> {
                     ),
                   ),
                 ),
-                const Text(
-                  'پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.',
+                Text(
+                  tr('پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.','المتصدرون عبر الإنترنت مع الأصدقاء قادمون قريباً.','Online leaders with friends coming soon.'),
                   style: TextStyle(color: Colors.white54),
                 ),
                 const SizedBox(height: 16),
@@ -130,13 +130,13 @@ class _AccountPageState extends State<AccountPage> {
                       );
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('کۆدەکە کۆپی کرا ✓')),
+                          SnackBar(content: Text(tr('کۆدەکە کۆپی کرا ✓','تم نسخ الرمز ✓','Code copied ✓'))),
                         );
                       }
                     },
                     leading: const Icon(Icons.card_giftcard, color: kGold2),
-                    title: const Text(
-                      'کۆدی بانگهێشتەکەت',
+                    title: Text(
+                      tr('کۆدی بانگهێشتەکەت','رمز الدعوة الخاص بك','Your invite code'),
                       style: TextStyle(color: Colors.white),
                     ),
                     subtitle: Text(
@@ -154,18 +154,18 @@ class _AccountPageState extends State<AccountPage> {
                       context: context,
                       builder:
                           (c) => AlertDialog(
-                            title: const Text('هەژمار بسڕەوە؟'),
-                            content: const Text(
+                            title: Text(tr('هەژمار بسڕەوە؟','حذف الحساب؟','Delete account?')),
+                            content: Text(
                               'هەموو داتاکانت — پێشکەوتن، ڕێکخستنەکان، ناو و شار — لەم ئامێرە دەسڕێنەوە.',
                             ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(c, false),
-                                child: const Text('نا'),
+                                child: Text(tr('نا','لا','No')),
                               ),
                               FilledButton(
                                 onPressed: () => Navigator.pop(c, true),
-                                child: const Text('بەڵێ، بسڕەوە'),
+                                child: Text(tr('بەڵێ، بسڕەوە','نعم، احذف','Yes, delete')),
                               ),
                             ],
                           ),
@@ -177,7 +177,7 @@ class _AccountPageState extends State<AccountPage> {
                       setState(() {});
                     }
                   },
-                  child: const Text('سڕینەوەی هەژمار'),
+                  child: Text(tr('سڕینەوەی هەژمار','حذف الحساب','Delete account')),
                 ),
               ],
             ),
@@ -195,15 +195,15 @@ class LeadersPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppStore.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('پێشەنگەکان')),
+      appBar: AppBar(title: Text(tr('پێشەنگەکان','المتصدرون','Leaders'))),
       body: ListenableBuilder(
         listenable: s,
         builder:
             (context, _) => ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const Text(
-                  '🏆 پێشەنگەکان',
+                Text(
+                  tr('🏆 پێشەنگەکان','🏆 المتصدرون','🏆 Leaders'),
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -214,9 +214,9 @@ class LeadersPage extends StatelessWidget {
                 Card(
                   color: const Color(0xFF123524),
                   child: ListTile(
-                    leading: const Text('🥇', style: TextStyle(fontSize: 28)),
+                    leading: Text('🥇', style: TextStyle(fontSize: 28)),
                     title: Text(
-                      s.playerName.isEmpty ? 'تۆ (میوان)' : s.playerName,
+                      s.playerName.isEmpty ? tr('تۆ (میوان)','أنت (ضيف)','You (guest)') : s.playerName,
                       style: const TextStyle(color: Colors.white, fontSize: 18),
                     ),
                     subtitle: Text(
@@ -238,21 +238,21 @@ class LeadersPage extends StatelessWidget {
                   color: const Color(0xFF123524),
                   child: ListTile(
                     leading: const Icon(Icons.replay, color: kGold2),
-                    title: const Text(
-                      'دووبارەکردنەوەی هەڵەکان',
+                    title: Text(
+                      tr('دووبارەکردنەوەی هەڵەکان','مراجعة الأخطاء','Review Mistakes'),
                       style: TextStyle(color: Colors.white),
                     ),
                     subtitle: Text(
                       s.missedCount == 0
-                          ? 'هیچ هەڵەیەک نییە — ئافەرین! 🎉'
+                          ? tr('هیچ هەڵەیەک نییە — ئافەرین! 🎉','لا أخطاء — أحسنت! 🎉','No mistakes — well done! 🎉')
                           : '${s.missedCount} پرسیار چاوەڕێی دووبارەکردنەوەن',
                       style: const TextStyle(color: Colors.white70),
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.',
+                Text(
+                  tr('پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.','المتصدرون عبر الإنترنت مع الأصدقاء قادمون قريباً.','Online leaders with friends coming soon.'),
                   style: TextStyle(color: Colors.white70),
                 ),
               ],
