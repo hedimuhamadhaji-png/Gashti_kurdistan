@@ -46,15 +46,15 @@ void main() {
     }
   });
 
-  test('release manifest declares INTERNET only; iOS photo string set', () {
+  test('release manifest declares no permissions; iOS photo string set', () {
     final manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(
-      'uses-permission'.allMatches(manifest).length,
-      1,
-      reason: 'INTERNET only (future online features)',
+      '<uses-permission'.allMatches(manifest).length,
+      0,
+      reason: 'offline app, zero permissions (INTERNET removed 26 Dec 2026)',
     );
-    expect(manifest, contains('android.permission.INTERNET'));
+    expect(manifest, isNot(contains('android.permission.INTERNET')));
     expect(manifest, contains('android:allowBackup="false"'));
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
     expect(plist, contains('NSPhotoLibraryUsageDescription'));
