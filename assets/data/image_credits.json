@@ -158,6 +158,16 @@
   "bytes": 151708
  },
  {
+  "file": "assets/pictures/duel.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen friend duel card",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 95622
+ },
+ {
   "file": "assets/pictures/duhok.webp",
   "checked": "2026-12-23",
   "kind": "wikimedia-commons",
@@ -339,6 +349,16 @@
   "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen levels card",
   "note": "Resized to 720x720 WebP from the supplied original.",
   "bytes": 104828
+ },
+ {
+  "file": "assets/pictures/map.webp",
+  "checked": "2026-12-26",
+  "kind": "own-illustration",
+  "author": "Hedi Haji / Kurd Journey project",
+  "licence": "Own work — generated for this project",
+  "source": "Generated for Kurd Journey on 2026-12-26, approved by Hedi Haji for the home screen map card",
+  "note": "Resized to 720x720 WebP from the generated original.",
+  "bytes": 151068
  },
  {
   "file": "assets/pictures/mardin.webp",

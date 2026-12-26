@@ -388,7 +388,8 @@ class _HomePageState extends State<HomePage> {
       _HomeCardData(
         title: tr('نەخشە', 'الخريطة', 'Map'),
         subtitle: tr('٢٤٢ شوێن', '٢٤٢ مكاناً', '242 places'),
-        silhouette: true,
+        image: 'assets/pictures/map.webp',
+        alignment: const Alignment(0, -0.25),
         onTap: () => go(const MapPage()),
       ),
     ];
@@ -963,8 +964,8 @@ class _HomePageState extends State<HomePage> {
             opacity: 0.55,
             child: _HomePhotoCard(
               height: 120,
-              image: 'assets/pictures/hawraman.webp',
-              alignment: const Alignment(0, -0.4),
+              image: 'assets/pictures/duel.webp',
+              alignment: const Alignment(0, -0.35),
               title: tr('ڕکابەریی هاوڕێ', 'تحدي صديق', 'Friend Duel'),
               subtitle: tr(
                 'یاری لەگەڵ هاوڕێ',
@@ -994,22 +995,19 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// One home card's content: a photo, or the map [silhouette]
-/// on the dark-green background.
+/// One home card's content.
 class _HomeCardData {
   const _HomeCardData({
     required this.title,
     required this.subtitle,
     required this.onTap,
     this.image,
-    this.silhouette = false,
     this.alignment = Alignment.center,
   });
   final String title;
   final String subtitle;
   final VoidCallback onTap;
   final String? image;
-  final bool silhouette;
   final Alignment alignment;
 }
 
@@ -1070,7 +1068,6 @@ class _HomePhotoCard extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.image,
-    this.silhouette = false,
     this.alignment = Alignment.center,
     this.titleSize = 20,
     this.badge,
@@ -1081,7 +1078,6 @@ class _HomePhotoCard extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final String? image;
-  final bool silhouette;
   final Alignment alignment;
   final double titleSize;
   final String? badge;
@@ -1124,12 +1120,6 @@ class _HomePhotoCard extends StatelessWidget {
                           colors: [Color(0xFF14532D), Color(0xFF0E2A1E)],
                         ),
                       ),
-                      child:
-                          silhouette
-                              ? const CustomPaint(
-                                painter: _KurdistanSilhouettePainter(),
-                              )
-                              : null,
                     ),
                   const DecoratedBox(
                     decoration: BoxDecoration(
@@ -1224,78 +1214,10 @@ class _HomeCardTile extends StatelessWidget {
           title: data.title,
           subtitle: data.subtitle,
           image: data.image,
-          silhouette: data.silhouette,
           alignment: data.alignment,
           onTap: data.onTap,
         ),
   );
-}
-
-/// Simple Kurdistan silhouette, no city/country labels, drawn on
-/// the dark-green card background.
-class _KurdistanSilhouettePainter extends CustomPainter {
-  const _KurdistanSilhouettePainter();
-
-  // Rough Greater Kurdistan outline as normalised (x, y) points.
-  static const _points = <Offset>[
-    Offset(0.08, 0.42),
-    Offset(0.16, 0.30),
-    Offset(0.28, 0.24),
-    Offset(0.38, 0.14),
-    Offset(0.52, 0.10),
-    Offset(0.66, 0.16),
-    Offset(0.80, 0.14),
-    Offset(0.90, 0.26),
-    Offset(0.88, 0.40),
-    Offset(0.94, 0.54),
-    Offset(0.86, 0.68),
-    Offset(0.78, 0.84),
-    Offset(0.66, 0.92),
-    Offset(0.54, 0.82),
-    Offset(0.44, 0.88),
-    Offset(0.34, 0.76),
-    Offset(0.24, 0.78),
-    Offset(0.16, 0.64),
-    Offset(0.10, 0.54),
-  ];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Leave room at the bottom for the title/subtitle overlay.
-    final area = Rect.fromLTWH(
-      size.width * 0.14,
-      size.height * 0.06,
-      size.width * 0.72,
-      size.height * 0.58,
-    );
-    final path = Path();
-    for (var i = 0; i < _points.length; i++) {
-      final p = Offset(
-        area.left + _points[i].dx * area.width,
-        area.top + _points[i].dy * area.height,
-      );
-      if (i == 0) {
-        path.moveTo(p.dx, p.dy);
-      } else {
-        path.lineTo(p.dx, p.dy);
-      }
-    }
-    path.close();
-    canvas.drawPath(
-      path,
-      Paint()..color = const Color(0xFF2E7D4F).withValues(alpha: 0.9),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = kCream.withValues(alpha: 0.85)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_) => false;
 }
 
 class _PageTitle extends StatelessWidget {
