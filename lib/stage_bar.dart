@@ -142,3 +142,86 @@ class StageProgress extends StatelessWidget {
     ],
   );
 }
+
+/// Difficulty selector shown inside every game: the player can change
+/// ئاسان / مامناوەند / سەخت right there. The choice is saved per game
+/// in [AppStore] and [onChanged] lets the game apply it immediately
+/// (restart its board/session with the new difficulty).
+class DifficultyBar extends StatelessWidget {
+  const DifficultyBar({
+    super.key,
+    required this.game,
+    required this.onChanged,
+    this.description,
+  });
+
+  /// Game key in [AppStore.gameDifficulties].
+  final String game;
+  final ValueChanged<String> onChanged;
+
+  /// Optional one-line explanation of what difficulty changes here.
+  final String? description;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = AppStore.instance;
+    return ListenableBuilder(
+      listenable: store,
+      builder:
+          (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr('🎚️ ئاستی سەختی', '🎚️ مستوى الصعوبة', '🎚️ Difficulty'),
+                style: const TextStyle(
+                  color: _gold,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                key: ValueKey('difficulty-$game'),
+                segments: [
+                  ButtonSegment(
+                    value: 'easy',
+                    icon: const Icon(Icons.sentiment_satisfied_alt),
+                    label: Text(tr('ئاسان', 'سهل', 'Easy')),
+                  ),
+                  ButtonSegment(
+                    value: 'medium',
+                    icon: const Icon(Icons.sentiment_neutral),
+                    label: Text(tr('مامناوەند', 'متوسط', 'Medium')),
+                  ),
+                  ButtonSegment(
+                    value: 'hard',
+                    icon: const Icon(Icons.local_fire_department),
+                    label: Text(tr('سەخت', 'صعب', 'Hard')),
+                  ),
+                ],
+                selected: {store.difficultyFor(game)},
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor: _gold,
+                  selectedForegroundColor: Colors.black,
+                  foregroundColor: _cream,
+                  side: const BorderSide(color: _gold),
+                ),
+                onSelectionChanged: (v) {
+                  final value = v.first;
+                  if (value == store.difficultyFor(game)) return;
+                  store.setGameDifficulty(game, value);
+                  onChanged(value);
+                },
+              ),
+              if (description != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  description!,
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              ],
+            ],
+          ),
+    );
+  }
+}

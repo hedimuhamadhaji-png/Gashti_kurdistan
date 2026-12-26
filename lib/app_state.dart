@@ -33,7 +33,30 @@ class AppStore extends ChangeNotifier {
   bool loaded = false;
   AppLang lang = AppLang.ku;
   bool sound = true;
-  String difficulty = 'medium'; // easy | medium | hard
+  String difficulty = 'medium'; // easy | medium | hard (global default)
+
+  /// Per-game difficulty the player chose inside each game
+  /// (puzzle, quiz, word, memory, dama, jigsaw, daily). A game with
+  /// no entry yet follows the global [difficulty] default.
+  final Map<String, String> gameDifficulties = {};
+
+  static const difficultyGames = [
+    'puzzle',
+    'quiz',
+    'word',
+    'memory',
+    'dama',
+    'jigsaw',
+    'daily',
+  ];
+  static const difficultyValues = ['easy', 'medium', 'hard'];
+
+  /// Difficulty for [game]: the player's in-game choice, else global.
+  String difficultyFor(String game) {
+    final v = gameDifficulties[game];
+    return difficultyValues.contains(v) ? v! : difficulty;
+  }
+
   String music = 'none'; // none | blwer | shamshal | santur
   int coins = 100;
   int quizBest = 0;
@@ -96,6 +119,10 @@ class AppStore extends ChangeNotifier {
     );
     sound = p.getBool('sound') ?? true;
     difficulty = p.getString('difficulty') ?? 'medium';
+    if (!difficultyValues.contains(difficulty)) difficulty = 'medium';
+    gameDifficulties
+      ..clear()
+      ..addAll(decodeStrings(p.getString('gameDifficulties')));
     music = p.getString('music') ?? 'none';
     coins = p.getInt('coins') ?? 100;
     quizBest = p.getInt('quizBest') ?? 0;
@@ -167,6 +194,7 @@ class AppStore extends ChangeNotifier {
       p.setString('lang', lang.code),
       p.setBool('sound', sound),
       p.setString('difficulty', difficulty),
+      p.setString('gameDifficulties', jsonEncode(gameDifficulties)),
       p.setString('music', music),
       p.setInt('coins', coins),
       p.setInt('quizBest', quizBest),
@@ -211,6 +239,7 @@ class AppStore extends ChangeNotifier {
     lang = AppLang.ku;
     sound = true;
     difficulty = 'medium';
+    gameDifficulties.clear();
     music = 'none';
     playerName = '';
     playerCity = '';
@@ -338,8 +367,24 @@ class AppStore extends ChangeNotifier {
     _save();
   }
 
+  /// Settings difficulty: the global default, applied to every game
+  /// (each game can still be changed separately inside the game).
   void setDifficulty(String value) {
+    if (!difficultyValues.contains(value)) return;
     difficulty = value;
+    for (final game in difficultyGames) {
+      gameDifficulties[game] = value;
+    }
+    notifyListeners();
+    _save();
+  }
+
+  /// Difficulty chosen inside one game; saved per game. Puzzle/daily
+  /// also update the legacy global value that drives coin rewards.
+  void setGameDifficulty(String game, String value) {
+    if (!difficultyValues.contains(value)) return;
+    gameDifficulties[game] = value;
+    if (game == 'puzzle' || game == 'daily') difficulty = value;
     notifyListeners();
     _save();
   }
@@ -571,6 +616,17 @@ class AppStore extends ChangeNotifier {
     try {
       return (jsonDecode(raw) as Map).map(
         (k, v) => MapEntry(k as String, (v as num).toInt()),
+      );
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Map<String, String> decodeStrings(String? raw) {
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      return (jsonDecode(raw) as Map).map(
+        (k, v) => MapEntry(k as String, v as String),
       );
     } catch (_) {
       return {};

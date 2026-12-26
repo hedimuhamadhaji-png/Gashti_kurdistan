@@ -11,7 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'data.dart';
 import 'stage_bar.dart';
 import 'word_data.dart';
-import 'main.dart' show LevelsPage, QuizPage, kBg, kCard, kCream, kGold, kGreen;
+import 'main.dart'
+    show PuzzlePlayPage, QuizPage, kBg, kCard, kCream, kGold, kGreen;
 
 /// App-wide sound setting, persisted in AppStore.
 class SoundSettings {
@@ -133,22 +134,32 @@ class DamaBoard {
   /// Computer move; [level] 1..10 is the dama stage. Level 1 plays
   /// almost randomly, higher levels score captures/kings/material and
   /// avoid handing the player a capture, with less randomness.
-  DamaMove? computerMove(Random rng, {int level = 5}) {
+  DamaMove? computerMove(
+    Random rng, {
+    int level = 5,
+    String difficulty = 'medium',
+  }) {
     final options = moves();
     if (options.isEmpty) return null;
-    if (level <= 1 && rng.nextDouble() < 0.7) {
+    // Player-chosen difficulty on top of the stage level: easy often
+    // plays a random move, hard plays its best move with no noise.
+    if (difficulty == 'easy' && rng.nextDouble() < 0.45) {
+      return options[rng.nextInt(options.length)];
+    }
+    if (level <= 1 && difficulty != 'hard' && rng.nextDouble() < 0.7) {
       return options[rng.nextInt(options.length)];
     }
     double score(DamaMove m) {
-      var v = rng.nextDouble() * (11 - level) * 0.6;
+      var v =
+          difficulty == 'hard' ? 0.0 : rng.nextDouble() * (11 - level) * 0.6;
       if (m.isCapture) v += 10;
       final after = apply(m);
       if (isKing(after.cells[m.to]) && !isKing(cells[m.from])) v += 6;
       v += (after.count(false) - after.count(true)) * 2;
       // Penalise moves that let gold capture next (stronger stages).
-      if (level >= 4 && after.goldTurn) {
+      if ((level >= 4 || difficulty == 'hard') && after.goldTurn) {
         final replies = after.moves().where((x) => x.isCapture).length;
-        v -= replies * (level >= 8 ? 9 : 5);
+        v -= replies * (level >= 8 || difficulty == 'hard' ? 9 : 5);
       }
       return v;
     }
@@ -347,6 +358,14 @@ Widget _shell(String title, Widget body) => Directionality(
   child: Scaffold(appBar: AppBar(title: Text(title)), body: body),
 );
 
+/// Computer strength for dama [stage] (0..9) at [difficulty]:
+/// easy plays 3 stages weaker, hard 3 stages stronger.
+int damaEffectiveLevel(int stage, String difficulty) => switch (difficulty) {
+  'easy' => (stage + 1 - 3).clamp(1, 10),
+  'hard' => (stage + 1 + 3).clamp(1, 10),
+  _ => stage + 1,
+};
+
 class DamaPage extends StatefulWidget {
   const DamaPage({super.key});
   @override
@@ -395,7 +414,12 @@ class _DamaPageState extends State<DamaPage> {
     while (!_board.goldTurn && _board.moves().isNotEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 450));
       if (!mounted) return;
-      final move = _board.computerMove(_rng, level: _level + 1);
+      final difficulty = AppStore.instance.difficultyFor('dama');
+      final move = _board.computerMove(
+        _rng,
+        level: damaEffectiveLevel(_level, difficulty),
+        difficulty: difficulty,
+      );
       if (move == null) break;
       setState(() => _board = _board.apply(move));
     }
@@ -429,6 +453,16 @@ class _DamaPageState extends State<DamaPage> {
             unlocked: AppStore.instance.unlockedStage('dama'),
             done: AppStore.instance.doneStage('dama'),
             onTap: _restart,
+          ),
+          const SizedBox(height: 10),
+          DifficultyBar(
+            game: 'dama',
+            description: tr(
+              'ئاسان: کۆمپیوتەر لاوازترە • سەخت: کۆمپیوتەر بەهێزترە و هەڵە ناکات',
+              'سهل: الكمبيوتر أضعف • صعب: الكمبيوتر أقوى ولا يخطئ',
+              'Easy: weaker computer • Hard: stronger computer, no mistakes',
+            ),
+            onChanged: (_) => _restart(_level),
           ),
           const SizedBox(height: 6),
           Text(
@@ -530,6 +564,13 @@ class _DamaPageState extends State<DamaPage> {
   }
 }
 
+/// Memory pairs for [stage] (0..9) at [difficulty].
+int memoryPairs(int stage, String difficulty) => switch (difficulty) {
+  'easy' => (stage + 3 - 2).clamp(3, 12),
+  'hard' => (stage + 3 + 2).clamp(3, 12),
+  _ => stage + 3,
+};
+
 class MemoryPage extends StatefulWidget {
   const MemoryPage({super.key});
   @override
@@ -544,7 +585,17 @@ class _MemoryPageState extends State<MemoryPage> {
   int _level = 0; // stage 0..9, pairs = level + 3 (3..12)
   bool _countedWin = false;
 
-  int get _pairs => _level + 3;
+  /// Pairs for this stage at the chosen difficulty: easy 2 fewer,
+  /// hard 2 more (the 12 unique emoji cap the board at 12 pairs).
+  int get _pairs =>
+      memoryPairs(_level, AppStore.instance.difficultyFor('memory'));
+
+  /// How long wrong cards stay face-up before flipping back.
+  Duration get _flipBack => switch (AppStore.instance.difficultyFor('memory')) {
+    'easy' => const Duration(milliseconds: 1400),
+    'hard' => const Duration(milliseconds: 400),
+    _ => const Duration(milliseconds: 700),
+  };
 
   void _start() {
     _countedWin = false;
@@ -580,7 +631,7 @@ class _MemoryPageState extends State<MemoryPage> {
           _open.clear();
         });
       } else {
-        Future<void>.delayed(const Duration(milliseconds: 700), () {
+        Future<void>.delayed(_flipBack, () {
           if (mounted) setState(_open.clear);
         });
       }
@@ -610,6 +661,16 @@ class _MemoryPageState extends State<MemoryPage> {
                   _level = i;
                   _start();
                 }),
+          ),
+          const SizedBox(height: 10),
+          DifficultyBar(
+            game: 'memory',
+            description: tr(
+              'ئاسان: جووتی کەمتر و کاتی زیاتر بۆ بینین • سەخت: جووتی زیاتر و کارتەکان خێراتر دەگەڕێنەوە',
+              'سهل: أزواج أقل ووقت أطول للنظر • صعب: أزواج أكثر والبطاقات تعود أسرع',
+              'Easy: fewer pairs, longer to look • Hard: more pairs, cards flip back faster',
+            ),
+            onChanged: (_) => setState(_start),
           ),
           const SizedBox(height: 6),
           Text(
@@ -713,7 +774,8 @@ class _WordPageState extends State<WordPage> {
     const pool = 'ئابپتجچحخدرڕزژسشعغفڤقکگلڵمنوۆهەیێ';
     final rng = Random();
     final distractors = <String>[];
-    while (distractors.length < wordDistractors(_level)) {
+    while (distractors.length <
+        wordDistractorsFor(_level, AppStore.instance.difficultyFor('word'))) {
       final c = pool[rng.nextInt(pool.length)];
       if (!_target.contains(c) && !distractors.contains(c)) {
         distractors.add(c);
@@ -782,6 +844,16 @@ class _WordPageState extends State<WordPage> {
                   _load(i, 0);
                   _save();
                 }),
+          ),
+          const SizedBox(height: 10),
+          DifficultyBar(
+            game: 'word',
+            description: tr(
+              'ئاسان: تەنیا پیتەکانی وشەکە • سەخت: پیتی زیادەی زیاتر',
+              'سهل: حروف الكلمة فقط • صعب: حروف إضافية أكثر',
+              "Easy: only the word's letters • Hard: more extra letters",
+            ),
+            onChanged: (_) => setState(() => _load(_level, _pos)),
           ),
           const SizedBox(height: 10),
           Text(
@@ -984,13 +1056,37 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                   style: const TextStyle(color: Colors.white70),
                 ),
                 const SizedBox(height: 14),
+                DifficultyBar(
+                  game: 'daily',
+                  description: tr(
+                    'سەختیی پەزڵی ئەمڕۆ هەڵبژێرە: ئاسان بچووکترە، سەخت گەورەترە و خەڵاتی زیاترە',
+                    'اختر صعوبة أحجية اليوم: السهل أصغر والصعب أكبر ومكافأته أكبر',
+                    "Choose today's puzzle difficulty: easy is smaller, hard is bigger with a bigger reward",
+                  ),
+                  onChanged: (_) {},
+                ),
+                const SizedBox(height: 14),
                 Card(
                   color: kCard,
                   child: ListTile(
-                    onTap:
-                        () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const LevelsPage()),
+                    onTap: () async {
+                      final data = await GameData.load();
+                      if (!context.mounted) return;
+                      final level = data.levels.firstWhere(
+                        (l) => l.level == dailyLevel(now),
+                        orElse: () => data.levels.first,
+                      );
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder:
+                              (_) => PuzzlePlayPage(
+                                data: data,
+                                level: level,
+                                difficultyGame: 'daily',
+                              ),
                         ),
+                      );
+                    },
                     leading: const Icon(Icons.calendar_today, color: kGold),
                     title: Text(
                       tr(
@@ -1706,7 +1802,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     for (final x in [
                       ('easy', tr('🟢 ئاسان', '🟢 سهل', '🟢 Easy')),
                       ('medium', tr('🟡 مامناوەند', '🟡 متوسط', '🟡 Medium')),
-                      ('hard', tr('🔴 قورس', '🔴 صعب', '🔴 Hard')),
+                      ('hard', tr('🔴 سەخت', '🔴 صعب', '🔴 Hard')),
                     ])
                       Expanded(
                         child: Padding(
@@ -1737,6 +1833,15 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                   ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  tr(
+                    'بۆ هەموو یارییەکانە؛ لەناو هەر یارییەکیش دەتوانیت بیگۆڕیت.',
+                    'لجميع الألعاب؛ ويمكنك تغييرها داخل كل لعبة أيضاً.',
+                    'Applies to all games; you can also change it inside each game.',
+                  ),
+                  style: const TextStyle(color: Colors.white70),
                 ),
                 const SizedBox(height: 6),
                 Text(

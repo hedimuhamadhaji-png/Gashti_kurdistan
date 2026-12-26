@@ -250,7 +250,13 @@ class JigsawPage extends StatefulWidget {
 }
 
 class _JigsawPageState extends State<JigsawPage> {
-  int _pieces = 12; // 12 | 24 | 48
+  // Pieces follow the player's saved jigsaw difficulty:
+  // easy 12, medium 24, hard 48 (same as the 3 stages).
+  int _pieces = switch (AppStore.instance.difficultyFor('jigsaw')) {
+    'medium' => 24,
+    'hard' => 48,
+    _ => 12,
+  };
   String _category = 'all'; // all | culture | places
   int _picture = 0;
   late List<PieceEdges> _edges;
@@ -385,24 +391,28 @@ class _JigsawPageState extends State<JigsawPage> {
                   onTap:
                       (i) => setState(() {
                         _pieces = [12, 24, 48][i];
+                        AppStore.instance.setGameDifficulty(
+                          'jigsaw',
+                          AppStore.difficultyValues[i],
+                        );
                         _reset();
                       }),
                 ),
                 const SizedBox(height: 10),
-                SegmentedButton<int>(
-                  segments: [
-                    for (final n in [12, 24, 48])
-                      ButtonSegment(
-                        value: n,
-                        label: Text(
-                          '${locNum(n, lang)} ${_t('پارچە', 'قطعة', 'pieces')}',
-                        ),
-                      ),
-                  ],
-                  selected: {_pieces},
-                  onSelectionChanged:
+                DifficultyBar(
+                  game: 'jigsaw',
+                  description: _t(
+                    'ئاسان: ${locNum(12, lang)} پارچە و وێنەکە بە کاڵی دیارە • مامناوەند: ${locNum(24, lang)} پارچە • سەخت: ${locNum(48, lang)} پارچە، بێ سەیرکردن',
+                    'سهل: ${locNum(12, lang)} قطعة والصورة ظاهرة بخفوت • متوسط: ${locNum(24, lang)} قطعة • صعب: ${locNum(48, lang)} قطعة بلا نظرة',
+                    'Easy: 12 pieces with a faint picture guide • Medium: 24 pieces • Hard: 48 pieces, no peek',
+                  ),
+                  onChanged:
                       (v) => setState(() {
-                        _pieces = v.first;
+                        _pieces = switch (v) {
+                          'medium' => 24,
+                          'hard' => 48,
+                          _ => 12,
+                        };
                         _reset();
                       }),
                 ),
@@ -500,7 +510,11 @@ class _JigsawPageState extends State<JigsawPage> {
                         _peek ? Icons.visibility_off : Icons.visibility,
                         color: _gold,
                       ),
-                      onPressed: () => setState(() => _peek = !_peek),
+                      onPressed:
+                          AppStore.instance.difficultyFor('jigsaw') == 'hard' &&
+                                  !_peek
+                              ? null
+                              : () => setState(() => _peek = !_peek),
                     ),
                     IconButton(
                       tooltip: _t('وێنەیەکی تر', 'صورة أخرى', 'Random picture'),
@@ -533,6 +547,17 @@ class _JigsawPageState extends State<JigsawPage> {
                               child:
                                   _peek || _done
                                       ? Image(image: image, fit: BoxFit.cover)
+                                      : AppStore.instance.difficultyFor(
+                                            'jigsaw',
+                                          ) ==
+                                          'easy'
+                                      ? Opacity(
+                                        opacity: 0.35,
+                                        child: Image(
+                                          image: image,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      )
                                       : Container(
                                         decoration: BoxDecoration(
                                           color: const Color(0xFF08150F),

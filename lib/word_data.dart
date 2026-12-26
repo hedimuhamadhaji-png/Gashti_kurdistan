@@ -261,3 +261,12 @@ int get wordGameTotalWords =>
 /// Extra distractor letters by level (0-based): levels 1-5 none,
 /// 6-12 one, 13-20 two — difficulty grows with the level.
 int wordDistractors(int level) => level < 5 ? 0 : (level < 12 ? 1 : 2);
+
+/// Distractor letters for [level] at the player's chosen difficulty:
+/// easy = only the word's own letters, medium = grows with the level
+/// (see [wordDistractors]), hard = two extra letters on top.
+int wordDistractorsFor(int level, String difficulty) => switch (difficulty) {
+  'easy' => 0,
+  'hard' => wordDistractors(level) + 2,
+  _ => wordDistractors(level),
+};

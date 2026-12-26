@@ -1187,6 +1187,16 @@ class _LevelsPageState extends State<LevelsPage> {
                                 AppStore.instance.completedLevels.length / 1000,
                           ),
                           const SizedBox(height: 14),
+                          DifficultyBar(
+                            game: 'puzzle',
+                            onChanged: (_) {},
+                            description: tr(
+                              'ئاسان: پەزڵی بچووکتر و ٣ سەیرکردنی خۆڕایی • سەخت: پەزڵی گەورەتر، بێ سەیرکردنی خۆڕایی، خەڵاتی زیاتر',
+                              'سهل: أحجية أصغر و٣ نظرات مجانية • صعب: أحجية أكبر بلا نظرات مجانية ومكافأة أكبر',
+                              'Easy: smaller puzzle, 3 free peeks • Hard: bigger puzzle, no free peeks, bigger reward',
+                            ),
+                          ),
+                          const SizedBox(height: 14),
                           SizedBox(
                             height: 44,
                             child: ListView.separated(
@@ -1331,9 +1341,17 @@ class _LevelsPageState extends State<LevelsPage> {
 
 /// Sliding picture puzzle for one level (grid from the web game data).
 class PuzzlePlayPage extends StatefulWidget {
-  const PuzzlePlayPage({super.key, required this.data, required this.level});
+  const PuzzlePlayPage({
+    super.key,
+    required this.data,
+    required this.level,
+    this.difficultyGame = 'puzzle',
+  });
   final GameData data;
   final LevelDef level;
+
+  /// Which saved difficulty applies ('puzzle' or 'daily').
+  final String difficultyGame;
 
   @override
   State<PuzzlePlayPage> createState() => _PuzzlePlayPageState();
@@ -1356,16 +1374,42 @@ bool arrangeWon(List<int> tiles) =>
     tiles.asMap().entries.every((e) => e.value == e.key);
 
 class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
-  late final String _difficulty = AppStore.instance.difficulty;
-  late final int _n = widget.level.grid(_difficulty);
+  late String _difficulty = AppStore.instance.difficultyFor(
+    widget.difficultyGame,
+  );
+  late int _n = widget.level.grid(_difficulty);
   int _seconds = 0;
   Timer? _timer;
-  late int _freePeeks =
-      _difficulty == 'easy'
+  late int _freePeeks = _peeksFor(_difficulty);
+
+  static int _peeksFor(String d) =>
+      d == 'easy'
           ? 3
-          : _difficulty == 'medium'
+          : d == 'medium'
           ? 1
           : 0;
+
+  /// Player changed difficulty inside the game: rebuild the board at
+  /// the new grid size with the new free peeks, from scratch.
+  void _applyDifficulty(String value) {
+    setState(() {
+      _difficulty = value;
+      _n = widget.level.grid(value);
+      _freePeeks = _peeksFor(value);
+      _tiles = List.generate(_count, (i) => (i + 1) % _count);
+      _moves = 0;
+      _seconds = 0;
+      _peek = false;
+      _picked = null;
+      _rewarded = false;
+    });
+    if (_mode == 'arrange') {
+      _shuffleArrange();
+    } else {
+      _shuffle();
+    }
+  }
+
   late List<int> _tiles;
   int _moves = 0;
   bool _peek = false;
@@ -1523,9 +1567,14 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
             '${tr('جووڵەکان', 'الحركات', 'Moves')}: ${locNum(_moves, AppStore.instance.lang)} • ${locNum(_n, AppStore.instance.lang)}×${locNum(_n, AppStore.instance.lang)} • ⏱ $_time • ${_difficulty == 'easy'
                 ? tr('ئاسان', 'سهل', 'Easy')
                 : _difficulty == 'hard'
-                ? tr('قورس', 'صعب', 'Hard')
+                ? tr('سەخت', 'صعب', 'Hard')
                 : tr('مامناوەند', 'متوسط', 'Medium')}',
             style: const TextStyle(fontSize: 17, color: kGold),
+          ),
+          const SizedBox(height: 10),
+          DifficultyBar(
+            game: widget.difficultyGame,
+            onChanged: _applyDifficulty,
           ),
           const SizedBox(height: 10),
           SegmentedButton<String>(
@@ -1769,7 +1818,15 @@ class _QuizPageState extends State<QuizPage> {
   void _start(GameData data) {
     if (!_stageInit) {
       _stageInit = true;
-      _stage = AppStore.instance.unlockedStage('quiz').clamp(0, 2);
+      final store = AppStore.instance;
+      // The player's saved quiz difficulty decides the question pool;
+      // with no choice yet, start at the highest unlocked stage.
+      _stage =
+          store.gameDifficulties.containsKey('quiz')
+              ? AppStore.difficultyValues
+                  .indexOf(store.difficultyFor('quiz'))
+                  .clamp(0, 2)
+              : store.unlockedStage('quiz').clamp(0, 2);
     }
     if (widget.reviewOnly) {
       _sessionIdx = [
@@ -1799,7 +1856,13 @@ class _QuizPageState extends State<QuizPage> {
 
   void _shuffleOptions() {
     final t = _text(_session![_q]);
-    _options = [t[1], t[2], t[3]]..shuffle(Random());
+    if (AppStore.instance.difficultyFor('quiz') == 'easy') {
+      // Easy: only two options — the answer and one wrong option.
+      final wrong = [t[2], t[3]]..shuffle(Random());
+      _options = [t[1], wrong.first]..shuffle(Random());
+    } else {
+      _options = [t[1], t[2], t[3]]..shuffle(Random());
+    }
   }
 
   @override
@@ -1863,6 +1926,10 @@ class _QuizPageState extends State<QuizPage> {
                     onPressed:
                         () => setState(() {
                           _stage++;
+                          AppStore.instance.setGameDifficulty(
+                            'quiz',
+                            AppStore.difficultyValues[_stage],
+                          );
                           _start(data);
                         }),
                     child: Text(
@@ -1933,6 +2000,20 @@ class _QuizPageState extends State<QuizPage> {
                 '${data.quiz.length} questions • 10 at a time',
               ),
             ),
+            DifficultyBar(
+              game: 'quiz',
+              description: tr(
+                'ئاسان: پرسیاری ئاسان و ٢ هەڵبژاردە • مامناوەند: پرسیاری مامناوەند • سەخت: پرسیاری سەخت',
+                'سهل: أسئلة سهلة وخياران • متوسط: أسئلة متوسطة • صعب: أسئلة صعبة',
+                'Easy: easy questions, 2 options • Medium: medium questions • Hard: hard questions',
+              ),
+              onChanged:
+                  (v) => setState(() {
+                    _stage = AppStore.difficultyValues.indexOf(v).clamp(0, 2);
+                    _start(data);
+                  }),
+            ),
+            const SizedBox(height: 12),
             if (!widget.reviewOnly) ...[
               StageBar(
                 total: 3,
@@ -1947,6 +2028,10 @@ class _QuizPageState extends State<QuizPage> {
                 onTap:
                     (i) => setState(() {
                       _stage = i;
+                      AppStore.instance.setGameDifficulty(
+                        'quiz',
+                        AppStore.difficultyValues[i],
+                      );
                       _start(data);
                     }),
               ),
