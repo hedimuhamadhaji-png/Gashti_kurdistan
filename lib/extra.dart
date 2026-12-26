@@ -36,7 +36,9 @@ String _t(String ku, String ar, String en) => switch (AppStore.instance.lang) {
       title: _t('نەورۆز پیرۆز بێت!', 'نوروز مبارك!', 'Happy Newroz!'),
     );
   }
-  if (now.month == 12) {
+  // Yalda is the night of 21 December; show it only around that
+  // night so the greeting never lingers after it has passed.
+  if (now.month == 12 && now.day >= 20 && now.day <= 22) {
     return (
       emoji: '🌙',
       title: _t(
@@ -107,11 +109,7 @@ class HintsPage extends StatelessWidget {
                             SnackBar(
                               content: Text(
                                 ok
-                                    ? _t(
-                                      'وەرگیرا ✓',
-                                      'تم الاستلام ✓',
-                                      'Received ✓',
-                                    )
+                                    ? _t('کڕدرا ✓', 'تم الشراء ✓', 'Bought ✓')
                                     : _t(
                                       'دراوەکەت بەش ناکات',
                                       'عملاتك لا تكفي',
@@ -121,7 +119,7 @@ class HintsPage extends StatelessWidget {
                             ),
                           );
                         },
-                        child: Text(_t('وەربگرە', 'استلم', 'Get')),
+                        child: Text(_t('بیکڕە', 'اشترِ', 'Buy')),
                       ),
                     ),
                   ),

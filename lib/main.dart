@@ -380,7 +380,8 @@ class _HomePageState extends State<HomePage> {
           'Find the pictures',
         ),
         image: 'assets/pictures/memory.webp',
-        alignment: const Alignment(0, -0.3),
+        // Shifted up so the title sits below the pomegranate.
+        alignment: const Alignment(0, 0.35),
         onTap: () => go(const MemoryPage()),
       ),
       _HomeCardData(
@@ -553,6 +554,7 @@ class _HomePageState extends State<HomePage> {
               'Level ${locNum(currentLevel, store.lang)}',
             ),
             titleSize: 28,
+            strongScrim: true,
             onTap: openCurrentLevel,
             action: FilledButton(
               onPressed: openCurrentLevel,
@@ -781,223 +783,35 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
 
-        // 6. Daily check-in, kept as it was (music/progress/how-to
-        // live in this card too).
+        // 6. Account & Hints stay reachable from Home. Music and
+        // difficulty live in Settings; the daily check-in calendar
+        // lives in Rewards (خەڵاتەکان) so Home stays short.
         const SizedBox(height: 28),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Card(
-            color: kCard,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('تۆمارکردنی ڕۆژانە', 'التسجيل اليومي', 'Daily Check-in'),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: kCream,
-                    ),
-                  ),
-                  Text(
-                    tr(
-                      'هەموو ڕۆژێک بێرەوە و خەڵاتەکە گەورەتر دەبێت',
-                      'عد كل يوم وتكبر المكافأة',
-                      'Come back daily and the reward grows',
-                    ),
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (var d = 1; d <= 7; d++)
-                        ActionChip(
-                          label: Text(dailyRewardChip(d, store.lang)),
-                          backgroundColor:
-                              d == store.checkInRewardPosition(DateTime.now())
-                                  ? kGold
-                                  : null,
-                          labelStyle: TextStyle(
-                            color:
-                                d == store.checkInRewardPosition(DateTime.now())
-                                    ? Colors.black
-                                    : kCream,
-                          ),
-                          onPressed: () => go(const DailyCheckinPage()),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  FilledButton(
-                    onPressed: () => go(const DailyCheckinPage()),
-                    child: Text(
-                      tr(
-                        'خەڵاتی ئەمڕۆ وەربگرە',
-                        'خذ مكافأة اليوم',
-                        'Claim today reward',
-                      ),
-                    ),
-                  ),
-                  const Divider(height: 28),
-                  Text(
-                    tr(
-                      '🎵 مۆسیقای گەشتەکە',
-                      '🎵 موسيقى الرحلة',
-                      '🎵 Journey Music',
-                    ),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: kCream,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final x in [
-                        (
-                          'none',
-                          tr('🔇 بێ مۆسیقا', '🔇 بلا موسيقى', '🔇 No music'),
-                        ),
-                        ('blwer', tr('🪈 بلوێر', '🪈 بلوير', '🪈 Blwer')),
-                        ('shamshal', tr('🎶 شمشاڵ', '🎶 شمشال', '🎶 Shamshal')),
-                        ('santur', tr('🪕 سەنتوور', '🪕 سنتور', '🪕 Santur')),
-                      ])
-                        ChoiceChip(
-                          label: Text(x.$2),
-                          selected: store.music == x.$1,
-                          selectedColor: kGold,
-                          onSelected: (_) {
-                            store.setMusic(x.$1);
-                            MusicPlayer.instance.play(x.$1);
-                          },
-                        ),
-                    ],
-                  ),
-                  const Divider(height: 28),
-                  Text(
-                    tr(
-                      'پێشکەوتن ${locNum(store.completedLevels.length, store.lang)} / ${locNum(1000, store.lang)}',
-                      'التقدم ${locNum(store.completedLevels.length, store.lang)} / ${locNum(1000, store.lang)}',
-                      'Progress ${store.completedLevels.length} / 1000',
-                    ),
-                    style: const TextStyle(color: kGold, fontSize: 18),
-                  ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: store.completedLevels.length / 1000,
-                    color: kGold,
-                    backgroundColor: Colors.white12,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    tr(
-                      '🧩 چۆن یاری دەکەیت؟\n١. ئاستی سەختی هەڵبژێرە: ئاسان، مامناوەند، قورس.\n٢. جۆری یاری هەڵبژێرە.\n٣. وێنەکە تەواو بکە یان وەڵامی ڕاست بدەرەوە — ئەستێرە و دراو کۆبکەرەوە!',
-                      '🧩 كيف تلعب؟\n١. اختر الصعوبة: سهل، متوسط، صعب.\n٢. اختر نوع اللعبة.\n٣. أكمل الصورة أو أجب إجابة صحيحة — واجمع النجوم والعملات!',
-                      '🧩 How to play?\n1. Choose a difficulty: easy, medium, hard.\n2. Choose a game type.\n3. Complete the picture or answer correctly — collect stars and coins!',
-                    ),
-                    style: const TextStyle(color: Colors.white70, height: 1.6),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-
-        // Difficulty (only reachable from Home) + Hints / Account.
-        const SizedBox(height: 28),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Text(
-                tr('🎚️ ئاستی سەختی', '🎚️ مستوى الصعوبة', '🎚️ Difficulty'),
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: kCream,
+              ActionChip(
+                avatar: const Icon(Icons.account_circle),
+                label: Text(
+                  tr(
+                    'هەژمار و پێشەنگەکان',
+                    'الحساب والمتصدرون',
+                    'Account & Leaders',
+                  ),
                 ),
+                labelStyle: const TextStyle(color: kCream),
+                onPressed: () => go(const AccountPage()),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  for (final x in [
-                    ('easy', tr('🟢 ئاسان', '🟢 سهل', '🟢 Easy')),
-                    ('medium', tr('🟡 مامناوەند', '🟡 متوسط', '🟡 Medium')),
-                    ('hard', tr('🔴 قورس', '🔴 صعب', '🔴 Hard')),
-                  ])
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: ChoiceChip(
-                          label: Text(
-                            x.$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          selected: store.difficulty == x.$1,
-                          selectedColor: kGold,
-                          onSelected: (_) => store.setDifficulty(x.$1),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                store.difficulty == 'easy'
-                    ? tr(
-                      'پەزڵی بچووکتر • ٣ سەیرکردنی خۆڕایی • خەڵات ١٠ دراو',
-                      'أحجية أصغر • ٣ نظرات مجانية • مكافأة ١٠ عملات',
-                      'Smaller puzzle • 3 free peeks • 10 coin reward',
-                    )
-                    : store.difficulty == 'hard'
-                    ? tr(
-                      'پەزڵی گەورەتر • سەیرکردنی خۆڕایی نییە • خەڵات ٤٠ دراو',
-                      'أحجية أكبر • بلا نظرات مجانية • مكافأة ٤٠ عملة',
-                      'Bigger puzzle • no free peeks • 40 coin reward',
-                    )
-                    : tr(
-                      'پەزڵی مامناوەند • ١ سەیرکردنی خۆڕایی • خەڵات ٢٠ دراو',
-                      'أحجية متوسطة • نظرة مجانية واحدة • مكافأة ٢٠ عملة',
-                      'Medium puzzle • 1 free peek • 20 coin reward',
-                    ),
-                style: const TextStyle(color: Colors.white70),
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ActionChip(
-                    avatar: const Icon(Icons.account_circle),
-                    label: Text(
-                      tr(
-                        'هەژمار و پێشەنگەکان',
-                        'الحساب والمتصدرون',
-                        'Account & Leaders',
-                      ),
-                    ),
-                    onPressed: () => go(const AccountPage()),
-                  ),
-                  ActionChip(
-                    avatar: const CircleAvatar(
-                      backgroundImage: AssetImage('assets/pictures/hints.webp'),
-                    ),
-                    label: Text(tr('ئاماژەکان', 'التلميحات', 'Hints')),
-                    onPressed: () => go(const HintsPage()),
-                  ),
-                ],
+              ActionChip(
+                avatar: const CircleAvatar(
+                  backgroundImage: AssetImage('assets/pictures/hints.webp'),
+                ),
+                label: Text(tr('ئاماژەکان', 'التلميحات', 'Hints')),
+                labelStyle: const TextStyle(color: kCream),
+                onPressed: () => go(const HintsPage()),
               ),
             ],
           ),
@@ -1119,6 +933,7 @@ class _HomePhotoCard extends StatelessWidget {
     this.titleSize = 20,
     this.badge,
     this.action,
+    this.strongScrim = false,
   });
   final double height;
   final String title;
@@ -1129,6 +944,10 @@ class _HomePhotoCard extends StatelessWidget {
   final double titleSize;
   final String? badge;
   final Widget? action;
+
+  /// Darker, taller scrim behind the text (hero card over a bright
+  /// photo, so the title/level never get lost in the picture).
+  final bool strongScrim;
 
   @override
   Widget build(BuildContext context) {
@@ -1168,13 +987,16 @@ class _HomePhotoCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                  const DecoratedBox(
+                  DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Color(0xD9000000)],
-                        stops: [0.4, 1],
+                        colors: [
+                          Colors.transparent,
+                          Color(strongScrim ? 0xEB000000 : 0xD9000000),
+                        ],
+                        stops: [strongScrim ? 0.2 : 0.4, 1],
                       ),
                     ),
                   ),
@@ -1222,6 +1044,14 @@ class _HomePhotoCard extends StatelessWidget {
                             fontSize: titleSize,
                             fontWeight: FontWeight.bold,
                             color: kCream,
+                            shadows: const [
+                              Shadow(color: Colors.black, blurRadius: 10),
+                              Shadow(
+                                color: Colors.black,
+                                offset: Offset(0, 2),
+                                blurRadius: 4,
+                              ),
+                            ],
                           ),
                         ),
                         Text(
@@ -1230,7 +1060,10 @@ class _HomePhotoCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 14,
-                            color: kCream.withValues(alpha: 0.75),
+                            color: kCream.withValues(alpha: 0.9),
+                            shadows: const [
+                              Shadow(color: Colors.black, blurRadius: 8),
+                            ],
                           ),
                         ),
                         if (action != null) ...[
@@ -1352,6 +1185,12 @@ class _LevelsPageState extends State<LevelsPage> {
                                   label: Text(label),
                                   selected: _chapter == i,
                                   selectedColor: kGold,
+                                  labelStyle: TextStyle(
+                                    color:
+                                        _chapter == i ? Colors.black : kCream,
+                                    fontWeight:
+                                        _chapter == i ? FontWeight.bold : null,
+                                  ),
                                   onSelected:
                                       (_) => setState(() => _chapter = i),
                                 );
@@ -1859,9 +1698,9 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
                   SnackBar(
                     content: Text(
                       tr(
-                        'ئاماژەت نەماوە — بە دراوی یاری لە بەشی خەڵاتەکان وەریبگرە',
-                        'لا تلميحات متبقية — احصل عليها بعملات اللعبة من قسم المكافآت',
-                        'No hints left — get more with game coins in Rewards',
+                        'ئاماژەت نەماوە — بە دراوی یاری لە بەشی خەڵاتەکان بیکڕە',
+                        'لا تلميحات متبقية — اشترِ المزيد بعملات اللعبة من قسم المكافآت',
+                        'No hints left — buy more with game coins in Rewards',
                       ),
                     ),
                   ),

@@ -593,21 +593,28 @@ String loc(Map<String, dynamic>? m, AppLang lang) {
   return (m[lang.code] ?? m['ku'] ?? '') as String;
 }
 
-/// Chip label for reward-calendar day [position] (1..7), e.g.
-/// 'ڕۆژ١ ٢٠🪙', 'Day 3 1💡', 'Day 7 150🪙 3💡'.
-String dailyRewardChip(int position, AppLang lang) {
+/// Day line for reward-calendar day [position] (1..7), e.g. 'ڕۆژ ١'.
+/// Shown on its own line above the reward so the two never mix.
+String dailyRewardDayLabel(int position, AppLang lang) => S(lang).pick(
+  'ڕۆژ ${locNum(position, lang)}',
+  'يوم ${locNum(position, lang)}',
+  'Day $position',
+);
+
+/// Reward line for reward-calendar day [position], e.g. '٢٠🪙'.
+String dailyRewardAmountLabel(int position, AppLang lang) {
   final r = AppStore.dailyRewards[position - 1];
-  final day = S(lang).pick(
-    'ڕۆژ${locNum(position, lang)}',
-    'يوم ${locNum(position, lang)}',
-    'Day $position',
-  );
   final parts = [
     if (r.coins > 0) '${locNum(r.coins, lang)}🪙',
     if (r.hints > 0) '${locNum(r.hints, lang)}💡',
   ];
-  return '$day ${parts.join(' ')}';
+  return parts.join(' ');
 }
+
+/// One-line chip label, e.g. 'ڕۆژ ١ ٢٠🪙' (kept for compact uses).
+String dailyRewardChip(int position, AppLang lang) =>
+    '${dailyRewardDayLabel(position, lang)} '
+    '${dailyRewardAmountLabel(position, lang)}';
 
 /// Grant text for a check-in reward, e.g. '+٢٠ دراو', '+1 hint',
 /// '+١٥٠ دراو +٣ ئاماژە'.

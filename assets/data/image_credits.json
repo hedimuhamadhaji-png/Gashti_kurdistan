@@ -517,12 +517,12 @@
  {
   "file": "assets/pictures/word.webp",
   "checked": "2026-12-26",
-  "kind": "own-supplied",
+  "kind": "own-generated",
   "author": "Hedi Haji",
-  "licence": "Own work — supplied by the project owner",
-  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen word game card",
-  "note": "Resized to 720x720 WebP from the supplied original.",
-  "bytes": 60974
+  "licence": "Own work — generated for the project owner",
+  "source": "Edited 2026-12-26 from the owner's supplied word-game image so the tiles read «کوردی» in Kurdish Sorani script",
+  "note": "Resized to 720x720 WebP; letters verified ک و ر د ی (Kurdish ی, no dots).",
+  "bytes": 69294
  },
  {
   "file": "assets/pictures/zagros.webp",

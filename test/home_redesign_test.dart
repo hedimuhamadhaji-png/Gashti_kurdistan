@@ -52,6 +52,11 @@ void main() {
     }
     expect(find.text('ڕکابەریی هاوڕێ'), findsOneWidget);
     expect(find.text('بەم زووانە دێت'), findsOneWidget);
+    // Music/difficulty moved to Settings, daily calendar to Rewards:
+    // none of them lengthen Home any more.
+    expect(find.textContaining('بێ مۆسیقا'), findsNothing);
+    expect(find.textContaining('ئاستی سەختی'), findsNothing);
+    expect(find.text('تۆمارکردنی ڕۆژانە'), findsNothing);
   });
 
   testWidgets('mistakes row shows real waiting count', (tester) async {

@@ -382,7 +382,7 @@ class _DuelPageState extends State<DuelPage> {
                   const SizedBox(height: 12),
                   Text(
                     _t(
-                      'کۆدێک دروست بکە و بۆ هاوڕێکەت بنێرە؛ هەمان پەزڵ یاری دەکات، کەمتر جووڵە براوەیە.',
+                      'کۆدێک دروست بکە و بۆ هاوڕێکەت بنێرە؛ ئەویش یاری بە هەمان پەزڵ دەکات و ئەوەی کەمترین جووڵەی هەبێت براوەیە.',
                       'أنشئ رمزاً وأرسله لصديقك؛ يلعب نفس الأحجية، والأقل حركات يفوز.',
                       'Create a code and send it to a friend; same puzzle, fewer moves wins.',
                     ),
@@ -548,6 +548,98 @@ class RewardsPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  // Daily check-in calendar (moved from Home).
+                  Card(
+                    color: _card,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _t(
+                              'تۆمارکردنی ڕۆژانە',
+                              'التسجيل اليومي',
+                              'Daily Check-in',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            _t(
+                              'هەموو ڕۆژێک بێرەوە و خەڵاتەکە گەورەتر دەبێت',
+                              'عد كل يوم وتكبر المكافأة',
+                              'Come back daily and the reward grows',
+                            ),
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (var d = 1; d <= 7; d++)
+                                Chip(
+                                  // Day on top, reward below.
+                                  label: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(dailyRewardDayLabel(d, lang)),
+                                      Text(
+                                        dailyRewardAmountLabel(d, lang),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  backgroundColor:
+                                      d ==
+                                              s.checkInRewardPosition(
+                                                DateTime.now(),
+                                              )
+                                          ? _gold
+                                          : null,
+                                  labelStyle: TextStyle(
+                                    color:
+                                        d ==
+                                                s.checkInRewardPosition(
+                                                  DateTime.now(),
+                                                )
+                                            ? Colors.black
+                                            : Colors.white,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          FilledButton(
+                            onPressed:
+                                s.checkedIn(DateTime.now())
+                                    ? null
+                                    : () => s.checkIn(DateTime.now()),
+                            child: Text(
+                              s.checkedIn(DateTime.now())
+                                  ? _t(
+                                    'ئەمڕۆ تۆمارکردنی ڕۆژانە کرا ✓ ${dailyRewardText(s.checkInReward(DateTime.now()), lang)}',
+                                    'تم التسجيل اليومي اليوم ✓ ${dailyRewardText(s.checkInReward(DateTime.now()), lang)}',
+                                    'Checked in today ✓ ${dailyRewardText(s.checkInReward(DateTime.now()), lang)}',
+                                  )
+                                  : _t(
+                                    'خەڵاتی ئەمڕۆ وەربگرە ${dailyRewardText(s.checkInReward(DateTime.now()), lang)}',
+                                    'خذ مكافأة اليوم ${dailyRewardText(s.checkInReward(DateTime.now()), lang)}',
+                                    'Claim today reward ${dailyRewardText(s.checkInReward(DateTime.now()), lang)}',
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Text(
                     _t(
                       'دراوەکەت بگۆڕە بۆ ئاماژە',
@@ -581,11 +673,7 @@ class RewardsPage extends StatelessWidget {
                               SnackBar(
                                 content: Text(
                                   ok
-                                      ? _t(
-                                        'وەرگیرا ✓',
-                                        'تم الاستلام ✓',
-                                        'Received ✓',
-                                      )
+                                      ? _t('کڕدرا ✓', 'تم الشراء ✓', 'Bought ✓')
                                       : _t(
                                         'دراوەکەت بەش ناکات',
                                         'عملاتك لا تكفي',
@@ -595,7 +683,7 @@ class RewardsPage extends StatelessWidget {
                               ),
                             );
                           },
-                          child: Text(_t('وەربگرە', 'استلم', 'Get')),
+                          child: Text(_t('بیکڕە', 'اشترِ', 'Buy')),
                         ),
                       ),
                     ),

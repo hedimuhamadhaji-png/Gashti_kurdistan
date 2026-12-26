@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'app_state.dart';
+import 'audio.dart';
 import 'extra.dart';
 
 import 'package:flutter/services.dart';
@@ -866,7 +867,19 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                           children: [
                             for (var d = 1; d <= 7; d++)
                               Chip(
-                                label: Text(dailyRewardChip(d, store.lang)),
+                                // Day on top, reward below: never mixed.
+                                label: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(dailyRewardDayLabel(d, store.lang)),
+                                    Text(
+                                      dailyRewardAmountLabel(d, store.lang),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                                 backgroundColor:
                                     d == store.checkInRewardPosition(today)
                                         ? kGold
@@ -961,6 +974,16 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                                 label: Text(locNum(g, store.lang)),
                                 selected: store.dailyGoal == g,
                                 selectedColor: kGold,
+                                labelStyle: TextStyle(
+                                  color:
+                                      store.dailyGoal == g
+                                          ? Colors.black
+                                          : kCream,
+                                  fontWeight:
+                                      store.dailyGoal == g
+                                          ? FontWeight.bold
+                                          : null,
+                                ),
                                 onSelected: (_) => store.setDailyGoal(g),
                               ),
                           ],
@@ -1022,6 +1045,16 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                                   ),
                                   selected: store.reminderHour == h,
                                   selectedColor: kGold,
+                                  labelStyle: TextStyle(
+                                    color:
+                                        store.reminderHour == h
+                                            ? Colors.black
+                                            : kCream,
+                                    fontWeight:
+                                        store.reminderHour == h
+                                            ? FontWeight.bold
+                                            : null,
+                                  ),
                                   onSelected:
                                       (_) => store.setReminder(
                                         optIn: true,
@@ -1364,6 +1397,149 @@ class _SettingsPageState extends State<SettingsPage> {
             value: SoundSettings.enabled,
             activeThumbColor: kGold,
             onChanged: (v) => setState(() => SoundSettings.enabled = v),
+          ),
+        ),
+        const SizedBox(height: 14),
+        // Journey music (moved from Home).
+        Card(
+          color: kCard,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr(
+                    '🎵 مۆسیقای گەشتەکە',
+                    '🎵 موسيقى الرحلة',
+                    '🎵 Journey Music',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: kCream,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final x in [
+                      (
+                        'none',
+                        tr('🔇 بێ مۆسیقا', '🔇 بلا موسيقى', '🔇 No music'),
+                      ),
+                      ('blwer', tr('🪈 بلوێر', '🪈 بلوير', '🪈 Blwer')),
+                      ('shamshal', tr('🎶 شمشاڵ', '🎶 شمشال', '🎶 Shamshal')),
+                      ('santur', tr('🪕 سەنتوور', '🪕 سنتور', '🪕 Santur')),
+                    ])
+                      ChoiceChip(
+                        label: Text(x.$2),
+                        selected: AppStore.instance.music == x.$1,
+                        selectedColor: kGold,
+                        // Black on the yellow selected chip, like the
+                        // «دەست پێ بکە» button; cream otherwise.
+                        labelStyle: TextStyle(
+                          color:
+                              AppStore.instance.music == x.$1
+                                  ? Colors.black
+                                  : kCream,
+                          fontWeight:
+                              AppStore.instance.music == x.$1
+                                  ? FontWeight.bold
+                                  : null,
+                        ),
+                        onSelected:
+                            (_) => setState(() {
+                              AppStore.instance.setMusic(x.$1);
+                              MusicPlayer.instance.play(x.$1);
+                            }),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        // Difficulty (moved from Home).
+        Card(
+          color: kCard,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('🎚️ ئاستی سەختی', '🎚️ مستوى الصعوبة', '🎚️ Difficulty'),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: kCream,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (final x in [
+                      ('easy', tr('🟢 ئاسان', '🟢 سهل', '🟢 Easy')),
+                      ('medium', tr('🟡 مامناوەند', '🟡 متوسط', '🟡 Medium')),
+                      ('hard', tr('🔴 قورس', '🔴 صعب', '🔴 Hard')),
+                    ])
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: ChoiceChip(
+                            label: Text(
+                              x.$2,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            selected: AppStore.instance.difficulty == x.$1,
+                            selectedColor: kGold,
+                            labelStyle: TextStyle(
+                              color:
+                                  AppStore.instance.difficulty == x.$1
+                                      ? Colors.black
+                                      : kCream,
+                              fontWeight:
+                                  AppStore.instance.difficulty == x.$1
+                                      ? FontWeight.bold
+                                      : null,
+                            ),
+                            onSelected:
+                                (_) => setState(
+                                  () => AppStore.instance.setDifficulty(x.$1),
+                                ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  AppStore.instance.difficulty == 'easy'
+                      ? tr(
+                        'پەزڵی بچووکتر • ٣ سەیرکردنی خۆڕایی • خەڵات ١٠ دراو',
+                        'أحجية أصغر • ٣ نظرات مجانية • مكافأة ١٠ عملات',
+                        'Smaller puzzle • 3 free peeks • 10 coin reward',
+                      )
+                      : AppStore.instance.difficulty == 'hard'
+                      ? tr(
+                        'پەزڵی گەورەتر • سەیرکردنی خۆڕایی نییە • خەڵات ٤٠ دراو',
+                        'أحجية أكبر • بلا نظرات مجانية • مكافأة ٤٠ عملة',
+                        'Bigger puzzle • no free peeks • 40 coin reward',
+                      )
+                      : tr(
+                        'پەزڵی مامناوەند • ١ سەیرکردنی خۆڕایی • خەڵات ٢٠ دراو',
+                        'أحجية متوسطة • نظرة مجانية واحدة • مكافأة ٢٠ عملة',
+                        'Medium puzzle • 1 free peek • 20 coin reward',
+                      ),
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),

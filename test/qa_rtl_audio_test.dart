@@ -40,7 +40,9 @@ void main() {
     expect(find.text('Rewards'), findsOneWidget);
     expect(find.textContaining('£'), findsNothing);
     expect(find.textContaining('Shop'), findsNothing);
-    expect(find.textContaining('Buy'), findsNothing);
+    // Hints are bought with game coins («بیکڕە»/Buy, HeDi 26 Dec);
+    // still no real-money prices, shop or ads.
+    expect(find.text('Buy'), findsWidgets);
     expect(find.textContaining('Watch an ad'), findsNothing);
   });
 

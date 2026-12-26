@@ -94,7 +94,12 @@ void main() {
   });
 
   test('reward chip/text localised in ku/ar/en', () {
-    expect(dailyRewardChip(1, AppLang.ku), 'ڕۆژ١ ٢٠🪙');
+    expect(dailyRewardChip(1, AppLang.ku), 'ڕۆژ ١ ٢٠🪙');
+    // Day and reward are separate lines on the calendar chips.
+    expect(dailyRewardDayLabel(1, AppLang.ku), 'ڕۆژ ١');
+    expect(dailyRewardAmountLabel(1, AppLang.ku), '٢٠🪙');
+    expect(dailyRewardDayLabel(7, AppLang.en), 'Day 7');
+    expect(dailyRewardAmountLabel(7, AppLang.en), '150🪙 3💡');
     expect(dailyRewardChip(3, AppLang.en), 'Day 3 1💡');
     expect(dailyRewardChip(7, AppLang.en), 'Day 7 150🪙 3💡');
     expect(dailyRewardChip(7, AppLang.ar), contains('يوم'));
@@ -139,6 +144,9 @@ void main() {
     s.lang = AppLang.en;
     expect(seasonalEvent(DateTime(2026, 3, 21))!.title, 'Happy Newroz!');
     expect(seasonalEvent(DateTime(2026, 12, 21))!.title, 'Happy Yalda Night!');
+    // Yalda greeting expires after the night: gone by 26 December.
+    expect(seasonalEvent(DateTime(2026, 12, 26)), isNull);
+    expect(seasonalEvent(DateTime(2026, 12, 19)), isNull);
     s.lang = AppLang.ar;
     expect(seasonalEvent(DateTime(2026, 9, 1))!.title, 'خريف كردستان');
     s.lang = AppLang.ku;
@@ -188,8 +196,7 @@ void main() {
     expect(tapped, 1);
   });
 
-  testWidgets('review hub opens album review for album misses',
-      (tester) async {
+  testWidgets('review hub opens album review for album misses', (tester) async {
     s.recordMissed('album:$photoCardId');
     await tester.pumpWidget(const MaterialApp(home: ReviewMistakesPage()));
     await tester.pump();
@@ -211,7 +218,9 @@ void main() {
     await tester.pump();
     // Fresh streak = day 1 = +20 coins; chips show the whole calendar.
     expect(find.textContaining('Daily check-in +20 coins'), findsOneWidget);
-    expect(find.text('Day 7 150🪙 3💡'), findsOneWidget);
+    // Calendar chips: day on top line, reward below.
+    expect(find.text('Day 7'), findsOneWidget);
+    expect(find.text('150🪙 3💡'), findsOneWidget);
     expect(find.textContaining('+50 coins'), findsNothing);
   });
 }
