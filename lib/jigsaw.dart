@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
 import 'data.dart';
+import 'stage_bar.dart';
 
 const _card = Color(0xFF143527);
 const _gold = Color(0xFFF2C23A);
@@ -312,6 +313,11 @@ class _JigsawPageState extends State<JigsawPage> {
     if (_done && !_rewarded) {
       _rewarded = true;
       AppStore.instance.addCoins(_reward);
+      AppStore.instance.completeStage(
+        'jigsaw',
+        _pieces == 12 ? 0 : (_pieces == 24 ? 1 : 2),
+        3,
+      );
     }
   }
 
@@ -366,6 +372,23 @@ class _JigsawPageState extends State<JigsawPage> {
               scrollCacheExtent: ScrollCacheExtent.pixels(400),
               padding: const EdgeInsets.all(16),
               children: [
+                StageBar(
+                  total: 3,
+                  current: _pieces == 12 ? 0 : (_pieces == 24 ? 1 : 2),
+                  unlocked: 2,
+                  done: AppStore.instance.doneStage('jigsaw'),
+                  labels: [
+                    '${_t('ئاست', 'المستوى', 'Level')} ${locNum(1, lang)} • ${locNum(12, lang)} ${_t('پارچە', 'قطعة', 'pieces')}',
+                    '${_t('ئاست', 'المستوى', 'Level')} ${locNum(2, lang)} • ${locNum(24, lang)} ${_t('پارچە', 'قطعة', 'pieces')}',
+                    '${_t('ئاست', 'المستوى', 'Level')} ${locNum(3, lang)} • ${locNum(48, lang)} ${_t('پارچە', 'قطعة', 'pieces')}',
+                  ],
+                  onTap:
+                      (i) => setState(() {
+                        _pieces = [12, 24, 48][i];
+                        _reset();
+                      }),
+                ),
+                const SizedBox(height: 10),
                 SegmentedButton<int>(
                   segments: [
                     for (final n in [12, 24, 48])

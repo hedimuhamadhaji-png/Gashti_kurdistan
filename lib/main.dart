@@ -13,6 +13,7 @@ import 'extra.dart';
 import 'jigsaw.dart';
 import 'games.dart';
 import 'online.dart';
+import 'stage_bar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -345,7 +346,11 @@ class _HomePageState extends State<HomePage> {
       ),
       _HomeCardData(
         title: tr('پرسیار و وەڵام', 'الأسئلة والأجوبة', 'Questions & Answers'),
-        subtitle: tr('٥٩٧ پرسیار', '٥٩٧ سؤالاً', '597 questions'),
+        subtitle: tr(
+          '٣ ئاست • ٥٩٧ پرسیار',
+          '٣ مستويات • ٥٩٧ سؤالاً',
+          '3 levels • 597 questions',
+        ),
         image: 'assets/pictures/quiz.webp',
         alignment: const Alignment(0, -0.3),
         onTap: () => go(const QuizPage()),
@@ -353,9 +358,9 @@ class _HomePageState extends State<HomePage> {
       _HomeCardData(
         title: tr('پەزڵی پارچەکان', 'أحجية القطع', 'Jigsaw Puzzle'),
         subtitle: tr(
-          '١٢ / ٢٤ / ٤٨ پارچە',
-          '١٢ / ٢٤ / ٤٨ قطعة',
-          '12 / 24 / 48 pieces',
+          '٣ ئاست • ١٢ / ٢٤ / ٤٨ پارچە',
+          '٣ مستويات • ١٢ / ٢٤ / ٤٨ قطعة',
+          '3 levels • 12 / 24 / 48 pieces',
         ),
         image: 'assets/pictures/jigsaw.webp',
         alignment: const Alignment(0, -0.3),
@@ -364,9 +369,9 @@ class _HomePageState extends State<HomePage> {
       _HomeCardData(
         title: tr('دامەی کوردی', 'الداما الكردية', 'Kurdish Dama'),
         subtitle: tr(
-          'بەرامبەر کۆمپیوتەر',
-          'ضد الكمبيوتر',
-          'Against the computer',
+          '١٠ ئاست بەرامبەر کۆمپیوتەر',
+          '١٠ مستويات ضد الكمبيوتر',
+          '10 levels vs the computer',
         ),
         image: 'assets/pictures/dama.webp',
         alignment: const Alignment(0, -0.2),
@@ -375,9 +380,9 @@ class _HomePageState extends State<HomePage> {
       _HomeCardData(
         title: tr('بیرەوەری', 'الذاكرة', 'Memory'),
         subtitle: tr(
-          'وێنەکان بدۆزەرەوە',
-          'اعثر على الصور',
-          'Find the pictures',
+          '١٠ ئاست • وێنەکان بدۆزەرەوە',
+          '١٠ مستويات • اعثر على الصور',
+          '10 levels • find the pictures',
         ),
         image: 'assets/pictures/memory.webp',
         // Shifted up so the title sits below the pomegranate.
@@ -386,7 +391,11 @@ class _HomePageState extends State<HomePage> {
       ),
       _HomeCardData(
         title: tr('یاریی وشە', 'لعبة الكلمات', 'Word Game'),
-        subtitle: tr('پیتەکان ڕێک بخە', 'رتّب الحروف', 'Arrange the letters'),
+        subtitle: tr(
+          '٢٠ ئاست • ٢٠٠ وشە',
+          '٢٠ مستوى • ٢٠٠ كلمة',
+          '20 levels • 200 words',
+        ),
         image: 'assets/pictures/word.webp',
         alignment: const Alignment(0, -0.1),
         onTap: () => go(const WordPage()),
@@ -1168,6 +1177,16 @@ class _LevelsPageState extends State<LevelsPage> {
                               '1000 levels in 10 chapters',
                             ),
                           ),
+                          StageProgress(
+                            label: tr(
+                              'پێشکەوتن: ${locNum(AppStore.instance.completedLevels.length, AppStore.instance.lang)} / ${locNum(1000, AppStore.instance.lang)} ئاست تەواو',
+                              'التقدم: ${locNum(AppStore.instance.completedLevels.length, AppStore.instance.lang)} / ${locNum(1000, AppStore.instance.lang)} مستوى مكتمل',
+                              'Progress: ${AppStore.instance.completedLevels.length} / 1000 levels done',
+                            ),
+                            fraction:
+                                AppStore.instance.completedLevels.length / 1000,
+                          ),
+                          const SizedBox(height: 14),
                           SizedBox(
                             height: 44,
                             child: ListView.separated(
@@ -1742,7 +1761,16 @@ class _QuizPageState extends State<QuizPage> {
   int _score = 0;
   String? _picked;
 
+  /// Stage 0..2 = question difficulty 1..3 (easy/medium/hard).
+  int _stage = 0;
+
+  bool _stageInit = false;
+
   void _start(GameData data) {
+    if (!_stageInit) {
+      _stageInit = true;
+      _stage = AppStore.instance.unlockedStage('quiz').clamp(0, 2);
+    }
     if (widget.reviewOnly) {
       _sessionIdx = [
         for (final k in AppStore.instance.missedKeys('quiz'))
@@ -1753,8 +1781,10 @@ class _QuizPageState extends State<QuizPage> {
       _session = [for (final i in _sessionIdx.take(10)) data.quiz[i]];
       _sessionIdx = _sessionIdx.take(10).toList();
     } else {
-      _sessionIdx = List.generate(data.quiz.length, (i) => i)
-        ..shuffle(Random());
+      _sessionIdx = [
+        for (var i = 0; i < data.quiz.length; i++)
+          if (data.quiz[i].difficulty == _stage + 1) i,
+      ]..shuffle(Random());
       _sessionIdx = _sessionIdx.take(10).toList();
       _session = [for (final i in _sessionIdx) data.quiz[i]];
     }
@@ -1827,6 +1857,19 @@ class _QuizPageState extends State<QuizPage> {
                   onPressed: () => setState(() => _start(data)),
                   child: Text(S(AppStore.instance.lang).again),
                 ),
+                if (!widget.reviewOnly && _score >= 7 && _stage < 2) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed:
+                        () => setState(() {
+                          _stage++;
+                          _start(data);
+                        }),
+                    child: Text(
+                      tr('ئاستی داهاتوو', 'المستوى التالي', 'Next level'),
+                    ),
+                  ),
+                ],
                 if (AppStore.instance.missedKeys('quiz').isNotEmpty) ...[
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
@@ -1890,6 +1933,34 @@ class _QuizPageState extends State<QuizPage> {
                 '${data.quiz.length} questions • 10 at a time',
               ),
             ),
+            if (!widget.reviewOnly) ...[
+              StageBar(
+                total: 3,
+                current: _stage,
+                unlocked: AppStore.instance.unlockedStage('quiz'),
+                done: AppStore.instance.doneStage('quiz'),
+                labels: [
+                  tr('ئاست ١ ئاسان', 'المستوى ١ سهل', 'Level 1 Easy'),
+                  tr('ئاست ٢ مامناوەند', 'المستوى ٢ متوسط', 'Level 2 Medium'),
+                  tr('ئاست ٣ سەخت', 'المستوى ٣ صعب', 'Level 3 Hard'),
+                ],
+                onTap:
+                    (i) => setState(() {
+                      _stage = i;
+                      _start(data);
+                    }),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                tr(
+                  '٧ وەڵامی ڕاست لە ١٠ بۆ کردنەوەی ئاستی داهاتوو',
+                  '٧ إجابات صحيحة من ١٠ لفتح المستوى التالي',
+                  '7 correct of 10 unlocks the next level',
+                ),
+                style: const TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(
               tr(
                 'پرسیاری ${kuNum(_q + 1)} لە ${kuNum(_session!.length)} • خاڵ: ${kuNum(_score)}',
@@ -1973,6 +2044,10 @@ class _QuizPageState extends State<QuizPage> {
                         _shuffleOptions();
                       } else {
                         AppStore.instance.recordQuizScore(_score);
+                        // 7+ of 10 completes the stage, unlocks next.
+                        if (!widget.reviewOnly && _score >= 7) {
+                          AppStore.instance.completeStage('quiz', _stage, 3);
+                        }
                       }
                     }),
                 child: Text(S(AppStore.instance.lang).nextQuestion),
@@ -1994,13 +2069,23 @@ class AlbumPage extends StatefulWidget {
 
 class _AlbumPageState extends State<AlbumPage> {
   String _search = '';
+  int _stage = 0; // 0 all, 1 pictures, 2 places
 
   @override
   Widget build(BuildContext context) {
     return DataBuilder(
       builder: (data) {
         // Search matches Kurdish, Arabic and English names.
-        final cards = data.album.where((c) => c.matchesName(_search)).toList();
+        final cards =
+            data.album
+                .where(
+                  (c) =>
+                      c.matchesName(_search) &&
+                      (_stage == 0 ||
+                          (_stage == 1 && c.kind == 'picture') ||
+                          (_stage == 2 && c.kind != 'picture')),
+                )
+                .toList();
         // Lazy sliver grid: only visible cards (of 266) are built and
         // their photos decoded, instead of a shrink-wrapped grid
         // building and decoding every card up front.
@@ -2020,6 +2105,35 @@ class _AlbumPageState extends State<AlbumPage> {
                         '${data.album.length} cards • pictures & places',
                       ),
                     ),
+                    StageBar(
+                      total: 3,
+                      current: _stage,
+                      unlocked: 2,
+                      done: -1,
+                      labels: [
+                        tr(
+                          'هەموو ${locNum(data.album.length, AppStore.instance.lang)} کارت',
+                          'الكل ${locNum(data.album.length, AppStore.instance.lang)} بطاقة',
+                          'All ${data.album.length} cards',
+                        ),
+                        tr('وێنەکان', 'الصور', 'Pictures'),
+                        tr('شوێنەکان', 'الأماكن', 'Places'),
+                      ],
+                      onTap: (i) => setState(() => _stage = i),
+                    ),
+                    const SizedBox(height: 10),
+                    StageProgress(
+                      label: tr(
+                        'باشترین ئەنجامی پرسیاری ئەلبووم: ${locNum(AppStore.instance.albumQuizBest, AppStore.instance.lang)}',
+                        'أفضل نتيجة في أسئلة الألبوم: ${locNum(AppStore.instance.albumQuizBest, AppStore.instance.lang)}',
+                        'Album quiz best: ${AppStore.instance.albumQuizBest}',
+                      ),
+                      fraction: (AppStore.instance.albumQuizBest / 5).clamp(
+                        0,
+                        1,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     TextField(
                       onChanged: (v) => setState(() => _search = v.trim()),
                       decoration: InputDecoration(
@@ -2233,61 +2347,91 @@ class HistoryPage extends StatelessWidget {
                 '${data.history.length} articles • reading',
               ),
             ),
-            for (final article in data.history)
-              RepaintBoundary(
-                child: Card(
-                  color: kCard,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+            ListenableBuilder(
+              listenable: AppStore.instance,
+              builder:
+                  (context, _) => StageProgress(
+                    label: tr(
+                      'خوێندراوە: ${locNum(AppStore.instance.historyRead.length, AppStore.instance.lang)} / ${locNum(data.history.length, AppStore.instance.lang)} بابەت',
+                      'تمت قراءة: ${locNum(AppStore.instance.historyRead.length, AppStore.instance.lang)} / ${locNum(data.history.length, AppStore.instance.lang)} موضوع',
+                      'Read: ${AppStore.instance.historyRead.length} / ${data.history.length} articles',
+                    ),
+                    fraction:
+                        data.history.isEmpty
+                            ? 0
+                            : AppStore.instance.historyRead.length /
+                                data.history.length,
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        _articleAsset(data, article),
-                        width: 56,
-                        height: 56,
-                        fit: BoxFit.cover,
-                        cacheWidth: 168,
+            ),
+            const SizedBox(height: 16),
+            for (var hi = 0; hi < data.history.length; hi++)
+              Builder(
+                builder: (context) {
+                  final article = data.history[hi];
+                  final read = AppStore.instance.historyRead.contains(
+                    article.id,
+                  );
+                  return RepaintBoundary(
+                    child: Card(
+                      color: kCard,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
                       ),
-                    ),
-                    title: Text(
-                      loc(article.title, AppStore.instance.lang),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: kCream,
-                      ),
-                    ),
-                    subtitle: Text(
-                      loc(article.era, AppStore.instance.lang),
-                      style: const TextStyle(color: kGold),
-                    ),
-                    trailing: const Icon(Icons.chevron_left, color: kGold),
-                    onTap:
-                        () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder:
-                                (_) => Directionality(
-                                  textDirection:
-                                      AppStore.instance.lang.isRtl
-                                          ? TextDirection.rtl
-                                          : TextDirection.ltr,
-                                  child: HistoryArticlePage(
-                                    data: data,
-                                    article: article,
-                                  ),
-                                ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.asset(
+                            _articleAsset(data, article),
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                            cacheWidth: 168,
                           ),
                         ),
-                  ),
-                ),
+                        title: Text(
+                          '${locNum(hi + 1, AppStore.instance.lang)}. ${loc(article.title, AppStore.instance.lang)}',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: kCream,
+                          ),
+                        ),
+                        subtitle: Text(
+                          loc(article.era, AppStore.instance.lang),
+                          style: const TextStyle(color: kGold),
+                        ),
+                        trailing: Icon(
+                          read ? Icons.check_circle : Icons.chevron_left,
+                          color: kGold,
+                        ),
+                        onTap: () {
+                          AppStore.instance.markHistoryRead(article.id);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder:
+                                  (_) => Directionality(
+                                    textDirection:
+                                        AppStore.instance.lang.isRtl
+                                            ? TextDirection.rtl
+                                            : TextDirection.ltr,
+                                    child: HistoryArticlePage(
+                                      data: data,
+                                      article: article,
+                                    ),
+                                  ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                },
               ),
           ],
         );

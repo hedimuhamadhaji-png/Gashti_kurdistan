@@ -44,6 +44,20 @@ class AppStore extends ChangeNotifier {
   int hints = 3;
   int wordIndex = 0;
   int wordScore = 0;
+
+  /// Word game: current level / word-in-level (0-based). Migrated from
+  /// the old flat [wordIndex] (12 words, no levels) on first load.
+  int wordLevel = 0;
+  int wordPos = 0;
+
+  /// Per-game stage progression: game -> highest unlocked stage and
+  /// highest completed stage (both 0-based). Games: word, quiz,
+  /// memory, dama, jigsaw.
+  final Map<String, int> stageUnlocked = {};
+  final Map<String, int> stageDone = {};
+
+  /// History articles read (article ids) for read progress.
+  final Set<String> historyRead = {};
   final List<String> feedback = []; // saved on device until online backend
   final Set<String> graceDays = {}; // missed days bridged by grace
   final Set<String> goalRewardDays = {};
@@ -96,6 +110,18 @@ class AppStore extends ChangeNotifier {
     hints = p.getInt('hints') ?? 3;
     wordIndex = p.getInt('wordIndex') ?? 0;
     wordScore = p.getInt('wordScore') ?? 0;
+    // Migrate old flat word progress: position within level 1.
+    wordLevel = p.getInt('wordLevel') ?? 0;
+    wordPos = p.getInt('wordPos') ?? (wordIndex % 10);
+    stageUnlocked
+      ..clear()
+      ..addAll(decodeActivity(p.getString('stageUnlocked')));
+    stageDone
+      ..clear()
+      ..addAll(decodeActivity(p.getString('stageDone')));
+    historyRead
+      ..clear()
+      ..addAll(p.getStringList('historyRead') ?? const []);
     feedback
       ..clear()
       ..addAll(p.getStringList('feedback') ?? const []);
@@ -151,6 +177,11 @@ class AppStore extends ChangeNotifier {
       p.setInt('hints', hints),
       p.setInt('wordIndex', wordIndex),
       p.setInt('wordScore', wordScore),
+      p.setInt('wordLevel', wordLevel),
+      p.setInt('wordPos', wordPos),
+      p.setString('stageUnlocked', jsonEncode(stageUnlocked)),
+      p.setString('stageDone', jsonEncode(stageDone)),
+      p.setStringList('historyRead', historyRead.toList()..sort()),
       p.setStringList('feedback', feedback),
       p.setStringList('graceDays', graceDays.toList()..sort()),
       p.setStringList('goalRewardDays', goalRewardDays.toList()..sort()),
@@ -188,6 +219,11 @@ class AppStore extends ChangeNotifier {
     quizBest = 0;
     wordIndex = 0;
     wordScore = 0;
+    wordLevel = 0;
+    wordPos = 0;
+    stageUnlocked.clear();
+    stageDone.clear();
+    historyRead.clear();
     completedLevels.clear();
     checkinDays.clear();
     feedback.clear();
@@ -262,6 +298,42 @@ class AppStore extends ChangeNotifier {
   void saveWordProgress(int index, int score) {
     wordIndex = index;
     wordScore = score;
+    notifyListeners();
+    _save();
+  }
+
+  /// Highest unlocked stage of [game] (0-based). [fallback] lets a
+  /// game stay fully open for compatibility (jigsaw pieces).
+  int unlockedStage(String game, {int fallback = 0}) =>
+      stageUnlocked[game] ?? fallback;
+
+  /// Highest completed stage of [game] (0-based), -1 for none.
+  int doneStage(String game) => stageDone[game] ?? -1;
+
+  /// Mark [stage] of [game] complete and unlock the next stage.
+  void completeStage(String game, int stage, int total) {
+    if (stage > doneStage(game)) stageDone[game] = stage;
+    final next = (stage + 1).clamp(0, total - 1);
+    if (next > unlockedStage(game)) stageUnlocked[game] = next;
+    notifyListeners();
+    _save();
+  }
+
+  void saveWordLevelProgress({
+    required int level,
+    required int pos,
+    required int score,
+  }) {
+    wordLevel = level;
+    wordPos = pos;
+    wordIndex = pos;
+    wordScore = score;
+    notifyListeners();
+    _save();
+  }
+
+  void markHistoryRead(String id) {
+    if (!historyRead.add(id)) return;
     notifyListeners();
     _save();
   }

@@ -36,10 +36,7 @@ void main() {
       AppStore.dayKey(today),
     ]);
     expect(s.streak(today), 4);
-    expect(
-      checkinStreak({ago(4), ago(3), ago(1), today}, today),
-      4,
-    );
+    expect(checkinStreak({ago(4), ago(3), ago(1), today}, today), 4);
     // Two missed in a row breaks.
     s.checkinDays.remove(AppStore.dayKey(ago(1)));
     expect(s.streak(today), 1);
@@ -83,8 +80,7 @@ void main() {
     expect(s.reminderDue(evening), isFalse);
   });
 
-  test('album mini-quiz builds 5 questions with 4 distinct options',
-      () async {
+  test('album mini-quiz builds 5 questions with 4 distinct options', () async {
     final data = await GameData.load();
     final quiz = buildAlbumQuiz(data.album, Random(7));
     expect(quiz, hasLength(5));
@@ -100,20 +96,32 @@ void main() {
     expect(s.activitiesOn(DateTime.now()), greaterThan(0));
   });
 
-  testWidgets('daily page shows streak, goal, reminder, mini-quiz',
-      (tester) async {
+  testWidgets('daily page shows streak, goal, reminder, mini-quiz', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: DailyCheckinPage()));
     await tester.pump();
+    final vertical = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    );
     expect(find.textContaining('زنجیرە'), findsWidgets);
-    expect(find.textContaining('ئامانجی ئەمڕۆ'), findsOneWidget);
+    expect(find.textContaining('ئاستی ڕۆژانە'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('ئامانجی ئەمڕۆ'),
+      200,
+      scrollable: vertical,
+    );
+    expect(find.textContaining('ئامانجی ئەمڕۆ'), findsWidgets);
     await tester.scrollUntilVisible(
       find.textContaining('بیرخستنەوەی ڕۆژانە'),
       200,
+      scrollable: vertical,
     );
     expect(find.textContaining('بیرخستنەوەی ڕۆژانە'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.textContaining('پرسیاری خێرای ئەلبووم'),
       200,
+      scrollable: vertical,
     );
     expect(find.textContaining('پرسیاری خێرای ئەلبووم'), findsOneWidget);
   });

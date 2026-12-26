@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
+import 'stage_bar.dart';
+import 'word_data.dart';
 import 'main.dart' show LevelsPage, QuizPage, kBg, kCard, kCream, kGold, kGreen;
 
 /// App-wide sound setting, persisted in AppStore.
@@ -128,13 +130,31 @@ class DamaBoard {
     return DamaBoard(next, goldTurn: turn);
   }
 
-  /// Simple computer: best capture, then promotion, then random.
-  DamaMove? computerMove(Random rng) {
+  /// Computer move; [level] 1..10 is the dama stage. Level 1 plays
+  /// almost randomly, higher levels score captures/kings/material and
+  /// avoid handing the player a capture, with less randomness.
+  DamaMove? computerMove(Random rng, {int level = 5}) {
     final options = moves();
     if (options.isEmpty) return null;
-    final captures = options.where((m) => m.isCapture).toList();
-    if (captures.isNotEmpty) return captures[rng.nextInt(captures.length)];
-    return options[rng.nextInt(options.length)];
+    if (level <= 1 && rng.nextDouble() < 0.7) {
+      return options[rng.nextInt(options.length)];
+    }
+    double score(DamaMove m) {
+      var v = rng.nextDouble() * (11 - level) * 0.6;
+      if (m.isCapture) v += 10;
+      final after = apply(m);
+      if (isKing(after.cells[m.to]) && !isKing(cells[m.from])) v += 6;
+      v += (after.count(false) - after.count(true)) * 2;
+      // Penalise moves that let gold capture next (stronger stages).
+      if (level >= 4 && after.goldTurn) {
+        final replies = after.moves().where((x) => x.isCapture).length;
+        v -= replies * (level >= 8 ? 9 : 5);
+      }
+      return v;
+    }
+
+    options.sort((a, b) => score(b).compareTo(score(a)));
+    return options.first;
   }
 }
 
@@ -337,6 +357,21 @@ class _DamaPageState extends State<DamaPage> {
   DamaBoard _board = DamaBoard.initial();
   int? _selected;
   final _rng = Random();
+  int _level = 0; // stage 0..9
+  bool _countedWin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _level = AppStore.instance.unlockedStage('dama').clamp(0, 9);
+  }
+
+  void _restart(int level) => setState(() {
+    _level = level;
+    _board = DamaBoard.initial();
+    _selected = null;
+    _countedWin = false;
+  });
 
   void _tap(int i) {
     if (!_board.goldTurn) return;
@@ -360,7 +395,7 @@ class _DamaPageState extends State<DamaPage> {
     while (!_board.goldTurn && _board.moves().isNotEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 450));
       if (!mounted) return;
-      final move = _board.computerMove(_rng);
+      final move = _board.computerMove(_rng, level: _level + 1);
       if (move == null) break;
       setState(() => _board = _board.apply(move));
     }
@@ -377,11 +412,34 @@ class _DamaPageState extends State<DamaPage> {
                 .map((m) => m.to)
                 .toSet();
     final over = _board.moves().isEmpty;
+    if (over && !_board.goldTurn && !_countedWin) {
+      _countedWin = true;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => AppStore.instance.completeStage('dama', _level, 10),
+      );
+    }
     return _shell(
       tr('دامەی کوردی', 'الداما الكردية', 'Kurdish Dama'),
       ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          StageBar(
+            total: 10,
+            current: _level,
+            unlocked: AppStore.instance.unlockedStage('dama'),
+            done: AppStore.instance.doneStage('dama'),
+            onTap: _restart,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            tr(
+              'کۆمپیوتەر لە ئاستی ${locNum(_level + 1, AppStore.instance.lang)} بەهێزترە • بیبەرەوە بۆ کردنەوەی ئاستی داهاتوو',
+              'الكمبيوتر أقوى في المستوى ${locNum(_level + 1, AppStore.instance.lang)} • افتح المستوى التالي بالفوز',
+              'The computer is stronger at level ${_level + 1} • win to unlock the next',
+            ),
+            style: const TextStyle(color: Colors.white70),
+          ),
+          const SizedBox(height: 14),
           Text(
             over
                 ? (_board.goldTurn
@@ -456,13 +514,16 @@ class _DamaPageState extends State<DamaPage> {
           ),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed:
-                () => setState(() {
-                  _board = DamaBoard.initial();
-                  _selected = null;
-                }),
+            onPressed: () => _restart(_level),
             child: Text(tr('یاریی نوێ', 'لعبة جديدة', 'New game')),
           ),
+          if (over && !_board.goldTurn && _level < 9) ...[
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed: () => _restart(_level + 1),
+              child: Text(tr('ئاستی داهاتوو', 'المستوى التالي', 'Next level')),
+            ),
+          ],
         ],
       ),
     );
@@ -480,14 +541,19 @@ class _MemoryPageState extends State<MemoryPage> {
   final _open = <int>[];
   final _matched = <int>{};
   int _moves = 0;
+  int _level = 0; // stage 0..9, pairs = level + 3 (3..12)
+  bool _countedWin = false;
+
+  int get _pairs => _level + 3;
 
   void _start() {
+    _countedWin = false;
     final seen = <String>{};
     final unique = [
       for (final w in wordPool)
         if (seen.add(w.$2)) w,
     ]..shuffle(Random());
-    final picks = unique.take(6).toList();
+    final picks = unique.take(_pairs).toList();
     _cards = [...picks.map((w) => w.$2), ...picks.map((w) => w.$2)]
       ..shuffle(Random());
     _open.clear();
@@ -498,6 +564,7 @@ class _MemoryPageState extends State<MemoryPage> {
   @override
   void initState() {
     super.initState();
+    _level = AppStore.instance.unlockedStage('memory').clamp(0, 9);
     _start();
   }
 
@@ -521,64 +588,104 @@ class _MemoryPageState extends State<MemoryPage> {
   }
 
   @override
-  Widget build(BuildContext context) => _shell(
-    tr('یاریی بیرەوەری', 'لعبة الذاكرة', 'Memory Game'),
-    ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text(
-          _matched.length == _cards.length
-              ? tr(
-                '🎉 تەواو بوو بە ${locNum(_moves, AppStore.instance.lang)} جووڵە',
-                '🎉 اكتمل في ${locNum(_moves, AppStore.instance.lang)} حركة',
-                '🎉 Finished in $_moves moves',
-              )
-              : tr(
-                'جووڵەکان: ${locNum(_moves, AppStore.instance.lang)}',
-                'الحركات: ${locNum(_moves, AppStore.instance.lang)}',
-                'Moves: $_moves',
-              ),
-          style: const TextStyle(fontSize: 18, color: kGold),
-        ),
-        const SizedBox(height: 14),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
+  Widget build(BuildContext context) {
+    if (_matched.length == _cards.length && !_countedWin) {
+      _countedWin = true;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => AppStore.instance.completeStage('memory', _level, 10),
+      );
+    }
+    return _shell(
+      tr('یاریی بیرەوەری', 'لعبة الذاكرة', 'Memory Game'),
+      ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          StageBar(
+            total: 10,
+            current: _level,
+            unlocked: AppStore.instance.unlockedStage('memory'),
+            done: AppStore.instance.doneStage('memory'),
+            onTap:
+                (i) => setState(() {
+                  _level = i;
+                  _start();
+                }),
           ),
-          itemCount: _cards.length,
-          itemBuilder: (_, i) {
-            final shown = _open.contains(i) || _matched.contains(i);
-            return RepaintBoundary(
-              child: InkWell(
-                onTap: () => _tap(i),
-                child: Card(
-                  color: shown ? kCream : kCard,
-                  child: Center(
-                    child: Text(
-                      shown ? _cards[i] : '؟',
-                      style: TextStyle(
-                        fontSize: 36,
-                        color: shown ? kBg : kGold,
+          const SizedBox(height: 6),
+          Text(
+            tr(
+              '${locNum(_pairs, AppStore.instance.lang)} جووت لە ئاستی ${locNum(_level + 1, AppStore.instance.lang)}',
+              '${locNum(_pairs, AppStore.instance.lang)} أزواج في المستوى ${locNum(_level + 1, AppStore.instance.lang)}',
+              '$_pairs pairs at level ${_level + 1}',
+            ),
+            style: const TextStyle(color: Colors.white70),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _matched.length == _cards.length
+                ? tr(
+                  '🎉 تەواو بوو بە ${locNum(_moves, AppStore.instance.lang)} جووڵە',
+                  '🎉 اكتمل في ${locNum(_moves, AppStore.instance.lang)} حركة',
+                  '🎉 Finished in $_moves moves',
+                )
+                : tr(
+                  'جووڵەکان: ${locNum(_moves, AppStore.instance.lang)}',
+                  'الحركات: ${locNum(_moves, AppStore.instance.lang)}',
+                  'Moves: $_moves',
+                ),
+            style: const TextStyle(fontSize: 18, color: kGold),
+          ),
+          const SizedBox(height: 14),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: _pairs <= 6 ? 3 : 4,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+            ),
+            itemCount: _cards.length,
+            itemBuilder: (_, i) {
+              final shown = _open.contains(i) || _matched.contains(i);
+              return RepaintBoundary(
+                child: InkWell(
+                  onTap: () => _tap(i),
+                  child: Card(
+                    color: shown ? kCream : kCard,
+                    child: Center(
+                      child: Text(
+                        shown ? _cards[i] : '؟',
+                        style: TextStyle(
+                          fontSize: 36,
+                          color: shown ? kBg : kGold,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: () => setState(_start),
-          child: Text(tr('دووبارە', 'مرة أخرى', 'Again')),
-        ),
-      ],
-    ),
-  );
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => setState(_start),
+            child: Text(tr('دووبارە', 'مرة أخرى', 'Again')),
+          ),
+          if (_matched.length == _cards.length && _level < 9) ...[
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed:
+                  () => setState(() {
+                    _level++;
+                    _start();
+                  }),
+              child: Text(tr('ئاستی داهاتوو', 'المستوى التالي', 'Next level')),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class WordPage extends StatefulWidget {
@@ -588,18 +695,32 @@ class WordPage extends StatefulWidget {
 }
 
 class _WordPageState extends State<WordPage> {
-  late (String, String, String) _word;
+  late int _level; // 0..19
+  late int _pos; // word in level 0..9
+  late int _score;
   late List<String> _letters;
   final _picked = <int>[];
-  late int _index;
-  late int _score;
   Timer? _advance;
+  bool _levelDone = false;
 
-  void _load(int index) {
-    _index = index % wordPool.length;
-    _word = wordPool[_index];
-    _letters = _word.$1.split('')..shuffle(Random());
-    if (_letters.join() == _word.$1 && _letters.length > 1) {
+  (String, String) get _word => wordLevels[_level].words[_pos];
+  String get _target => _word.$1;
+
+  void _load(int level, int pos) {
+    _level = level.clamp(0, wordLevels.length - 1);
+    _pos = pos.clamp(0, wordLevels[_level].words.length - 1);
+    _levelDone = false;
+    const pool = 'ئابپتجچحخدرڕزژسشعغفڤقکگلڵمنوۆهەیێ';
+    final rng = Random();
+    final distractors = <String>[];
+    while (distractors.length < wordDistractors(_level)) {
+      final c = pool[rng.nextInt(pool.length)];
+      if (!_target.contains(c) && !distractors.contains(c)) {
+        distractors.add(c);
+      }
+    }
+    _letters = [..._target.split(''), ...distractors]..shuffle(rng);
+    if (_letters.join() == _target && _letters.length > 1) {
       final t = _letters[0];
       _letters[0] = _letters[1];
       _letters[1] = t;
@@ -607,16 +728,31 @@ class _WordPageState extends State<WordPage> {
     _picked.clear();
   }
 
+  void _save() => AppStore.instance.saveWordLevelProgress(
+    level: _level,
+    pos: _pos,
+    score: _score,
+  );
+
   void _next() {
-    _load(_index + 1);
-    AppStore.instance.saveWordProgress(_index, _score);
+    if (_pos + 1 < wordLevels[_level].words.length) {
+      setState(() => _load(_level, _pos + 1));
+    } else {
+      AppStore.instance.completeStage('word', _level, wordLevels.length);
+      setState(() => _levelDone = true);
+    }
+    _save();
   }
 
   @override
   void initState() {
     super.initState();
-    _score = AppStore.instance.wordScore;
-    _load(AppStore.instance.wordIndex);
+    final store = AppStore.instance;
+    _score = store.wordScore;
+    _load(
+      store.wordLevel.clamp(0, wordLevels.length - 1),
+      store.wordPos.clamp(0, 9),
+    );
   }
 
   @override
@@ -627,110 +763,170 @@ class _WordPageState extends State<WordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = AppStore.instance.lang;
     final built = _picked.map((i) => _letters[i]).join();
-    final done = built == _word.$1;
+    final done = built == _target;
+    final level = wordLevels[_level];
     return _shell(
       tr('یاریی وشە', 'لعبة الكلمات', 'Word Game'),
       ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text(
-            tr(
-              'خاڵ: ${locNum(_score, AppStore.instance.lang)} • وشە ${locNum(_index + 1, AppStore.instance.lang)} / ${locNum(wordPool.length, AppStore.instance.lang)}',
-              'النقاط: ${locNum(_score, AppStore.instance.lang)} • كلمة ${locNum(_index + 1, AppStore.instance.lang)} / ${locNum(wordPool.length, AppStore.instance.lang)}',
-              'Score: $_score • Word ${_index + 1} / ${wordPool.length}',
-            ),
-            style: const TextStyle(color: kGold, fontSize: 18),
+          StageBar(
+            total: wordLevels.length,
+            current: _level,
+            unlocked: AppStore.instance.unlockedStage('word'),
+            done: AppStore.instance.doneStage('word'),
+            onTap:
+                (i) => setState(() {
+                  _load(i, 0);
+                  _save();
+                }),
           ),
           const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: RepaintBoundary(
-              child: Image.asset(
-                _word.$3,
-                height: 210,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                cacheWidth: 800,
-              ),
+          Text(
+            tr(
+              'ئاستی ${locNum(_level + 1, lang)}: ${level.ku} • وشە ${locNum(_pos + 1, lang)} / ${locNum(level.words.length, lang)} • خاڵ: ${locNum(_score, lang)}',
+              'المستوى ${locNum(_level + 1, lang)}: ${level.ar} • كلمة ${locNum(_pos + 1, lang)} / ${locNum(level.words.length, lang)} • النقاط: ${locNum(_score, lang)}',
+              'Level ${_level + 1}: ${level.en} • Word ${_pos + 1} / ${level.words.length} • Score: $_score',
             ),
+            style: const TextStyle(color: kGold, fontSize: 17),
           ),
-          Text(
-            _word.$2,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 40),
-          ),
-          Text(
-            done
-                ? tr(
-                  '🎉 ڕاستە: ${_word.$1}',
-                  '🎉 صحيح: ${_word.$1}',
-                  '🎉 Correct: ${_word.$1}',
-                )
-                : built.isEmpty
-                ? tr('پیتەکان ڕێک بخە', 'رتّب الحروف', 'Arrange the letters')
-                : built,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 28, color: kCream),
+          const SizedBox(height: 8),
+          StageProgress(
+            label: tr(
+              '${locNum(wordGameTotalWords, lang)} وشە لە ${locNum(wordLevels.length, lang)} ئاستدا',
+              '${locNum(wordGameTotalWords, lang)} كلمة في ${locNum(wordLevels.length, lang)} مستوى',
+              '$wordGameTotalWords words in ${wordLevels.length} levels',
+            ),
+            fraction: (_level * 10 + _pos) / wordGameTotalWords,
           ),
           const SizedBox(height: 16),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 10,
-            children: [
-              for (var i = 0; i < _letters.length; i++)
-                FilledButton(
-                  onPressed:
-                      _picked.contains(i) || done
-                          ? null
-                          : () {
-                            SoundSettings.click();
-                            setState(() {
-                              _picked.add(i);
-                              if (_picked.map((j) => _letters[j]).join() ==
-                                  _word.$1) {
-                                _score++;
-                                AppStore.instance.saveWordProgress(
-                                  _index + 1,
-                                  _score,
-                                );
-                                _advance?.cancel();
-                                _advance = Timer(
-                                  const Duration(milliseconds: 1200),
-                                  () {
-                                    if (mounted) setState(_next);
-                                  },
-                                );
-                              }
-                            });
-                          },
-                  child: Text(
-                    _letters[i],
-                    style: const TextStyle(fontSize: 22),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => setState(_picked.clear),
-                  child: Text(tr('پاککردنەوە', 'مسح', 'Clear')),
+          if (_levelDone) ...[
+            const Text(
+              '🎉',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 56),
+            ),
+            Text(
+              tr(
+                'ئاستی ${locNum(_level + 1, lang)} تەواو بوو!',
+                'اكتمل المستوى ${locNum(_level + 1, lang)}!',
+                'Level ${_level + 1} complete!',
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 24, color: kCream),
+            ),
+            const SizedBox(height: 16),
+            if (_level + 1 < wordLevels.length)
+              FilledButton(
+                onPressed:
+                    () => setState(() {
+                      _load(_level + 1, 0);
+                      _save();
+                    }),
+                child: Text(
+                  tr('ئاستی داهاتوو', 'المستوى التالي', 'Next level'),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => setState(_next),
-                  child: Text(
-                    tr('وشەی داهاتوو', 'الكلمة التالية', 'Next word'),
+          ] else ...[
+            Text(
+              _word.$2,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 64),
+            ),
+            Text(
+              done
+                  ? tr(
+                    '🎉 ڕاستە: $_target',
+                    '🎉 صحيح: $_target',
+                    '🎉 Correct: $_target',
+                  )
+                  : built.isEmpty
+                  ? tr(
+                    'پیتەکان ڕێک بخە (${locNum(_target.length, lang)} پیت)',
+                    'رتّب الحروف (${locNum(_target.length, lang)} حروف)',
+                    'Arrange the letters (${_target.length} letters)',
+                  )
+                  : built,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 28, color: kCream),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (var i = 0; i < _letters.length; i++)
+                  FilledButton(
+                    onPressed:
+                        _picked.contains(i) || done
+                            ? null
+                            : () {
+                              SoundSettings.click();
+                              setState(() {
+                                _picked.add(i);
+                                if (_picked.map((j) => _letters[j]).join() ==
+                                    _target) {
+                                  _score++;
+                                  _save();
+                                  _advance?.cancel();
+                                  _advance = Timer(
+                                    const Duration(milliseconds: 1100),
+                                    () {
+                                      if (mounted) _next();
+                                    },
+                                  );
+                                }
+                              });
+                            },
+                    child: Text(
+                      _letters[i],
+                      style: const TextStyle(fontSize: 22),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => setState(_picked.clear),
+                    child: Text(tr('پاککردنەوە', 'مسح', 'Clear')),
                   ),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed:
+                        () => ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              tr(
+                                'یەکەم پیت: ${_target[0]}',
+                                'الحرف الأول: ${_target[0]}',
+                                'First letter: ${_target[0]}',
+                              ),
+                            ),
+                          ),
+                        ),
+                    child: Text(tr('ئاماژە', 'تلميح', 'Hint')),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _next,
+                    child: Text(
+                      tr('وشەی داهاتوو', 'الكلمة التالية', 'Next word'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -763,6 +959,31 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
             (context, _) => ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                StageBar(
+                  total: 7,
+                  current: store.checkInRewardPosition(today) - 1,
+                  unlocked: 6,
+                  done: store.checkInRewardPosition(today) - 2,
+                  labels: [
+                    for (var d = 1; d <= 7; d++)
+                      tr(
+                        'ڕۆژی ${locNum(d, store.lang)}',
+                        'يوم ${locNum(d, store.lang)}',
+                        'Day $d',
+                      ),
+                  ],
+                  onTap: (_) {},
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  tr(
+                    'ئاستی ڕۆژانە: ڕۆژی ${locNum(store.checkInRewardPosition(today), store.lang)} لە ٧ • زنجیرە ${locNum(streak, store.lang)} ڕۆژ',
+                    'المستوى اليومي: يوم ${locNum(store.checkInRewardPosition(today), store.lang)} من ٧ • السلسلة ${locNum(streak, store.lang)} يوم',
+                    'Daily stage: day ${store.checkInRewardPosition(today)} of 7 • streak $streak days',
+                  ),
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                const SizedBox(height: 14),
                 Card(
                   color: kCard,
                   child: ListTile(
