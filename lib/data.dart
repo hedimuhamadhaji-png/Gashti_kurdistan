@@ -199,6 +199,17 @@ class AlbumCard {
     _ => text,
   };
 
+  /// Search match against the Kurdish, Arabic and English names
+  /// (case-insensitive), so EN/AR users can find cards by the name
+  /// they see — and Kurdish names still match in every language.
+  bool matchesName(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return name.toLowerCase().contains(q) ||
+        (nameAr?.toLowerCase().contains(q) ?? false) ||
+        (nameEn?.toLowerCase().contains(q) ?? false);
+  }
+
   /// True when name+text exist in language [code] (or it is Kurdish).
   bool hasLang(String code) => switch (code) {
     'ar' => nameAr != null && textAr != null,

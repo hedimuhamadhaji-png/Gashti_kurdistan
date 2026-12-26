@@ -40,7 +40,7 @@ class _AccountPageState extends State<AccountPage> {
   Widget build(BuildContext context) {
     final s = AppStore.instance;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('هەژمار','الحساب','Account'))),
+      appBar: AppBar(title: Text(tr('هەژمار', 'الحساب', 'Account'))),
       body: ListenableBuilder(
         listenable: s,
         builder:
@@ -50,7 +50,9 @@ class _AccountPageState extends State<AccountPage> {
                 const Icon(Icons.account_circle, size: 72, color: kGold2),
                 const SizedBox(height: 8),
                 Text(
-                  s.playerName.isEmpty ? tr('میوان','ضيف','Guest') : s.playerName,
+                  s.playerName.isEmpty
+                      ? tr('میوان', 'ضيف', 'Guest')
+                      : s.playerName,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 24,
@@ -67,26 +69,34 @@ class _AccountPageState extends State<AccountPage> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: _name,
-                  decoration: InputDecoration(labelText: tr('ناو','الاسم','Name')),
+                  decoration: InputDecoration(
+                    labelText: tr('ناو', 'الاسم', 'Name'),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _city,
-                  decoration: InputDecoration(labelText: tr('شار','المدينة','City')),
+                  decoration: InputDecoration(
+                    labelText: tr('شار', 'المدينة', 'City'),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () {
                     s.setProfile(_name.text, _city.text);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(tr('پاشەکەوت کرا ✓','تم الحفظ ✓','Saved ✓'))),
+                      SnackBar(
+                        content: Text(
+                          tr('پاشەکەوت کرا ✓', 'تم الحفظ ✓', 'Saved ✓'),
+                        ),
+                      ),
                     );
                   },
-                  child: Text(tr('پاشەکەوت بکە','احفظ','Save')),
+                  child: Text(tr('پاشەکەوت بکە', 'احفظ', 'Save')),
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  tr('🏆 پێشەنگەکان','🏆 المتصدرون','🏆 Leaders'),
+                  tr('🏆 پێشەنگەکان', '🏆 المتصدرون', '🏆 Leaders'),
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -99,11 +109,17 @@ class _AccountPageState extends State<AccountPage> {
                   child: ListTile(
                     leading: Text('🥇', style: TextStyle(fontSize: 24)),
                     title: Text(
-                      s.playerName.isEmpty ? tr('تۆ (میوان)','أنت (ضيف)','You (guest)') : s.playerName,
+                      s.playerName.isEmpty
+                          ? tr('تۆ (میوان)', 'أنت (ضيف)', 'You (guest)')
+                          : s.playerName,
                       style: const TextStyle(color: Colors.white),
                     ),
                     subtitle: Text(
-                      'ئاست ${s.completedLevels.length} • پرسیار ${s.quizBest}',
+                      tr(
+                        'ئاست ${locNum(s.completedLevels.length, s.lang)} • پرسیار ${locNum(s.quizBest, s.lang)}',
+                        'المستوى ${locNum(s.completedLevels.length, s.lang)} • الأسئلة ${locNum(s.quizBest, s.lang)}',
+                        'Level ${s.completedLevels.length} • Quiz ${s.quizBest}',
+                      ),
                       style: const TextStyle(color: Colors.white70),
                     ),
                     trailing: Text(
@@ -117,7 +133,11 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 ),
                 Text(
-                  tr('پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.','المتصدرون عبر الإنترنت مع الأصدقاء قادمون قريباً.','Online leaders with friends coming soon.'),
+                  tr(
+                    'پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.',
+                    'المتصدرون عبر الإنترنت مع الأصدقاء قادمون قريباً.',
+                    'Online leaders with friends coming soon.',
+                  ),
                   style: TextStyle(color: Colors.white54),
                 ),
                 const SizedBox(height: 16),
@@ -130,13 +150,25 @@ class _AccountPageState extends State<AccountPage> {
                       );
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(tr('کۆدەکە کۆپی کرا ✓','تم نسخ الرمز ✓','Code copied ✓'))),
+                          SnackBar(
+                            content: Text(
+                              tr(
+                                'کۆدەکە کۆپی کرا ✓',
+                                'تم نسخ الرمز ✓',
+                                'Code copied ✓',
+                              ),
+                            ),
+                          ),
                         );
                       }
                     },
                     leading: const Icon(Icons.card_giftcard, color: kGold2),
                     title: Text(
-                      tr('کۆدی بانگهێشتەکەت','رمز الدعوة الخاص بك','Your invite code'),
+                      tr(
+                        'کۆدی بانگهێشتەکەت',
+                        'رمز الدعوة الخاص بك',
+                        'Your invite code',
+                      ),
                       style: TextStyle(color: Colors.white),
                     ),
                     subtitle: Text(
@@ -154,18 +186,34 @@ class _AccountPageState extends State<AccountPage> {
                       context: context,
                       builder:
                           (c) => AlertDialog(
-                            title: Text(tr('هەژمار بسڕەوە؟','حذف الحساب؟','Delete account?')),
+                            title: Text(
+                              tr(
+                                'هەژمارەکەت دەسڕیتەوە؟',
+                                'حذف الحساب؟',
+                                'Delete account?',
+                              ),
+                            ),
                             content: Text(
-                              'هەموو داتاکانت — پێشکەوتن، ڕێکخستنەکان، ناو و شار — لەم ئامێرە دەسڕێنەوە.',
+                              tr(
+                                'هەموو داتاکانت — پێشکەوتن، ڕێکخستنەکان، ناو و شار — لەم ئامێرە دەسڕێنەوە.',
+                                'ستُحذف كل بياناتك — التقدم والإعدادات والاسم والمدينة — من هذا الجهاز.',
+                                'All your data — progress, settings, name and city — will be deleted from this device.',
+                              ),
                             ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(c, false),
-                                child: Text(tr('نا','لا','No')),
+                                child: Text(tr('نا', 'لا', 'No')),
                               ),
                               FilledButton(
                                 onPressed: () => Navigator.pop(c, true),
-                                child: Text(tr('بەڵێ، بسڕەوە','نعم، احذف','Yes, delete')),
+                                child: Text(
+                                  tr(
+                                    'بەڵێ، بسڕەوە',
+                                    'نعم، احذف',
+                                    'Yes, delete',
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -177,7 +225,9 @@ class _AccountPageState extends State<AccountPage> {
                       setState(() {});
                     }
                   },
-                  child: Text(tr('سڕینەوەی هەژمار','حذف الحساب','Delete account')),
+                  child: Text(
+                    tr('سڕینەوەی هەژمار', 'حذف الحساب', 'Delete account'),
+                  ),
                 ),
               ],
             ),
@@ -190,12 +240,16 @@ class _AccountPageState extends State<AccountPage> {
 /// backend). Distinct from the account tab — shows score, streak,
 /// goal and the missed-item review queue.
 class LeadersPage extends StatelessWidget {
-  const LeadersPage({super.key});
+  const LeadersPage({super.key, this.onReviewMistakes});
+
+  /// Opens the review-mistakes hub (wired by HomeShell, which owns
+  /// navigation to the games pages). Null only in isolated tests.
+  final VoidCallback? onReviewMistakes;
   @override
   Widget build(BuildContext context) {
     final s = AppStore.instance;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('پێشەنگەکان','المتصدرون','Leaders'))),
+      appBar: AppBar(title: Text(tr('پێشەنگەکان', 'المتصدرون', 'Leaders'))),
       body: ListenableBuilder(
         listenable: s,
         builder:
@@ -203,7 +257,7 @@ class LeadersPage extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               children: [
                 Text(
-                  tr('🏆 پێشەنگەکان','🏆 المتصدرون','🏆 Leaders'),
+                  tr('🏆 پێشەنگەکان', '🏆 المتصدرون', '🏆 Leaders'),
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -216,11 +270,17 @@ class LeadersPage extends StatelessWidget {
                   child: ListTile(
                     leading: Text('🥇', style: TextStyle(fontSize: 28)),
                     title: Text(
-                      s.playerName.isEmpty ? tr('تۆ (میوان)','أنت (ضيف)','You (guest)') : s.playerName,
+                      s.playerName.isEmpty
+                          ? tr('تۆ (میوان)', 'أنت (ضيف)', 'You (guest)')
+                          : s.playerName,
                       style: const TextStyle(color: Colors.white, fontSize: 18),
                     ),
                     subtitle: Text(
-                      'ئاست ${s.completedLevels.length} • باشترین پرسیار ${s.quizBest} • زنجیرە ${s.streak(DateTime.now())} ڕۆژ',
+                      tr(
+                        'ئاست ${locNum(s.completedLevels.length, s.lang)} • باشترین پرسیار ${locNum(s.quizBest, s.lang)} • زنجیرە ${locNum(s.streak(DateTime.now()), s.lang)} ڕۆژ',
+                        'المستوى ${locNum(s.completedLevels.length, s.lang)} • أفضل نتيجة ${locNum(s.quizBest, s.lang)} • السلسلة ${locNum(s.streak(DateTime.now()), s.lang)} يوم',
+                        'Level ${s.completedLevels.length} • Best quiz ${s.quizBest} • Streak ${s.streak(DateTime.now())} days',
+                      ),
                       style: const TextStyle(color: Colors.white70),
                     ),
                     trailing: Text(
@@ -239,20 +299,46 @@ class LeadersPage extends StatelessWidget {
                   child: ListTile(
                     leading: const Icon(Icons.replay, color: kGold2),
                     title: Text(
-                      tr('دووبارەکردنەوەی هەڵەکان','مراجعة الأخطاء','Review Mistakes'),
+                      tr(
+                        'دووبارەکردنەوەی هەڵەکان',
+                        'مراجعة الأخطاء',
+                        'Review Mistakes',
+                      ),
                       style: TextStyle(color: Colors.white),
                     ),
                     subtitle: Text(
                       s.missedCount == 0
-                          ? tr('هیچ هەڵەیەک نییە — ئافەرین! 🎉','لا أخطاء — أحسنت! 🎉','No mistakes — well done! 🎉')
-                          : '${s.missedCount} پرسیار چاوەڕێی دووبارەکردنەوەن',
+                          ? tr(
+                            'هیچ هەڵەیەک نییە — ئافەرین! 🎉',
+                            'لا أخطاء — أحسنت! 🎉',
+                            'No mistakes — well done! 🎉',
+                          )
+                          : tr(
+                            '${locNum(s.missedCount, s.lang)} پرسیار چاوەڕێی دووبارەکردنەوەن',
+                            '${locNum(s.missedCount, s.lang)} أسئلة بانتظار المراجعة',
+                            '${s.missedCount} questions waiting for review',
+                          ),
                       style: const TextStyle(color: Colors.white70),
                     ),
+                    trailing:
+                        s.missedCount == 0
+                            ? null
+                            : Icon(
+                              s.lang.isRtl
+                                  ? Icons.chevron_left
+                                  : Icons.chevron_right,
+                              color: kGold2,
+                            ),
+                    onTap: s.missedCount == 0 ? null : onReviewMistakes,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  tr('پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.','المتصدرون عبر الإنترنت مع الأصدقاء قادمون قريباً.','Online leaders with friends coming soon.'),
+                  tr(
+                    'پێشەنگی ئۆنلاین لەگەڵ هاوڕێکان بەم زووانە دێت.',
+                    'المتصدرون عبر الإنترنت مع الأصدقاء قادمون قريباً.',
+                    'Online leaders with friends coming soon.',
+                  ),
                   style: TextStyle(color: Colors.white70),
                 ),
               ],

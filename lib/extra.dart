@@ -28,11 +28,29 @@ String _t(String ku, String ar, String en) => switch (AppStore.instance.lang) {
 };
 
 /// Seasonal event banner (offline, by date): Newroz, autumn, Yalda.
+/// Title follows the selected language (ku/ar/en).
 ({String emoji, String title})? seasonalEvent(DateTime now) {
-  if (now.month == 3) return (emoji: '🌸', title: 'نەورۆز پیرۆز بێت!');
-  if (now.month == 12) return (emoji: '🌙', title: 'شەوی یەڵدا پیرۆز بێت!');
+  if (now.month == 3) {
+    return (
+      emoji: '🌸',
+      title: _t('نەورۆز پیرۆز بێت!', 'نوروز مبارك!', 'Happy Newroz!'),
+    );
+  }
+  if (now.month == 12) {
+    return (
+      emoji: '🌙',
+      title: _t(
+        'شەوی یەڵدا پیرۆز بێت!',
+        'ليلة يلدا مباركة!',
+        'Happy Yalda Night!',
+      ),
+    );
+  }
   if (now.month == 9 || now.month == 10) {
-    return (emoji: '🍂', title: 'پاییزی کوردستان');
+    return (
+      emoji: '🍂',
+      title: _t('پاییزی کوردستان', 'خريف كردستان', 'Autumn in Kurdistan'),
+    );
   }
   return null;
 }
@@ -141,11 +159,12 @@ class _MapPageState extends State<MapPage> {
     FutureBuilder<GameData>(
       future: GameData.load(),
       builder: (context, snap) {
+        // All 242 places (lazy sliver list below builds only visible
+        // rows); search matches Kurdish, Arabic and English names.
         final places =
             (snap.data?.album ?? const <AlbumCard>[])
                 .where((c) => c.kind == 'place')
-                .where((c) => _search.isEmpty || c.name.contains(_search))
-                .take(60)
+                .where((c) => c.matchesName(_search))
                 .toList();
         // Lazy sliver list: only visible place rows are built and
         // their thumbnails decoded.
@@ -184,6 +203,15 @@ class _MapPageState extends State<MapPage> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _t(
+                        '${locNum(places.length, AppStore.instance.lang)} شوێن',
+                        '${locNum(places.length, AppStore.instance.lang)} مكان',
+                        '${places.length} places',
+                      ),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
                     const SizedBox(height: 12),
                   ],
                 ),
@@ -213,7 +241,7 @@ class _MapPageState extends State<MapPage> {
                                   ),
                                 ),
                         title: Text(
-                          c.name,
+                          c.nameFor(AppStore.instance.lang.code),
                           style: const TextStyle(color: _cream),
                         ),
                       ),

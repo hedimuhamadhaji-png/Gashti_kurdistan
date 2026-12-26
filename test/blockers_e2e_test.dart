@@ -77,9 +77,7 @@ void main() {
     await tester.pump();
     expect(kOnlineDuelEnabled, isFalse);
     expect(find.text('Coming soon'), findsOneWidget);
-    final create = tester.widget<FilledButton>(
-      find.byType(FilledButton).first,
-    );
+    final create = tester.widget<FilledButton>(find.byType(FilledButton).first);
     expect(create.onPressed, isNull);
     final field = tester.widget<TextField>(find.byType(TextField).first);
     expect(field.enabled, isFalse);
@@ -117,10 +115,7 @@ void main() {
         .fold(0, (sum, f) => sum + f.lengthSync());
     final images = dirBytes('assets/pictures') + dirBytes('assets/places');
     expect(images, lessThan(13 * 1024 * 1024), reason: 'images $images');
-    expect(
-      dirBytes('assets/audio/cards'),
-      lessThan(22 * 1024 * 1024),
-    );
+    expect(dirBytes('assets/audio/cards'), lessThan(22 * 1024 * 1024));
     final sw = Stopwatch()..start();
     for (final name in [
       'levels',
@@ -135,8 +130,10 @@ void main() {
     sw.stop();
     expect(sw.elapsedMilliseconds, lessThan(2000));
     // Manifest future is cached/shared, not re-parsed per rebuild.
-    expect(identical(CardAudioPlayer.manifest(), CardAudioPlayer.manifest()),
-        isTrue);
+    expect(
+      identical(CardAudioPlayer.manifest(), CardAudioPlayer.manifest()),
+      isTrue,
+    );
   });
 
   test('final privacy policy file matches app claims', () {
@@ -148,12 +145,18 @@ void main() {
       'no in-app purchases',
       'Android automatic backup is disabled',
       'Delete account',
-      'AI-generated voice',
+      'no voice narration',
+      'Voice coming soon',
       'hedimhaji@gmail.com',
-      '23 December 2026',
+      '26 December 2026',
     ]) {
       expect(html, contains(claim), reason: claim);
     }
+    // Narration was removed from the bundle (26 December 2026): the
+    // policy must not claim bundled AI voice, nor carry the old date.
+    expect(html, isNot(contains('AI-generated voice')));
+    expect(html, isNot(contains('bundled with the app; the app does')));
+    expect(html, isNot(contains('23 December 2026')));
     expect(html, isNot(contains('[SUPPORT EMAIL]')));
     expect(html, isNot(contains('[DATE]')));
   });

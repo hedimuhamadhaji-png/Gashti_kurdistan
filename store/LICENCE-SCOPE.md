@@ -1,4 +1,4 @@
-# Kurd Journey — Licence scope summary (23 December 2026)
+# Kurd Journey — Licence scope summary (updated 26 December 2026)
 
 Full register: `kurd-journey-licence-register.md` (workspace your_files).
 This file is the in-repo scope statement for reviewers.
@@ -23,19 +23,20 @@ Vazirmatn, Noto Kufi Arabic, Noto Sans Arabic. OFL texts in
 open-source licences page. OFL permits bundling/sale with software;
 fonts are not sold alone.
 
-## Voice narration — Google AI Studio Iapetus (AI-generated, disclosed)
-- 266 album-card MP3s + 19 history MP3s, pre-generated and bundled;
-  the app never calls the API at runtime and records nothing.
-- Terms basis (Gemini API Additional Terms, researched 23 December
-  2026): professional/business use intended; Google claims no ownership
-  of generated content; distributor is responsible for use/sharing.
-  No express "bundle in a commercial app" licence exists — residual
-  risk documented in `kurd-journey-voice-terms.md`.
-- Assume SynthID watermark present; do not attempt removal.
-- In-app + privacy-policy disclosure: AI-generated voice (Google AI).
-- Safest pre-monetisation step: regenerate final audio through a
-  billing-linked Paid Services project (~£1.30/hour) and keep a
-  date/model/voice/script record per file.
+## Voice narration — REMOVED from this version (26 December 2026)
+- No narration audio is bundled: `pubspec.yaml` bundles only
+  `assets/audio/music/`; album/history listen buttons are disabled
+  with a trilingual "Voice coming soon" label, and a test asserts no
+  `assets/audio/cards/` or `assets/audio/history/` in the bundle.
+- The privacy policy (effective 26 December 2026) says the same; it
+  no longer claims bundled AI-generated voice.
+- Before any future narration release: settle the voice terms
+  (researched 23 December 2026, `kurd-journey-voice-terms.md`),
+  regenerate through a billing-linked Paid Services project if
+  needed, disclose AI voice in-app + policy, and keep a
+  date/model/voice/script record per file. Do not re-bundle the old
+  MP3s without that check (text corrections on 26 December 2026 also
+  left old recordings no longer matching the corrected text).
 
 ## Music — original
 3 synthesized loops (blwer/shamshal/santur) generated for this app;

@@ -1,9 +1,12 @@
 # Kurd Journey — Google Play store listing (DRAFT, do not publish yet)
 
 Developer: Hedi Haji • Package: com.hedihaji.geshti_kurdistan
-Blockers before publishing: identity verification, trader public phone/address
-solution (HeDi decision), image licences, APK/AAB build,
-12 testers × 14 days closed test.
+Status 26 December 2026: signed APK+AAB build in CI (permanent key,
+auto versionCode), image licences documented in-app, trader display
+settled (shop number public). Remaining before publishing: create the
+app in Play Console and upload the AAB, 12 testers × 14 days closed
+test, fresh screenshots (below), Arabic full description, icon
+provenance confirmation by HeDi.
 
 ## Title (30 chars max)
 Kurd Journey
@@ -31,9 +34,13 @@ Kurdish, Arabic and English, works offline.
 ## Assets
 - Icon 512×512: assets/icon.png (resize/export)
 - Feature graphic 1024×500: store/feature-graphic-1024x500.png
-- Screenshots needed (phone, min 2, 16:9 or 9:16): home, jigsaw board,
-  level puzzle, quiz, album card with photo, history article, dama.
-  Capture from a real device/emulator once APK builds; do not fake.
+- Screenshots: 7 fresh real-app captures (412×915) in
+  `store/screenshots/` — 01-home, 02-levels, 03-jigsaw, 04-quiz,
+  05-album, 06-history, 07-dama — rendered from the redesigned app
+  by `test/screenshots_test.dart` (26 December 2026). The stale
+  duel/shop screenshots were removed (duel is coming soon, no shop).
+  HeDi may replace them with captures from his own phone if he
+  prefers; do not upload duel/shop shots.
 
 ## Data safety (current build, honest)
 - Data collected: none sent off device. Progress/name/city stored locally.
@@ -47,10 +54,13 @@ Kurdish, Arabic and English, works offline.
 Everyone. No violence/gambling. Historical articles mention Anfal/Halabja
 factually. In-game coins have no real value.
 
-## Licence note (23 December 2026)
-App images replaced licence-clean: 216 Wikimedia Commons photos
+## Licence note (updated 26 December 2026)
+App images licence-clean: 216 Wikimedia Commons photos
 (Public domain/CC0/CC BY/CC BY-SA, attribution in app Settings ->
 Image Credits) + 52 own illustrated cards + own-drawn flag.
-Per-image record: assets/data/image_credits.json. Other blockers
-(voice terms, icon provenance, trader details) still open — see
-licence register. Web version still uses old images.
+Per-image record: assets/data/image_credits.json. Voice narration is
+removed from this version ("Voice coming soon"), so no voice terms
+block this release. Still open: icon provenance confirmation by
+HeDi. Album names/descriptions are Kurdish, with Arabic/English for
+30 of 266 cards; other cards show a localised "in Kurdish" note —
+do not claim full Arabic/English album content in the listing.

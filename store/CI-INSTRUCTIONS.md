@@ -15,11 +15,22 @@ Repo: https://github.com/hedimuhamadhaji-png/Gashti_kurdistan (public)
    `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
    `ANDROID_KEY_PASSWORD`. Never commit the keystore or passwords.
    Verified signed build: test-85 (cert CN=Hedi Haji).
-4. The AAB + auto versionCode workflow update is prepared in
-   `docs/android-workflow-for-paste.yml` and must be pasted by HeDi into
-   `.github/workflows/android.yml` (Muse cannot push workflow files).
-   Until that paste, CI builds APK only with fixed versionCode.
+4. The AAB + auto versionCode workflow is LIVE (pasted by HeDi,
+   verified in the repo 26 December 2026). A further update prepared
+   26 December 2026 in `docs/android-workflow-for-paste.yml` makes CI
+   FAIL if any signing secret is missing (instead of debug-signing);
+   HeDi must paste that whole file over `.github/workflows/android.yml`
+   (Muse cannot push workflow files). Until that paste, the live
+   workflow only warns and debug-signs if secrets go missing — the
+   gradle guard (`REQUIRE_RELEASE_SIGNING`) is already in the repo.
 5. Upload the signed AAB to Play Console closed testing
    (12 testers × 14 days for a new personal account), then production.
    Trader display settled 23 December 2026: free download, in-app ads
    later, shop number instead of personal number.
+6. `android/gradlew`/`gradlew.bat` are gitignored and absent from a
+   clean clone (only `android/gradle/wrapper/` is in the repo);
+   `chmod +x android/gradlew` in CI/restore is a harmless no-op
+   there. Clean-clone CI builds succeed anyway (verified by the
+   signed test releases), because the Flutter tool regenerates the
+   wrapper script before building. Checked 26 December 2026
+   (Devin round 4 guess).

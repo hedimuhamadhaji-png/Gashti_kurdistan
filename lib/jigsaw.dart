@@ -129,11 +129,28 @@ class JigsawPiece extends StatelessWidget {
 }
 
 /// One selectable jigsaw picture (level picture or album place photo).
+/// [name] is Kurdish; [nameAr]/[nameEn] are used where the source
+/// data has them (album cards without ar/en keep the Kurdish name —
+/// no fabricated translations).
 class JigsawPicture {
-  const JigsawPicture(this.asset, this.name, this.category);
+  const JigsawPicture(
+    this.asset,
+    this.name,
+    this.category, {
+    this.nameAr,
+    this.nameEn,
+  });
   final String asset;
   final String name;
+  final String? nameAr;
+  final String? nameEn;
   final String category; // culture | places
+
+  String nameFor(String code) => switch (code) {
+    'ar' => nameAr ?? name,
+    'en' => nameEn ?? name,
+    _ => name,
+  };
 }
 
 /// All Kurdish cultural pictures available in the app: the 24 level
@@ -144,20 +161,43 @@ class JigsawPicture {
 /// shown in-app under Image Sources; audit: tools/audit_licences.py.
 List<JigsawPicture> allJigsawPictures(GameData data) => [
   for (final pic in data.pictures)
-    JigsawPicture(pic.asset, ku(pic.name), 'culture'),
+    JigsawPicture(
+      pic.asset,
+      ku(pic.name),
+      'culture',
+      nameAr: pic.name['ar'] as String?,
+      nameEn: pic.name['en'] as String?,
+    ),
   const JigsawPicture(
     'assets/pictures/kurdistan-map-clean.webp',
     'نەخشەی کوردستان',
     'culture',
+    nameAr: 'خريطة كردستان',
+    nameEn: 'Map of Kurdistan',
   ),
   const JigsawPicture(
     'assets/pictures/games-traditional.webp',
     'یارییە کلتوورییەکان',
     'culture',
+    nameAr: 'الألعاب التقليدية',
+    nameEn: 'Traditional Games',
   ),
-  const JigsawPicture('assets/pictures/flag.webp', 'ئاڵای کوردستان', 'culture'),
+  const JigsawPicture(
+    'assets/pictures/flag.webp',
+    'ئاڵای کوردستان',
+    'culture',
+    nameAr: 'علم كردستان',
+    nameEn: 'Flag of Kurdistan',
+  ),
   for (final c in data.album)
-    if (c.photoAsset != null) JigsawPicture(c.photoAsset!, c.name, 'places'),
+    if (c.photoAsset != null)
+      JigsawPicture(
+        c.photoAsset!,
+        c.name,
+        'places',
+        nameAr: c.nameAr,
+        nameEn: c.nameEn,
+      ),
 ];
 
 /// Missing cultural categories: placeholder artwork until licensed
@@ -167,26 +207,36 @@ const culturePlaceholders = <JigsawPicture>[
     'assets/culture/clothes.png',
     'جلوبەرگی کوردی (بەم زووانە)',
     'culture',
+    nameAr: 'الملابس الكردية (قريباً)',
+    nameEn: 'Kurdish Clothes (coming soon)',
   ),
   JigsawPicture(
     'assets/culture/dengbej.png',
     'دەنگبێژ (بەم زووانە)',
     'culture',
+    nameAr: 'المغني الشعبي (قريباً)',
+    nameEn: 'Dengbej (coming soon)',
   ),
   JigsawPicture(
     'assets/culture/halparke.png',
     'هەڵپەڕکێ (بەم زووانە)',
     'culture',
+    nameAr: 'رقصة هلبركي (قريباً)',
+    nameEn: 'Halparke (coming soon)',
   ),
   JigsawPicture(
     'assets/culture/food.png',
     'خواردنی کوردی (بەم زووانە)',
     'culture',
+    nameAr: 'الطعام الكردي (قريباً)',
+    nameEn: 'Kurdish Food (coming soon)',
   ),
   JigsawPicture(
     'assets/culture/crafts.png',
     'دەستڕەنگینی (بەم زووانە)',
     'culture',
+    nameAr: 'الحرف اليدوية (قريباً)',
+    nameEn: 'Handicrafts (coming soon)',
   ),
 ];
 
@@ -408,7 +458,7 @@ class _JigsawPageState extends State<JigsawPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${pic.name} • ${locNum(_placed.length, lang)}/${locNum(_pieces, lang)}',
+                        '${pic.nameFor(lang.code)} • ${locNum(_placed.length, lang)}/${locNum(_pieces, lang)}',
                         style: const TextStyle(color: _gold, fontSize: 17),
                       ),
                     ),

@@ -21,13 +21,18 @@ build to Google Play):
    `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 3. DONE 26 December 2026: HeDi pasted the prepared workflow into
    `.github/workflows/android.yml` and added all four secrets; signed
-   build test-85 verified (cert CN=Hedi Haji). A newer prepared
-   workflow in `docs/android-workflow-for-paste.yml` adds the Play AAB
-   build + auto-incrementing versionCode and still needs HeDi to paste
-   it over `.github/workflows/android.yml` (Muse cannot push workflow
-   files). It decodes `ANDROID_KEYSTORE_BASE64` to a temp path and
-   passes the signing env to the build; without the secret it warns
-   and the build stays debug-signed (test only).
+   build test-85 verified (cert CN=Hedi Haji). The live workflow
+   builds the Play AAB + APK with auto-incrementing versionCode
+   (`--build-number=run_number`) and publishes both with `.sha256`.
+   A further prepared workflow in `docs/android-workflow-for-paste.yml`
+   (26 December 2026, Devin round 4) makes CI fail if any signing
+   secret is missing, instead of warning and debug-signing; HeDi
+   still needs to paste that whole file over
+   `.github/workflows/android.yml` (Muse cannot push workflow
+   files). The matching gradle guard is already in
+   `android/app/build.gradle.kts`: with `REQUIRE_RELEASE_SIGNING=true`
+   a release build throws instead of falling back to the debug key;
+   local builds without that env keep the debug fallback.
 4. Enable Play App Signing in Play Console on first upload.
 5. Never commit the keystore or passwords to the repo
    (`.gitignore` already blocks `*.jks`, `*.keystore`, `key.properties`).

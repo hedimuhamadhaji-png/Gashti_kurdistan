@@ -46,8 +46,27 @@ android {
         release {
             // Use the real key when secrets are present; debug key
             // only as a local/test fallback (never for Play upload).
+            // CI sets REQUIRE_RELEASE_SIGNING=true (see
+            // docs/android-workflow-for-paste.yml): then a release
+            // build FAILS instead of silently debug-signing when the
+            // keystore secrets are missing.
+            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (System.getenv("REQUIRE_RELEASE_SIGNING") == "true" &&
+                (keystorePath.isNullOrBlank() ||
+                    System.getenv("ANDROID_KEYSTORE_PASSWORD").isNullOrBlank() ||
+                    System.getenv("ANDROID_KEY_ALIAS").isNullOrBlank() ||
+                    System.getenv("ANDROID_KEY_PASSWORD").isNullOrBlank())
+            ) {
+                throw GradleException(
+                    "REQUIRE_RELEASE_SIGNING=true but release signing " +
+                        "secrets are missing (ANDROID_KEYSTORE_PATH / " +
+                        "ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / " +
+                        "ANDROID_KEY_PASSWORD). Refusing to produce a " +
+                        "debug-signed release build."
+                )
+            }
             signingConfig =
-                if (!System.getenv("ANDROID_KEYSTORE_PATH").isNullOrBlank()) {
+                if (!keystorePath.isNullOrBlank()) {
                     signingConfigs.getByName("release")
                 } else {
                     signingConfigs.getByName("debug")

@@ -176,43 +176,65 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = <Widget>[
-      HomePage(onOpen: (i) => setState(() => _index = i)),
-      const LevelsPage(),
-      const RewardsPage(),
-      const LeadersPage(),
-      const AccountPage(),
-    ];
-    return Scaffold(
-      body: SafeArea(child: pages[_index]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        backgroundColor: const Color(0xFF0E2A1E),
-        indicatorColor: kGold,
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home),
-            label: S(AppStore.instance.lang).home,
+    // Listen to the store: bottom-nav labels must refresh when the
+    // language changes in Settings (the shell itself is const, so a
+    // MaterialApp rebuild alone never rebuilds this page).
+    return ListenableBuilder(
+      listenable: AppStore.instance,
+      builder: (context, _) {
+        final pages = <Widget>[
+          HomePage(onOpen: (i) => setState(() => _index = i)),
+          const LevelsPage(),
+          const RewardsPage(),
+          LeadersPage(
+            onReviewMistakes:
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder:
+                        (_) => Directionality(
+                          textDirection:
+                              AppStore.instance.lang.isRtl
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
+                          child: const ReviewMistakesPage(),
+                        ),
+                  ),
+                ),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.extension),
-            label: S(AppStore.instance.lang).levels,
+          const AccountPage(),
+        ];
+        return Scaffold(
+          body: SafeArea(child: pages[_index]),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (i) => setState(() => _index = i),
+            backgroundColor: const Color(0xFF0E2A1E),
+            indicatorColor: kGold,
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.home),
+                label: S(AppStore.instance.lang).home,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.extension),
+                label: S(AppStore.instance.lang).levels,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.card_giftcard),
+                label: S(AppStore.instance.lang).rewards,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.emoji_events),
+                label: S(AppStore.instance.lang).leaders,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.person),
+                label: S(AppStore.instance.lang).account,
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.card_giftcard),
-            label: S(AppStore.instance.lang).rewards,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.emoji_events),
-            label: S(AppStore.instance.lang).leaders,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person),
-            label: S(AppStore.instance.lang).account,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -753,7 +775,7 @@ class _HomePageState extends State<HomePage> {
                   store.lang.isRtl ? Icons.chevron_left : Icons.chevron_right,
                   color: kCream,
                 ),
-                onTap: () => go(const QuizPage(reviewOnly: true)),
+                onTap: () => go(const ReviewMistakesPage()),
               ),
             ),
           ),
@@ -795,17 +817,19 @@ class _HomePageState extends State<HomePage> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final x in [
-                        'ڕۆژ١ ٢٠🪙',
-                        'ڕۆژ٢ ٣٠🪙',
-                        'ڕۆژ٣ ١💡',
-                        'ڕۆژ٤ ٥٠🪙',
-                        'ڕۆژ٥ ٢💡',
-                        'ڕۆژ٦ ٨٠🪙',
-                        'ڕۆژ٧ ١٥٠🪙 ٣💡',
-                      ])
+                      for (var d = 1; d <= 7; d++)
                         ActionChip(
-                          label: Text(x),
+                          label: Text(dailyRewardChip(d, store.lang)),
+                          backgroundColor:
+                              d == store.checkInRewardPosition(DateTime.now())
+                                  ? kGold
+                                  : null,
+                          labelStyle: TextStyle(
+                            color:
+                                d == store.checkInRewardPosition(DateTime.now())
+                                    ? Colors.black
+                                    : kCream,
+                          ),
                           onPressed: () => go(const DailyCheckinPage()),
                         ),
                     ],
@@ -840,10 +864,13 @@ class _HomePageState extends State<HomePage> {
                     runSpacing: 8,
                     children: [
                       for (final x in [
-                        ('none', '🔇 بێ مۆسیقا'),
-                        ('blwer', '🪈 بلوێر'),
-                        ('shamshal', '🎶 شمشاڵ'),
-                        ('santur', '🪕 سەنتوور'),
+                        (
+                          'none',
+                          tr('🔇 بێ مۆسیقا', '🔇 بلا موسيقى', '🔇 No music'),
+                        ),
+                        ('blwer', tr('🪈 بلوێر', '🪈 بلوير', '🪈 Blwer')),
+                        ('shamshal', tr('🎶 شمشاڵ', '🎶 شمشال', '🎶 Shamshal')),
+                        ('santur', tr('🪕 سەنتوور', '🪕 سنتور', '🪕 Santur')),
                       ])
                         ChoiceChip(
                           label: Text(x.$2),
@@ -858,7 +885,11 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const Divider(height: 28),
                   Text(
-                    'پێشکەوتن ${locNum(store.completedLevels.length, store.lang)} / ١٠٠٠',
+                    tr(
+                      'پێشکەوتن ${locNum(store.completedLevels.length, store.lang)} / ${locNum(1000, store.lang)}',
+                      'التقدم ${locNum(store.completedLevels.length, store.lang)} / ${locNum(1000, store.lang)}',
+                      'Progress ${store.completedLevels.length} / 1000',
+                    ),
                     style: const TextStyle(color: kGold, fontSize: 18),
                   ),
                   const SizedBox(height: 6),
@@ -868,9 +899,13 @@ class _HomePageState extends State<HomePage> {
                     backgroundColor: Colors.white12,
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    '🧩 چۆن یاری دەکەیت؟\n١. ئاستی سەختی هەڵبژێرە: ئاسان، مامناوەند، قورس.\n٢. جۆری یاری هەڵبژێرە.\n٣. وێنەکە تەواو بکە یان وەڵامی ڕاست بدەرەوە — ئەستێرە و دراو کۆبکەرەوە!',
-                    style: TextStyle(color: Colors.white70, height: 1.6),
+                  Text(
+                    tr(
+                      '🧩 چۆن یاری دەکەیت؟\n١. ئاستی سەختی هەڵبژێرە: ئاسان، مامناوەند، قورس.\n٢. جۆری یاری هەڵبژێرە.\n٣. وێنەکە تەواو بکە یان وەڵامی ڕاست بدەرەوە — ئەستێرە و دراو کۆبکەرەوە!',
+                      '🧩 كيف تلعب؟\n١. اختر الصعوبة: سهل، متوسط، صعب.\n٢. اختر نوع اللعبة.\n٣. أكمل الصورة أو أجب إجابة صحيحة — واجمع النجوم والعملات!',
+                      '🧩 How to play?\n1. Choose a difficulty: easy, medium, hard.\n2. Choose a game type.\n3. Complete the picture or answer correctly — collect stars and coins!',
+                    ),
+                    style: const TextStyle(color: Colors.white70, height: 1.6),
                   ),
                 ],
               ),
@@ -1758,7 +1793,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
             ),
             const SizedBox(height: 10),
             Text(
-              ku(_picture.info),
+              loc(_picture.info, AppStore.instance.lang),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white70),
             ),
@@ -1941,7 +1976,11 @@ class _QuizPageState extends State<QuizPage> {
               children: [
                 const Text('🎉', style: TextStyle(fontSize: 56)),
                 Text(
-                  'ئەنجامەکەت: ${kuNum(_score)} لە ${kuNum(_session!.length)}',
+                  tr(
+                    'ئەنجامەکەت: ${locNum(_score, AppStore.instance.lang)} لە ${locNum(_session!.length, AppStore.instance.lang)}',
+                    'نتيجتك: ${locNum(_score, AppStore.instance.lang)} من ${locNum(_session!.length, AppStore.instance.lang)}',
+                    'Your score: $_score of ${_session!.length}',
+                  ),
                   style: const TextStyle(fontSize: 24, color: kCream),
                 ),
                 const SizedBox(height: 16),
@@ -1960,7 +1999,32 @@ class _QuizPageState extends State<QuizPage> {
                           ),
                         ),
                     label: Text(
-                      'دووبارەکردنەوەی هەڵەکان (${kuNum(AppStore.instance.missedKeys('quiz').length)})',
+                      tr(
+                        'دووبارەکردنەوەی هەڵەکان (${locNum(AppStore.instance.missedKeys('quiz').length, AppStore.instance.lang)})',
+                        'مراجعة الأخطاء (${locNum(AppStore.instance.missedKeys('quiz').length, AppStore.instance.lang)})',
+                        'Review mistakes (${AppStore.instance.missedKeys('quiz').length})',
+                      ),
+                    ),
+                  ),
+                ],
+                if (AppStore.instance.missedKeys('album').isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.photo_library),
+                    onPressed:
+                        () => Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder:
+                                (_) =>
+                                    const AlbumMiniQuizPage(reviewOnly: true),
+                          ),
+                        ),
+                    label: Text(
+                      tr(
+                        'هەڵەکانی ئەلبووم (${locNum(AppStore.instance.missedKeys('album').length, AppStore.instance.lang)})',
+                        'أخطاء الألبوم (${locNum(AppStore.instance.missedKeys('album').length, AppStore.instance.lang)})',
+                        'Album mistakes (${AppStore.instance.missedKeys('album').length})',
+                      ),
                     ),
                   ),
                 ],
@@ -2096,10 +2160,8 @@ class _AlbumPageState extends State<AlbumPage> {
   Widget build(BuildContext context) {
     return DataBuilder(
       builder: (data) {
-        final cards =
-            data.album
-                .where((c) => _search.isEmpty || c.name.contains(_search))
-                .toList();
+        // Search matches Kurdish, Arabic and English names.
+        final cards = data.album.where((c) => c.matchesName(_search)).toList();
         // Lazy sliver grid: only visible cards (of 266) are built and
         // their photos decoded, instead of a shrink-wrapped grid
         // building and decoding every card up front.

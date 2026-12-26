@@ -312,7 +312,50 @@ class AppStore extends ChangeNotifier {
     _save();
   }
 
-  /// Daily check-in. Returns true (and +50 coins) only once per day.
+  /// Advertised 7-day check-in reward calendar (home chips, check-in
+  /// page and the actual grant all read this one table):
+  /// day 1: 20 coins, 2: 30 coins, 3: 1 hint, 4: 50 coins,
+  /// 5: 2 hints, 6: 80 coins, 7: 150 coins + 3 hints, then it repeats.
+  static const dailyRewards = <({int coins, int hints})>[
+    (coins: 20, hints: 0),
+    (coins: 30, hints: 0),
+    (coins: 0, hints: 1),
+    (coins: 50, hints: 0),
+    (coins: 0, hints: 2),
+    (coins: 80, hints: 0),
+    (coins: 150, hints: 3),
+  ];
+
+  /// Reward for streak day [streakDay] (1-based; cycles every 7 days).
+  static ({int coins, int hints}) rewardForStreakDay(int streakDay) =>
+      dailyRewards[(streakDay - 1) % dailyRewards.length];
+
+  /// Position (1..7) in the reward calendar of the check-in on [day]:
+  /// today's granted position if already checked in, otherwise the
+  /// position checking in today would earn (grace day included).
+  int checkInRewardPosition(DateTime day) {
+    day = DateTime(day.year, day.month, day.day);
+    final int streakDay;
+    if (checkedIn(day)) {
+      streakDay = streak(day);
+    } else if (checkedIn(day.subtract(const Duration(days: 1)))) {
+      streakDay = streak(day.subtract(const Duration(days: 1))) + 1;
+    } else if (checkedIn(day.subtract(const Duration(days: 2)))) {
+      // Grace: yesterday missed, day before checked in — streak lives.
+      streakDay = streak(day.subtract(const Duration(days: 2))) + 1;
+    } else {
+      streakDay = 1;
+    }
+    return (streakDay - 1) % dailyRewards.length + 1;
+  }
+
+  /// Reward checking in on [day] earns (or earned, if already done).
+  ({int coins, int hints}) checkInReward(DateTime day) =>
+      dailyRewards[checkInRewardPosition(day) - 1];
+
+  /// Daily check-in. Returns true only once per day, granting the
+  /// advertised escalating reward for this streak day (coins and/or
+  /// hints from [dailyRewards]).
   bool checkIn(DateTime day) {
     day = DateTime(day.year, day.month, day.day);
     if (!checkinDays.add(dayKey(day))) return false;
@@ -324,7 +367,9 @@ class AppStore extends ChangeNotifier {
         checkinDays.contains(dayKey(before))) {
       graceDays.add(dayKey(yesterday));
     }
-    coins += 50;
+    final reward = rewardForStreakDay(streak(day));
+    coins += reward.coins;
+    hints += reward.hints;
     recordActivity(day);
     onSync?.call('checkin', {'day': dayKey(day)});
     notifyListeners();
@@ -507,11 +552,8 @@ class S {
   String get soundOff => _pick('دەنگ ناچالاکە', 'الصوت صامت', 'Sound off');
   String get listen => _pick('گوێ بگرە', 'استمع', 'Listen');
   String get stop => _pick('بوەستە', 'إيقاف', 'Stop');
-  String get voiceSoon => _pick(
-    'دەنگ بەم زووانە دێت',
-    'الصوت قادم قريباً',
-    'Voice coming soon',
-  );
+  String get voiceSoon =>
+      _pick('دەنگ بەم زووانە دێت', 'الصوت قادم قريباً', 'Voice coming soon');
   String get searchHint =>
       _pick('گەڕان بە ناو…', 'ابحث بالاسم…', 'Search by name…');
   String get quizTitle =>
@@ -549,6 +591,35 @@ String tr(String ku, String ar, String en) =>
 String loc(Map<String, dynamic>? m, AppLang lang) {
   if (m == null) return '';
   return (m[lang.code] ?? m['ku'] ?? '') as String;
+}
+
+/// Chip label for reward-calendar day [position] (1..7), e.g.
+/// 'ڕۆژ١ ٢٠🪙', 'Day 3 1💡', 'Day 7 150🪙 3💡'.
+String dailyRewardChip(int position, AppLang lang) {
+  final r = AppStore.dailyRewards[position - 1];
+  final day = S(lang).pick(
+    'ڕۆژ${locNum(position, lang)}',
+    'يوم ${locNum(position, lang)}',
+    'Day $position',
+  );
+  final parts = [
+    if (r.coins > 0) '${locNum(r.coins, lang)}🪙',
+    if (r.hints > 0) '${locNum(r.hints, lang)}💡',
+  ];
+  return '$day ${parts.join(' ')}';
+}
+
+/// Grant text for a check-in reward, e.g. '+٢٠ دراو', '+1 hint',
+/// '+١٥٠ دراو +٣ ئاماژە'.
+String dailyRewardText(({int coins, int hints}) r, AppLang lang) {
+  final parts = [
+    if (r.coins > 0)
+      '+${locNum(r.coins, lang)} ${S(lang).pick('دراو', 'عملة', 'coins')}',
+    if (r.hints > 0)
+      '+${locNum(r.hints, lang)} '
+          '${S(lang).pick('ئاماژە', 'تلميح', r.hints == 1 ? 'hint' : 'hints')}',
+  ];
+  return parts.join(' ');
 }
 
 /// Numerals: Eastern Arabic for ku/ar, Western for English.
