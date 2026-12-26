@@ -63,6 +63,16 @@
   "bytes": 175908
  },
  {
+  "file": "assets/pictures/album.webp",
+  "checked": "2026-12-26",
+  "kind": "own-illustration",
+  "author": "Hedi Haji / Kurd Journey project",
+  "licence": "Own work — generated for this project",
+  "source": "Generated for Kurd Journey on 2026-12-26 for the home screen album card",
+  "note": "Resized to 720x720 WebP from the generated original.",
+  "bytes": 66354
+ },
+ {
   "file": "assets/pictures/amadiya.webp",
   "checked": "2026-12-23",
   "kind": "wikimedia-commons",
@@ -291,6 +301,16 @@
   "bytes": 166066
  },
  {
+  "file": "assets/pictures/levels.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen levels card",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 104828
+ },
+ {
   "file": "assets/pictures/mardin.webp",
   "checked": "2026-12-23",
   "kind": "wikimedia-commons",
@@ -338,6 +358,16 @@
   "via": "manual-commons",
   "note": "Cropped/resized and re-encoded to WebP for the app.",
   "bytes": 256468
+ },
+ {
+  "file": "assets/pictures/quiz.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen questions card",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 67496
  },
  {
   "file": "assets/pictures/rawandiz.webp",
@@ -403,6 +433,16 @@
   "via": "commons-search",
   "note": "Cropped/resized and re-encoded to WebP for the app.",
   "bytes": 97784
+ },
+ {
+  "file": "assets/pictures/word.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen word game card",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 60974
  },
  {
   "file": "assets/pictures/zagros.webp",

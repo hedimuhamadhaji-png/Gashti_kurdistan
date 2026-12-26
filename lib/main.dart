@@ -317,15 +317,15 @@ class _HomePageState extends State<HomePage> {
           '١٠٠٠ مستوى - ١٠ فصول',
           '1000 levels - 10 chapters',
         ),
-        image: 'assets/pictures/kirkuk-citadel.webp',
-        alignment: Alignment.center,
+        image: 'assets/pictures/levels.webp',
+        alignment: const Alignment(0, -0.3),
         onTap: () => widget.onOpen(1),
       ),
       _HomeCardData(
         title: tr('پرسیار و وەڵام', 'الأسئلة والأجوبة', 'Questions & Answers'),
         subtitle: tr('٥٩٧ پرسیار', '٥٩٧ سؤالاً', '597 questions'),
-        image: 'assets/pictures/shanidar.webp',
-        alignment: const Alignment(0, -0.4),
+        image: 'assets/pictures/quiz.webp',
+        alignment: const Alignment(0, -0.3),
         onTap: () => go(const QuizPage()),
       ),
       _HomeCardData(
@@ -364,7 +364,8 @@ class _HomePageState extends State<HomePage> {
       _HomeCardData(
         title: tr('یاریی وشە', 'لعبة الكلمات', 'Word Game'),
         subtitle: tr('پیتەکان ڕێک بخە', 'رتّب الحروف', 'Arrange the letters'),
-        icon: Icons.abc,
+        image: 'assets/pictures/word.webp',
+        alignment: const Alignment(0, -0.1),
         onTap: () => go(const WordPage()),
       ),
     ];
@@ -373,7 +374,7 @@ class _HomePageState extends State<HomePage> {
       _HomeCardData(
         title: tr('ئەلبووم', 'الألبوم', 'Album'),
         subtitle: tr('٢٦٦ کارت', '٢٦٦ بطاقة', '266 cards'),
-        image: 'assets/pictures/amadiya.webp',
+        image: 'assets/pictures/album.webp',
         alignment: const Alignment(0, -0.4),
         onTap: () => go(const AlbumPage()),
       ),
@@ -993,16 +994,14 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// One home card's content. Exactly one of [image], [icon] or
-/// [silhouette] is set; icon/silhouette cards are the clean
-/// dark-green fallback for subjects with no photo in the project.
+/// One home card's content: a photo, or the map [silhouette]
+/// on the dark-green background.
 class _HomeCardData {
   const _HomeCardData({
     required this.title,
     required this.subtitle,
     required this.onTap,
     this.image,
-    this.icon,
     this.silhouette = false,
     this.alignment = Alignment.center,
   });
@@ -1010,7 +1009,6 @@ class _HomeCardData {
   final String subtitle;
   final VoidCallback onTap;
   final String? image;
-  final IconData? icon;
   final bool silhouette;
   final Alignment alignment;
 }
@@ -1062,7 +1060,7 @@ class _PressScaleState extends State<_PressScale> {
   }
 }
 
-/// Shared photo/icon card: radius 24, one overlay everywhere
+/// Shared photo card: radius 24, one overlay everywhere
 /// (transparent at 40% height to black at 85% opacity at the
 /// bottom), bold cream 1-line title, cream-75% 1-line subtitle.
 class _HomePhotoCard extends StatelessWidget {
@@ -1072,7 +1070,6 @@ class _HomePhotoCard extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.image,
-    this.icon,
     this.silhouette = false,
     this.alignment = Alignment.center,
     this.titleSize = 20,
@@ -1084,7 +1081,6 @@ class _HomePhotoCard extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final String? image;
-  final IconData? icon;
   final bool silhouette;
   final Alignment alignment;
   final double titleSize;
@@ -1133,11 +1129,7 @@ class _HomePhotoCard extends StatelessWidget {
                               ? const CustomPaint(
                                 painter: _KurdistanSilhouettePainter(),
                               )
-                              : Icon(
-                                icon,
-                                size: 72,
-                                color: kCream.withValues(alpha: 0.9),
-                              ),
+                              : null,
                     ),
                   const DecoratedBox(
                     decoration: BoxDecoration(
@@ -1232,7 +1224,6 @@ class _HomeCardTile extends StatelessWidget {
           title: data.title,
           subtitle: data.subtitle,
           image: data.image,
-          icon: data.icon,
           silhouette: data.silhouette,
           alignment: data.alignment,
           onTap: data.onTap,
