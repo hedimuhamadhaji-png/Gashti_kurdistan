@@ -238,7 +238,7 @@ class _DataBuilderState extends State<DataBuilder> {
       future: _future,
       builder: (context, snap) {
         if (snap.hasError) {
-          return Center(child: Text('هەڵە: ${snap.error}'));
+          return Center(child: Text('${tr('هەڵە','خطأ','Error')}: ${snap.error}'));
         }
         if (!snap.hasData) {
           return const Center(child: CircularProgressIndicator(color: kGold));
@@ -1553,9 +1553,9 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
                       });
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                           content: Text(
-                            'سەیرکردنی خۆڕایی نەماوە — ئاماژە بەکاربهێنە',
+                            tr('سەیرکردنی خۆڕایی نەماوە — ئاماژە بەکاربهێنە','انتهت النظرات المجانية — استخدم تلميحاً','No free peeks left — use a hint'),
                           ),
                         ),
                       );
@@ -1576,9 +1576,9 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
                 setState(() => _peek = true);
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text(
-                      'ئاماژەت نەماوە — بە دراوی یاری لە بەشی خەڵاتەکان وەریبگرە',
+                      tr('ئاماژەت نەماوە — بە دراوی یاری لە بەشی خەڵاتەکان وەریبگرە','لا تلميحات متبقية — احصل عليها بعملات اللعبة من قسم المكافآت','No hints left — get more with game coins in Rewards'),
                     ),
                   ),
                 );

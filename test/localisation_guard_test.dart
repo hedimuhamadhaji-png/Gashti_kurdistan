@@ -76,4 +76,18 @@ void main() {
       expect(File(p).lengthSync(), greaterThan(100), reason: p);
     }
   });
+
+  test('no hardcoded Kurdish snackbars/error prefix in main.dart', () {
+    final lines = File('lib/main.dart').readAsLinesSync();
+    for (final needle in [
+      'سەیرکردنی خۆڕایی نەماوە',
+      'ئاماژەت نەماوە',
+      "Text('هەڵە:",
+    ]) {
+      for (final line in lines.where((l) => l.contains(needle))) {
+        expect(line.contains('tr('), isTrue,
+            reason: 'hardcoded Kurdish string: $line');
+      }
+    }
+  });
 }

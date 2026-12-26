@@ -1,7 +1,11 @@
-# PREPARED WORKFLOW FOR HEDI TO PASTE into .github/workflows/android.yml
-# (Muse cannot push workflow files.) Adds keystore decode from
-# ANDROID_KEYSTORE_BASE64 secret + signing env. Until pasted, CI
-# release builds are debug-signed test builds only.
+# UPDATED WORKFLOW FOR HEDI TO PASTE into .github/workflows/android.yml
+# (Muse cannot push workflow files.) Changes vs the live workflow:
+#  - builds an Android App Bundle (.aab) for Google Play, not only APK
+#  - --build-number=${{ github.run_number }} so versionCode auto-increments
+#    on every CI run (Play rejects a repeated versionCode)
+#  - publishes APK + AAB, each with its .sha256, in the GitHub release
+# Signing secrets are already added (26 December 2026) and the previous
+# workflow was already pasted; this paste only adds AAB + versionCode.
 name: Android build
 on:
   workflow_dispatch:
@@ -42,20 +46,26 @@ jobs:
           else
             echo "::warning::No ANDROID_KEYSTORE_BASE64 secret - release build will be DEBUG-signed (test only, never upload to Play)."
           fi
-      - name: Build release APK
+      - name: Build release APK and AAB
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release --build-number=${{ github.run_number }}
+          flutter build appbundle --release --build-number=${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
-          name: geshti-kurdistan-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-      - name: Publish test APK as release
+          name: geshti-kurdistan-android
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+      - name: Publish test APK and AAB as release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk geshti-kurdistan-test.apk
+          cp build/app/outputs/bundle/release/app-release.aab geshti-kurdistan.aab
           sha256sum geshti-kurdistan-test.apk > geshti-kurdistan-test.apk.sha256
-          gh release create "test-${{ github.run_number }}" geshti-kurdistan-test.apk geshti-kurdistan-test.apk.sha256 --title "Kurd Journey test APK" --notes "Test build for Hedi Haji."
+          sha256sum geshti-kurdistan.aab > geshti-kurdistan.aab.sha256
+          gh release create "test-${{ github.run_number }}" geshti-kurdistan-test.apk geshti-kurdistan-test.apk.sha256 geshti-kurdistan.aab geshti-kurdistan.aab.sha256 --title "Kurd Journey test build ${{ github.run_number }}" --notes "Test build for Hedi Haji. Upload geshti-kurdistan.aab to Google Play closed testing."

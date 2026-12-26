@@ -19,8 +19,12 @@ build to Google Play):
    these secrets: `ANDROID_KEYSTORE_BASE64` (the keystore file
    itself, base64), `ANDROID_KEYSTORE_PASSWORD`,
    `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-3. Paste the whole prepared workflow `docs/android-workflow-for-paste.yml`
-   into `.github/workflows/android.yml` (Muse cannot push workflow
+3. DONE 26 December 2026: HeDi pasted the prepared workflow into
+   `.github/workflows/android.yml` and added all four secrets; signed
+   build test-85 verified (cert CN=Hedi Haji). A newer prepared
+   workflow in `docs/android-workflow-for-paste.yml` adds the Play AAB
+   build + auto-incrementing versionCode and still needs HeDi to paste
+   it over `.github/workflows/android.yml` (Muse cannot push workflow
    files). It decodes `ANDROID_KEYSTORE_BASE64` to a temp path and
    passes the signing env to the build; without the secret it warns
    and the build stays debug-signed (test only).

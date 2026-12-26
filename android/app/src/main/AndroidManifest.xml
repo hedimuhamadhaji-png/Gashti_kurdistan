@@ -1,7 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Backup disabled: all data stays on this device only, matching
          the in-app privacy policy. Delete/uninstall removes it. -->
-    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No INTERNET permission: the app makes no network calls (offline,
+         collects nothing). Re-add only when a real online/ads backend ships,
+         and update the Play Data safety form at the same time. -->
     <application
         android:label="Kurd Journey"
         android:name="${applicationName}"
