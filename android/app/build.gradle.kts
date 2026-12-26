@@ -27,7 +27,7 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         ndk {
-            debugSymbolLevel = "none"
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 
@@ -47,10 +47,9 @@ android {
     }
     buildTypes {
         release {
-            // No native debug symbols in the bundle: they added
-            // ~27 MB to the AAB (66 MB total) and are not needed
-            // for Play closed testing. Keeps the signed AAB
-            // under 50 MB for upload.
+            // arm64 + 32-bit ARM only (no x86_64 emulator libs):
+            // drops ~18 MB so the signed AAB is under 50 MB
+            // for Play upload. Real phones are ARM.
             // Use the real key when secrets are present; debug key
             // only as a local/test fallback (never for Play upload).
             // CI sets REQUIRE_RELEASE_SIGNING=true (see
