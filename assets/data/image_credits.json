@@ -112,6 +112,16 @@
   "bytes": 307568
  },
  {
+  "file": "assets/pictures/continue.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen continue hero",
+  "note": "Resized to 960x604 WebP from the supplied original.",
+  "bytes": 150548
+ },
+ {
   "file": "assets/pictures/daf.webp",
   "checked": "2026-12-23",
   "kind": "wikimedia-commons",

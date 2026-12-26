@@ -522,8 +522,8 @@ class _HomePageState extends State<HomePage> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: _HomePhotoCard(
             height: 220,
-            image: 'assets/pictures/erbil-citadel.webp',
-            alignment: const Alignment(0, -0.35),
+            image: 'assets/pictures/continue.webp',
+            alignment: const Alignment(0, -0.2),
             title: tr('بەردەوام بە', 'تابع', 'Continue'),
             subtitle: tr(
               'ئاستی ${locNum(currentLevel, store.lang)}',
