@@ -84,9 +84,12 @@ void main() {
       'ئاماژەت نەماوە',
       "Text('هەڵە:",
     ]) {
-      for (final line in lines.where((l) => l.contains(needle))) {
-        expect(line.contains('tr('), isTrue,
-            reason: 'hardcoded Kurdish string: $line');
+      for (var i = 0; i < lines.length; i++) {
+        if (!lines[i].contains(needle)) continue;
+        // dart format may split tr( onto the line above the string.
+        final window = lines.sublist(i > 0 ? i - 1 : i, i + 1).join();
+        expect(window.contains('tr('), isTrue,
+            reason: 'hardcoded Kurdish string: ${lines[i]}');
       }
     }
   });
