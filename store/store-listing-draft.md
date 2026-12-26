@@ -16,8 +16,7 @@ Kurd Journey
 ## Full description (ku)
 Kurd Journey یارییەکی پەزڵی کوردییە بە وێنەی شوێنە بەناوبانگەکانی
 کوردستان: ١٠٠٠ ئاست، پەزڵی جیگسۆی ڕاستەقینە بە ٢٦٩ وێنەی کلتووری و
-شارەکان، ٥٩٧ پرسیاری کلتوور و مێژوو، ئەلبوومی ٢٦٦ کارت بە دەنگی کوردی،
-٢٠ بابەتی مێژوویی بە دەنگ، دامەی کوردی، یاری بیرەوەری و وشە، پەزڵی
+شارەکان، ٥٩٧ پرسیاری کلتوور و مێژوو، ئەلبوومی ٢٦٦ کارت، ٢٠ بابەتی مێژوویی (دەنگ بەم زووانە دێت)، دامەی کوردی، یاری بیرەوەری و وشە، پەزڵی
 ڕۆژانە و نەخشەی کوردستان. بە کوردی، عەرەبی و ئینگلیزی، بەبێ ئینتەرنێت
 کاردەکات.
 
@@ -25,7 +24,7 @@ Kurd Journey یارییەکی پەزڵی کوردییە بە وێنەی شوێن
 Kurd Journey is a Kurdish puzzle game with pictures of Kurdistan's
 famous places: 1000 levels, a true jigsaw mode with 269 cultural and
 city pictures, 597 culture and history questions, a 266-card album with
-Kurdish voice narration, 20 history articles with audio, Kurdish dama,
+20 history articles (voice coming soon), Kurdish dama,
 memory and word games, a daily puzzle and a map of Kurdistan. In
 Kurdish, Arabic and English, works offline.
 

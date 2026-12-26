@@ -304,7 +304,7 @@ class _HomePageState extends State<HomePage> {
       ],
       [
         tr('ئەلبوومی کوردستان','ألبوم كردستان','Kurdistan Album'),
-        tr('٢٦٦ کارت بە دەنگەوە','٢٦٦ بطاقة بصوت','266 voiced cards'),
+        tr('٢٦٦ کارت • دەنگ بەم زووانە دێت','٢٦٦ بطاقة • الصوت قادم قريباً','266 cards • voice coming soon'),
         'assets/pictures/amadiya.webp',
         () => go(const AlbumPage()),
       ],
@@ -322,7 +322,7 @@ class _HomePageState extends State<HomePage> {
       ],
       [
         tr('مێژووی کوردی','التاريخ الكردي','Kurdish History'),
-        tr('٢٠ بابەت بە دەنگەوە','٢٠ موضوعاً بصوت','20 voiced topics'),
+        tr('٢٠ بابەت • دەنگ بەم زووانە دێت','٢٠ موضوعاً • الصوت قادم قريباً','20 topics • voice coming soon'),
         'assets/pictures/lalish.webp',
         () => go(const HistoryPage()),
       ],
@@ -2016,35 +2016,18 @@ class _AlbumPageState extends State<AlbumPage> {
   }
 }
 
-/// Play/stop this card's Kurdish narration from its batch MP3.
+/// Narration removed for now (HeDi, 26 December 2026): voices return in a
+/// later update, so show a coming-soon label instead of playback.
 class _CardListenButton extends StatelessWidget {
   const _CardListenButton({required this.order});
   final int order;
 
   @override
   Widget build(BuildContext context) {
-    final t = S(AppStore.instance.lang);
-    return FutureBuilder<CardAudio?>(
-      future: CardAudioPlayer.forAlbumOrder(order),
-      builder: (context, snap) {
-        final card = snap.data;
-        if (card == null) return const SizedBox.shrink();
-        return StreamBuilder<String?>(
-          stream: CardAudioPlayer.instance.changes,
-          builder: (context, playing) {
-            final isPlaying = CardAudioPlayer.instance.playingCode == card.code;
-            return FilledButton.icon(
-              onPressed:
-                  () =>
-                      isPlaying
-                          ? CardAudioPlayer.instance.stop()
-                          : CardAudioPlayer.instance.play(card),
-              icon: Icon(isPlaying ? Icons.stop : Icons.play_arrow),
-              label: Text(isPlaying ? t.stop : t.listen),
-            );
-          },
-        );
-      },
+    return FilledButton.icon(
+      onPressed: null,
+      icon: const Icon(Icons.volume_up),
+      label: Text(S(AppStore.instance.lang).voiceSoon),
     );
   }
 }
@@ -2176,41 +2159,10 @@ class HistoryArticlePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          FutureBuilder<String?>(
-            future: HistoryAudio.assetFor(article.id),
-            builder:
-                (context, snap) => StreamBuilder<String?>(
-                  stream: HistoryAudioPlayer.instance.changes,
-                  builder: (context, playing) {
-                    final isPlaying =
-                        HistoryAudioPlayer.instance.playingId == article.id;
-                    return FilledButton.icon(
-                      onPressed: () async {
-                        final asset = snap.data;
-                        if (asset == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                S(AppStore.instance.lang).voiceSoon,
-                              ),
-                            ),
-                          );
-                        } else {
-                          await HistoryAudioPlayer.instance.toggle(
-                            article.id,
-                            asset,
-                          );
-                        }
-                      },
-                      icon: Icon(isPlaying ? Icons.stop : Icons.volume_up),
-                      label: Text(
-                        isPlaying
-                            ? 'وەستاندن'
-                            : S(AppStore.instance.lang).listen,
-                      ),
-                    );
-                  },
-                ),
+          FilledButton.icon(
+            onPressed: null,
+            icon: const Icon(Icons.volume_up),
+            label: Text(S(AppStore.instance.lang).voiceSoon),
           ),
           const SizedBox(height: 12),
           for (final paragraph

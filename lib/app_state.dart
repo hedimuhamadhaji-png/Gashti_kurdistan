@@ -508,9 +508,9 @@ class S {
   String get listen => _pick('گوێ بگرە', 'استمع', 'Listen');
   String get stop => _pick('بوەستە', 'إيقاف', 'Stop');
   String get voiceSoon => _pick(
-    'دەنگی مێژوو بەم زووانە دێت',
-    'صوت التاريخ قادم قريباً',
-    'History voice coming soon',
+    'دەنگ بەم زووانە دێت',
+    'الصوت قادم قريباً',
+    'Voice coming soon',
   );
   String get searchHint =>
       _pick('گەڕان بە ناو…', 'ابحث بالاسم…', 'Search by name…');

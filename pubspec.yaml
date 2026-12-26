@@ -69,8 +69,8 @@ flutter:
     - assets/pictures/
     - assets/places/
     - assets/culture/
-    - assets/audio/cards/
-    - assets/audio/history/
+    # Narration audio removed 26 Dec 2026 (voice coming soon in a later
+    # update); source MP3s stay in the repo but out of the bundle.
     - assets/audio/music/
     - assets/fonts/OFL-Vazirmatn.txt
     - assets/fonts/OFL-NotoKufiArabic.txt
