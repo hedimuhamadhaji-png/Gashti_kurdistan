@@ -346,7 +346,8 @@ class _HomePageState extends State<HomePage> {
           'ضد الكمبيوتر',
           'Against the computer',
         ),
-        icon: Icons.grid_on,
+        image: 'assets/pictures/dama.webp',
+        alignment: const Alignment(0, -0.2),
         onTap: () => go(const DamaPage()),
       ),
       _HomeCardData(
@@ -356,7 +357,8 @@ class _HomePageState extends State<HomePage> {
           'اعثر على الصور',
           'Find the pictures',
         ),
-        icon: Icons.style,
+        image: 'assets/pictures/memory.webp',
+        alignment: const Alignment(0, -0.3),
         onTap: () => go(const MemoryPage()),
       ),
       _HomeCardData(

@@ -115,6 +115,16 @@
   "bytes": 39348
  },
  {
+  "file": "assets/pictures/dama.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen dama card",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 64652
+ },
+ {
   "file": "assets/pictures/diyarbakir.webp",
   "checked": "2026-12-23",
   "kind": "wikimedia-commons",
@@ -292,6 +302,16 @@
   "via": "manual-commons",
   "note": "Cropped/resized and re-encoded to WebP for the app.",
   "bytes": 120184
+ },
+ {
+  "file": "assets/pictures/memory.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen memory card",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 107956
  },
  {
   "file": "assets/pictures/newroz.webp",
