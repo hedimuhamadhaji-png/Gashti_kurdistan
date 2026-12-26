@@ -209,7 +209,7 @@ const wordPool = <(String, String, String)>[
   ('هەورامان', '⛰️', 'assets/pictures/hawraman.webp'),
   ('لالش', '🛕', 'assets/pictures/lalish.webp'),
   ('ڕەواندز', '🏞️', 'assets/pictures/rawandiz.webp'),
-  ('کیلیم', '🧶', 'assets/pictures/kilim.webp'),
+  ('کڵیم', '🧶', 'assets/pictures/kilim.webp'),
   ('دەف', '🥁', 'assets/pictures/daf.webp'),
   ('هەڵەبجە', '🌆', 'assets/pictures/halabja.webp'),
   ('ئامێدی', '🏔️', 'assets/pictures/amadiya.webp'),
@@ -345,7 +345,7 @@ class _DamaPageState extends State<DamaPage> {
                   _board = DamaBoard.initial();
                   _selected = null;
                 }),
-            child: Text(tr('یاری نوێ','لعبة جديدة','New game')),
+            child: Text(tr('یاریی نوێ','لعبة جديدة','New game')),
           ),
         ],
       ),
@@ -406,7 +406,7 @@ class _MemoryPageState extends State<MemoryPage> {
 
   @override
   Widget build(BuildContext context) => _shell(
-    tr('یاری بیرەوەری','لعبة الذاكرة','Memory Game'),
+    tr('یاریی بیرەوەری','لعبة الذاكرة','Memory Game'),
     ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -506,7 +506,7 @@ class _WordPageState extends State<WordPage> {
     final built = _picked.map((i) => _letters[i]).join();
     final done = built == _word.$1;
     return _shell(
-      tr('یاری وشە','لعبة الكلمات','Word Game'),
+      tr('یاریی وشە','لعبة الكلمات','Word Game'),
       ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -1042,7 +1042,7 @@ class _SettingsPageState extends State<SettingsPage> {
           color: kCard,
           child: SwitchListTile(
             title: Text(
-              SoundSettings.enabled ? tr('دەنگ چالاکە','الصوت يعمل','Sound on') : tr('دەنگ بێدەنگە','الصوت صامت','Sound off'),
+              SoundSettings.enabled ? tr('دەنگ چالاکە','الصوت يعمل','Sound on') : tr('دەنگ ناچالاکە','الصوت صامت','Sound off'),
               style: const TextStyle(color: kCream, fontSize: 18),
             ),
             subtitle: Text(

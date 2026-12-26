@@ -504,7 +504,7 @@ class S {
   String get settings => _pick('ڕێکخستنەکان', 'الإعدادات', 'Settings');
   String get language => _pick('زمان', 'اللغة', 'Language');
   String get soundOn => _pick('دەنگ چالاکە', 'الصوت يعمل', 'Sound on');
-  String get soundOff => _pick('دەنگ بێدەنگە', 'الصوت صامت', 'Sound off');
+  String get soundOff => _pick('دەنگ ناچالاکە', 'الصوت صامت', 'Sound off');
   String get listen => _pick('گوێ بگرە', 'استمع', 'Listen');
   String get stop => _pick('بوەستە', 'إيقاف', 'Stop');
   String get voiceSoon => _pick(

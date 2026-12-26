@@ -152,7 +152,7 @@ List<JigsawPicture> allJigsawPictures(GameData data) => [
   ),
   const JigsawPicture(
     'assets/pictures/games-traditional.webp',
-    'یارییە کەلتوورییەکان',
+    'یارییە کلتوورییەکان',
     'culture',
   ),
   const JigsawPicture('assets/pictures/flag.webp', 'ئاڵای کوردستان', 'culture'),

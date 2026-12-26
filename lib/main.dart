@@ -333,7 +333,7 @@ class _HomePageState extends State<HomePage> {
         () => go(const MemoryPage()),
       ],
       [
-        tr('یاری وشە','لعبة الكلمات','Word Game'),
+        tr('یاریی وشە','لعبة الكلمات','Word Game'),
         tr('پیتەکان ڕێک بخە','رتّب الحروف','Arrange the letters'),
         'assets/pictures/tea.webp',
         () => go(const WordPage()),
@@ -953,7 +953,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    '🧩 چۆن یاری دەکەیت؟\n١. قورسی هەڵبژێرە: ئاسان، مامناوەند، قورس.\n٢. جۆری یاری هەڵبژێرە.\n٣. وێنەکە تەواو بکە یان وەڵامی ڕاست بدەرەوە — ئەستێرە و دراو کۆبکەرەوە!',
+                    '🧩 چۆن یاری دەکەیت؟\n١. ئاستی سەختی هەڵبژێرە: ئاسان، مامناوەند، قورس.\n٢. جۆری یاری هەڵبژێرە.\n٣. وێنەکە تەواو بکە یان وەڵامی ڕاست بدەرەوە — ئەستێرە و دراو کۆبکەرەوە!',
                     style: TextStyle(color: Colors.white70, height: 1.6),
                   ),
                 ],
