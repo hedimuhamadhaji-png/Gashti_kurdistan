@@ -557,8 +557,8 @@ class _HomePageState extends State<HomePage> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: _HomePhotoCard(
             height: 120,
-            image: 'assets/pictures/bekhal.webp',
-            alignment: const Alignment(0, -0.45),
+            image: 'assets/pictures/daily.webp',
+            alignment: const Alignment(0, -0.35),
             title: tr('پەزڵی ڕۆژانە', 'الأحجية اليومية', 'Daily Puzzle'),
             subtitle: tr(
               'هەر ڕۆژێک خەڵات',
