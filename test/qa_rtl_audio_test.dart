@@ -65,14 +65,11 @@ void main() {
     expect(S(AppLang.ku).voiceSoon, 'دەنگ بەم زووانە دێت');
     expect(S(AppLang.ar).voiceSoon, 'الصوت قادم قريباً');
     expect(S(AppLang.en).voiceSoon, 'Voice coming soon');
-    await expectLater(
-      rootBundle.load('assets/audio/cards/card001.mp3'),
-      throwsA(anything),
-    );
-    await expectLater(
-      rootBundle.load('assets/audio/history/emirates.mp3'),
-      throwsA(anything),
-    );
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final keys = manifest.listAssets();
+    expect(keys.where((k) => k.startsWith('assets/audio/cards/')), isEmpty);
+    expect(keys.where((k) => k.startsWith('assets/audio/history/')), isEmpty);
+    expect(keys, contains('assets/audio/music/blwer.mp3'));
   });
 
   test('music audio assets still exist', () async {
