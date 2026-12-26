@@ -65,12 +65,12 @@
  {
   "file": "assets/pictures/album.webp",
   "checked": "2026-12-26",
-  "kind": "own-illustration",
-  "author": "Hedi Haji / Kurd Journey project",
-  "licence": "Own work — generated for this project",
-  "source": "Generated for Kurd Journey on 2026-12-26 for the home screen album card",
-  "note": "Resized to 720x720 WebP from the generated original.",
-  "bytes": 66354
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen album card",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 92732
  },
  {
   "file": "assets/pictures/amadiya.webp",
@@ -247,6 +247,26 @@
   "via": "manual-commons",
   "note": "Cropped/resized and re-encoded to WebP for the app.",
   "bytes": 253976
+ },
+ {
+  "file": "assets/pictures/history.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen history card",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 89636
+ },
+ {
+  "file": "assets/pictures/jigsaw.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen jigsaw card",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 94276
  },
  {
   "file": "assets/pictures/kilim.webp",

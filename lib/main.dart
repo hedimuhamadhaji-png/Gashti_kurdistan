@@ -335,8 +335,8 @@ class _HomePageState extends State<HomePage> {
           '١٢ / ٢٤ / ٤٨ قطعة',
           '12 / 24 / 48 pieces',
         ),
-        image: 'assets/pictures/rawandiz.webp',
-        alignment: const Alignment(0, -0.5),
+        image: 'assets/pictures/jigsaw.webp',
+        alignment: const Alignment(0, -0.3),
         onTap: () => go(const JigsawPage()),
       ),
       _HomeCardData(
@@ -381,8 +381,8 @@ class _HomePageState extends State<HomePage> {
       _HomeCardData(
         title: tr('مێژوو', 'التاريخ', 'History'),
         subtitle: tr('٢٠ بابەت', '٢٠ موضوعاً', '20 topics'),
-        image: 'assets/pictures/lalish.webp',
-        alignment: const Alignment(-0.3, -0.3),
+        image: 'assets/pictures/history.webp',
+        alignment: const Alignment(0, -0.2),
         onTap: () => go(const HistoryPage()),
       ),
       _HomeCardData(
