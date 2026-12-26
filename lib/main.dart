@@ -702,7 +702,7 @@ class _HomePageState extends State<HomePage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '🔥 زنجیرە: ${kuNum(store.streak(DateTime.now()))} ڕۆژ',
+                          tr('🔥 زنجیرە: ${kuNum(store.streak(DateTime.now()))} ڕۆژ','🔥 السلسلة: ${kuNum(store.streak(DateTime.now()))} يوم','🔥 Streak: ${store.streak(DateTime.now())} days'),
                           style: const TextStyle(
                             color: kCream,
                             fontSize: 18,
@@ -710,7 +710,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                         Text(
-                          '🎯 ${kuNum(store.activitiesOn(DateTime.now()))} / ${kuNum(store.dailyGoal)}',
+                          '🎯 ${locNum(store.activitiesOn(DateTime.now()), AppStore.instance.lang)} / ${locNum(store.dailyGoal, AppStore.instance.lang)}',
                           style: const TextStyle(
                             color: kGold,
                             fontSize: 18,
@@ -1065,7 +1065,7 @@ class _LevelsPageState extends State<LevelsPage> {
                     sliver: SliverToBoxAdapter(
                       child: Column(
                         children: [
-                          const _PageTitle('ئاستەکان', '١٠٠٠ ئاست لە ١٠ بەشدا'),
+                          _PageTitle(S(AppStore.instance.lang).levels, tr('١٠٠٠ ئاست لە ١٠ بەشدا','١٠٠٠ مستوى في ١٠ أقسام','1000 levels in 10 chapters')),
                           SizedBox(
                             height: 44,
                             child: ListView.separated(
@@ -1367,17 +1367,36 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Defense in depth: premium levels are locked here too, not only
+    // in the LevelsPage tap handler, so no navigation path bypasses it.
+    if (widget.level.premium) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(S(AppStore.instance.lang).levels),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              S(AppStore.instance.lang).premiumLocked,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, color: kCream),
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'ئاستی ${kuNum(widget.level.level)} • ${ku(_picture.name)}',
+          '${tr('ئاستی ${kuNum(widget.level.level)}','المستوى ${kuNum(widget.level.level)}','Level ${widget.level.level}')} • ${loc(_picture.name, AppStore.instance.lang)}',
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            'جووڵەکان: ${kuNum(_moves)} • $_n×$_n • ⏱ $_time • ${_difficulty == 'easy'
+            '${tr('جووڵەکان','الحركات','Moves')}: ${locNum(_moves, AppStore.instance.lang)} • ${locNum(_n, AppStore.instance.lang)}×${locNum(_n, AppStore.instance.lang)} • ⏱ $_time • ${_difficulty == 'easy'
                 ? tr('ئاسان','سهل','Easy')
                 : _difficulty == 'hard'
                 ? tr('قورس','صعب','Hard')
@@ -1465,8 +1484,15 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
                                     child: Stack(
                                       children: [
                                         Positioned(
-                                          // RTL: first column is on the right.
-                                          right: -col * tile,
+                                          // Direction-aware slice offset:
+                                          // RTL first column is on the
+                                          // right, LTR on the left.
+                                          right: AppStore.instance.lang.isRtl
+                                              ? -col * tile
+                                              : null,
+                                          left: AppStore.instance.lang.isRtl
+                                              ? null
+                                              : -col * tile,
                                           top: -row * tile,
                                           width: tile * _n,
                                           height: tile * _n,
@@ -1537,7 +1563,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
                   },
                   icon: const Icon(Icons.visibility),
                   label: Text(
-                    _peek ? tr('بگەڕێوە','عودة','Back') : 'سەیرکردن (${kuNum(_freePeeks)})',
+                    _peek ? tr('بگەڕێوە','عودة','Back') : tr('سەیرکردن (${kuNum(_freePeeks)})','نظرة (${kuNum(_freePeeks)})','Peek ($_freePeeks)'),
                   ),
                 ),
               ),
@@ -1560,7 +1586,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
             },
             icon: const Icon(Icons.lightbulb, color: kGold),
             label: Text(
-              'ئاماژە بەکاربهێنە (${kuNum(AppStore.instance.hints)})',
+              tr('ئاماژە بەکاربهێنە (${kuNum(AppStore.instance.hints)})','استخدم تلميحاً (${kuNum(AppStore.instance.hints)})','Use a hint (${AppStore.instance.hints})'),
             ),
           ),
         ],
@@ -1690,11 +1716,11 @@ class _QuizPageState extends State<QuizPage> {
           padding: const EdgeInsets.all(20),
           children: [
             _PageTitle(
-              widget.reviewOnly ? tr('دووبارەکردنەوەی هەڵەکان','مراجعة الأخطاء','Review Mistakes') : 'پرسیار و وەڵام',
-              '${kuNum(data.quiz.length)} پرسیار • هەر جارێک ١٠ پرسیار',
+              widget.reviewOnly ? tr('دووبارەکردنەوەی هەڵەکان','مراجعة الأخطاء','Review Mistakes') : S(AppStore.instance.lang).quizTitle,
+              tr('${kuNum(data.quiz.length)} پرسیار • هەر جارێک ١٠ پرسیار','${kuNum(data.quiz.length)} سؤال • ١٠ أسئلة في كل مرة','${data.quiz.length} questions • 10 at a time'),
             ),
             Text(
-              'پرسیاری ${kuNum(_q + 1)} لە ${kuNum(_session!.length)} • خاڵ: ${kuNum(_score)}',
+              tr('پرسیاری ${kuNum(_q + 1)} لە ${kuNum(_session!.length)} • خاڵ: ${kuNum(_score)}','السؤال ${kuNum(_q + 1)} من ${kuNum(_session!.length)} • النقاط: ${kuNum(_score)}','Question ${_q + 1} of ${_session!.length} • Score: $_score'),
               style: const TextStyle(color: kGold, fontSize: 16),
             ),
             const SizedBox(height: 14),
@@ -1815,7 +1841,7 @@ class _AlbumPageState extends State<AlbumPage> {
                   children: [
                     _PageTitle(
                       S(AppStore.instance.lang).albumTitle,
-                      '${kuNum(data.album.length)} کارت • وێنە و شوێنەکان',
+                      tr('${kuNum(data.album.length)} کارت • وێنە و شوێنەکان','${kuNum(data.album.length)} بطاقة • صور وأماكن','${data.album.length} cards • pictures & places'),
                     ),
                     TextField(
                       onChanged: (v) => setState(() => _search = v.trim()),
@@ -1893,7 +1919,7 @@ class _AlbumPageState extends State<AlbumPage> {
                             Padding(
                               padding: const EdgeInsets.all(6),
                               child: Text(
-                                card.name,
+                                card.nameFor(AppStore.instance.lang.code),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -1956,7 +1982,7 @@ class _AlbumPageState extends State<AlbumPage> {
                     const SizedBox(height: 14),
                   ],
                   Text(
-                    card.name,
+                    card.nameFor(AppStore.instance.lang.code),
                     style: const TextStyle(
                       fontFamily: 'Vazirmatn',
                       fontSize: 24,
@@ -1966,9 +1992,19 @@ class _AlbumPageState extends State<AlbumPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    card.text,
+                    card.textFor(AppStore.instance.lang.code),
                     style: const TextStyle(fontSize: 17, color: Colors.white70),
                   ),
+                  if (!card.hasLang(AppStore.instance.lang.code)) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      tr('', 'الاسم والوصف بالكردية', 'Name & description in Kurdish'),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Colors.white54,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   _CardListenButton(order: card.order),
                   const SizedBox(height: 10),
@@ -2027,7 +2063,7 @@ class HistoryPage extends StatelessWidget {
           children: [
             _PageTitle(
               S(AppStore.instance.lang).historyTitle,
-              '${kuNum(data.history.length)} بابەت • خوێندنەوە',
+              tr('${kuNum(data.history.length)} بابەت • خوێندنەوە','${kuNum(data.history.length)} موضوع • قراءة','${data.history.length} articles • reading'),
             ),
             for (final article in data.history)
               RepaintBoundary(

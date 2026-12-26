@@ -16,8 +16,14 @@ build to Google Play):
    backups (losing it means you cannot update the app):
    `keytool -genkeypair -v -keystore kurd-journey-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`
 2. In GitHub repo Settings → Secrets and variables → Actions, add
-   the four secrets above (keystore file itself as base64 secret
-   `ANDROID_KEYSTORE_BASE64`, decoded in the workflow to a path).
-3. Enable Play App Signing in Play Console on first upload.
-4. Never commit the keystore or passwords to the repo
+   these secrets: `ANDROID_KEYSTORE_BASE64` (the keystore file
+   itself, base64), `ANDROID_KEYSTORE_PASSWORD`,
+   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+3. Paste the whole prepared workflow `docs/android-workflow-for-paste.yml`
+   into `.github/workflows/android.yml` (Muse cannot push workflow
+   files). It decodes `ANDROID_KEYSTORE_BASE64` to a temp path and
+   passes the signing env to the build; without the secret it warns
+   and the build stays debug-signed (test only).
+4. Enable Play App Signing in Play Console on first upload.
+5. Never commit the keystore or passwords to the repo
    (`.gitignore` already blocks `*.jks`, `*.keystore`, `key.properties`).

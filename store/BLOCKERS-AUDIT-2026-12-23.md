@@ -19,7 +19,7 @@ Evidence below is from the code at this commit; tests in
   ads = No, IAP = No, account creation = No. Re-answer before any
   online/ads/IAP release.
 
-## 2. Residual shop/ads SDKs & permissions — none
+## 2. Residual shop/ads SDKs & permissions — INTERNET only
 - `pubspec.yaml` deps only: flutter, flutter_localizations, material_ui,
   cupertino_ui, cupertino_icons, shared_preferences, audioplayers,
   image_picker. No AdMob/google_mobile_ads, no in_app_purchase/billing,
@@ -27,9 +27,12 @@ Evidence below is from the code at this commit; tests in
 - Code grep: no `PlaceholderAds`, `PlaceholderIap`, `ShopPage`, £ prices,
   rewarded-ad or remove-ads UI. (`_rewarded` flags are coin-reward
   once-only guards, not ads.)
-- Main AndroidManifest: **zero `<uses-permission>`** (no INTERNET,
-  location, camera, mic, contacts, storage, AD_ID). INTERNET only in
-  debug/profile manifests (Flutter tooling, not in release).
+- Main AndroidManifest: **exactly one `<uses-permission>`:
+  INTERNET** (added 25 December 2026 for future online features /
+  test ads on web; no location, camera, mic, contacts, storage,
+  AD_ID). No data is sent by the current build; re-answer Play
+  Data safety before any online/ads release. (Earlier audit text
+  claiming zero permissions is superseded.)
 - iOS: added `NSPhotoLibraryUsageDescription` (gallery pick for custom
   jigsaw); no other usage keys.
 - Guard test asserts all of the above from the files themselves.

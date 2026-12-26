@@ -634,7 +634,7 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                         ),
                     leading: const Icon(Icons.calendar_today, color: kGold),
                     title: Text(
-                      'پەزڵی ئەمڕۆ: ئاستی ${kuNum(dailyLevel(now))}',
+                      tr('پەزڵی ئەمڕۆ: ئاستی ${kuNum(dailyLevel(now))}','أحجية اليوم: المستوى ${kuNum(dailyLevel(now))}',"Today's puzzle: Level ${dailyLevel(now)}"),
                       style: const TextStyle(color: kCream, fontSize: 18),
                     ),
                     subtitle: Text(
@@ -652,7 +652,7 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '🔥 زنجیرە: ${kuNum(streak)} ڕۆژ',
+                          tr('🔥 زنجیرە: ${kuNum(streak)} ڕۆژ','🔥 السلسلة: ${kuNum(streak)} يوم','🔥 Streak: $streak days'),
                           style: const TextStyle(
                             color: kCream,
                             fontSize: 20,
@@ -734,7 +734,7 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '🎯 ئامانجی ئەمڕۆ: ${kuNum(store.activitiesOn(now))} / ${kuNum(store.dailyGoal)} چالاکی',
+                          tr('🎯 ئامانجی ئەمڕۆ: ${kuNum(store.activitiesOn(now))} / ${kuNum(store.dailyGoal)} چالاکی','🎯 هدف اليوم: ${kuNum(store.activitiesOn(now))} / ${kuNum(store.dailyGoal)} نشاط',"🎯 Today's goal: ${store.activitiesOn(now)} / ${store.dailyGoal} activities"),
                           style: const TextStyle(
                             color: kCream,
                             fontSize: 18,

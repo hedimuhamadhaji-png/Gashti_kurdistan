@@ -1,0 +1,61 @@
+# PREPARED WORKFLOW FOR HEDI TO PASTE into .github/workflows/android.yml
+# (Muse cannot push workflow files.) Adds keystore decode from
+# ANDROID_KEYSTORE_BASE64 secret + signing env. Until pasted, CI
+# release builds are debug-signed test builds only.
+name: Android build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore binary assets
+        run: |
+          find ci-assets -name '*.b64' | while read f; do
+            out="${f#ci-assets/}"; out="${out%.b64}"
+            mkdir -p "$(dirname "$out")"
+            base64 -d "$f" > "$out"
+          done
+          chmod +x android/gradlew
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Decode release keystore (if secret present)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret - release build will be DEBUG-signed (test only, never upload to Play)."
+          fi
+      - name: Build release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geshti-kurdistan-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish test APK as release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk geshti-kurdistan-test.apk
+          sha256sum geshti-kurdistan-test.apk > geshti-kurdistan-test.apk.sha256
+          gh release create "test-${{ github.run_number }}" geshti-kurdistan-test.apk geshti-kurdistan-test.apk.sha256 --title "Kurd Journey test APK" --notes "Test build for Hedi Haji."

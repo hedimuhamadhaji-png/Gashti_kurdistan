@@ -4,168 +4,264 @@
   "kind": "picture",
   "name": "قەڵای هەولێر",
   "text": "قەڵای هەولێر. قەڵای هەولێر لەسەر گردێکی بەرزە و یەکێکە لە کۆنترین شوێنەکانی ژیانی مرۆڤ. لە ساڵی ٢٠١٤ بووە میراتی جیهانی یونسکۆ.",
-  "order": 1
+  "order": 1,
+  "name_ar": "قلعة أربيل",
+  "name_en": "Erbil Citadel",
+  "text_ar": "قلعة أربيل على تل مرتفع وهي من أقدم أماكن سكن الإنسان. أُدرجت في اليونسكو سنة ٢٠١٤.",
+  "text_en": "Erbil Citadel stands on a high mound and is one of the oldest inhabited places on Earth. It became a UNESCO World Heritage site in 2014."
  },
  {
   "id": "pic02",
   "kind": "picture",
   "name": "گەلی ڕەواندز",
   "text": "گەلی ڕەواندز. گەلی ڕەواندز دۆڵێکی قووڵە لە نێوان چیاکانی سۆران. ڕێگای هامیلتۆن بەناویدا تێدەپەڕێت و دیمەنەکەی زۆر جوانە.",
-  "order": 2
+  "order": 2,
+  "name_ar": "مضيق رواندز",
+  "name_en": "Rawandiz Canyon",
+  "text_ar": "مضيق رواندز وادٍ عميق بين جبال سوران. يمر فيه طريق هاملتون ومنظره جميل جداً.",
+  "text_en": "Rawandiz Canyon is a deep gorge in the Soran mountains. The Hamilton Road passes through it and the view is stunning."
  },
  {
   "id": "pic03",
   "kind": "picture",
   "name": "پەرستگای لالش",
   "text": "پەرستگای لالش. لالش شوێنی هەرە پیرۆزی ئێزیدییەکانە لە نزیک شێخان. هەموو ساڵێک هەزاران کەس سەردانی دەکەن بۆ جەژن و نوێژ.",
-  "order": 3
+  "order": 3,
+  "name_ar": "معبد لالش",
+  "name_en": "Lalish Temple",
+  "text_ar": "لالش أقدس مكان عند الإيزيديين قرب شيخان. يزوره آلاف الناس كل سنة للعيد والصلاة.",
+  "text_en": "Lalish is the holiest place of the Yazidis, near Shekhan. Thousands visit it every year for festivals and prayer."
  },
  {
   "id": "pic04",
   "kind": "picture",
   "name": "ئامێدی",
   "text": "ئامێدی. ئامێدی شارۆچکەیەکی کۆنە لەسەر گردێکی تەخت لە بادینان. پایتەختی میرنشینی بادینان بووە و دیمەنی چیاکانی دەوروبەری جوانە.",
-  "order": 4
+  "order": 4,
+  "name_ar": "العمادية",
+  "name_en": "Amadiya",
+  "text_ar": "العمادية بلدة قديمة على هضبة في بهدينان. كانت عاصمة إمارة بهدينان ومنظر جبالها جميل.",
+  "text_en": "Amadiya is an old town on a flat-topped hill in Badinan. It was the capital of the Bahdinan Emirate, with beautiful mountain views."
  },
  {
   "id": "pic05",
   "kind": "picture",
   "name": "تاڤگەی بێخاڵ",
   "text": "تاڤگەی بێخاڵ. تاڤگەی بێخاڵ لە نزیک ڕەواندزە و ئاوەکەی لە چیاوە دێتە خوارەوە. لە هاویندا شوێنێکی فێنک و خۆشە بۆ گەشتیاران.",
-  "order": 5
+  "order": 5,
+  "name_ar": "شلال بيخال",
+  "name_en": "Bekhal Waterfall",
+  "text_ar": "شلال بيخال قرب رواندز ومياهه تنزل من الجبل. في الصيف مكان بارد وجميل للزوار.",
+  "text_en": "Bekhal Waterfall near Rawandiz pours down from the mountain. In summer it is a cool, lovely place for visitors."
  },
  {
   "id": "pic06",
   "kind": "picture",
   "name": "گەلی عەلی بەگ",
   "text": "گەلی عەلی بەگ. گەلی عەلی بەگ یەکێکە لە بەرزترین تاڤگەکانی کوردستان. لەسەر ڕێگای هەولێر-ڕەواندزە و گەشتیاری زۆر دێنە سەیری.",
-  "order": 6
+  "order": 6,
+  "name_ar": "شلال كلي علي بك",
+  "name_en": "Gali Ali Bag Waterfall",
+  "text_ar": "كلي علي بك من أعلى شلالات كردستان. يقع على طريق أربيل-رواندز ويزوره سياح كثيرون.",
+  "text_en": "Gali Ali Bag is one of Kurdistan's tallest waterfalls. It lies on the Erbil-Rawandiz road and draws many visitors."
  },
  {
   "id": "pic07",
   "kind": "picture",
   "name": "ئەشکەوتی شانەدەر",
   "text": "ئەشکەوتی شانەدەر. ئەشکەوتی شانەدەر لە چیاکانی برادۆستە. پاشماوەی مرۆڤی نیاندەرتاڵی تێدا دۆزرایەوە کە دەیان هەزار ساڵ کۆنە.",
-  "order": 7
+  "order": 7,
+  "name_ar": "كهف شانيدار",
+  "name_en": "Shanidar Cave",
+  "text_ar": "كهف شانيدار في جبال برادوست. وُجدت فيه بقايا إنسان نياندرتال عمرها عشرات آلاف السنين.",
+  "text_en": "Shanidar Cave is in the Bradost mountains. Neanderthal remains tens of thousands of years old were found there."
  },
  {
   "id": "pic08",
   "kind": "picture",
   "name": "قەڵای کەرکووک",
   "text": "قەڵای کەرکووک. قەڵای کەرکووک لە ناوەڕاستی شارەکەدایە و مێژوویەکی کۆنی هەیە. کەرکووک بە نەوت و ئاگری بابا گورگور بەناوبانگە.",
-  "order": 8
+  "order": 8,
+  "name_ar": "قلعة كركوك",
+  "name_en": "Kirkuk Citadel",
+  "text_ar": "قلعة كركوك في وسط المدينة ولها تاريخ قديم. تشتهر كركوك بالنفط ونار بابا كركر.",
+  "text_en": "Kirkuk Citadel stands in the middle of the city with a long history. Kirkuk is famous for oil and the Baba Gurgur fire."
  },
  {
   "id": "pic09",
   "kind": "picture",
   "name": "هەورامان",
   "text": "هەورامان. هەورامان ناوچەیەکی شاخاوییە بە گوندە جوان و باخەکانییەوە. لە ساڵی ٢٠٢١ بووە میراتی جیهانی یونسکۆ.",
-  "order": 9
+  "order": 9,
+  "name_ar": "هورامان",
+  "name_en": "Hawraman",
+  "text_ar": "هورامان منطقة جبلية بقراها الجميلة وبساتينها. أصبحت تراثاً عالمياً سنة ٢٠٢١.",
+  "text_en": "Hawraman is a mountain region of beautiful villages and orchards. It became a UNESCO World Heritage site in 2021."
  },
  {
   "id": "pic10",
   "kind": "picture",
   "name": "گوندی پاڵنگان",
   "text": "گوندی پاڵنگان. پاڵنگان گوندێکی هەورامانە لەسەر ڕووبارێک. ماڵەکانی وەک پلەکانن، سەربانی ماڵێک حەوشەی ماڵەکەی سەرەوەیە.",
-  "order": 10
+  "order": 10,
+  "name_ar": "قرية بالنگان",
+  "name_en": "Palangan Village",
+  "text_ar": "بالنگان قرية في هورامان على نهر. بيوتها كالدرج، سطح البيت فناء البيت الذي فوقه.",
+  "text_en": "Palangan is a Hawraman village on a river. Its houses step up the hill, each roof the yard of the house above."
  },
  {
   "id": "pic11",
   "kind": "picture",
   "name": "تاق بۆستان",
   "text": "تاق بۆستان. تاق بۆستان شوێنەوارێکی ساسانییە لە نزیک کرماشان. لە بەرد هەڵکەندراوە و وێنەی پاشاکانی لەسەرە.",
-  "order": 11
+  "order": 11,
+  "name_ar": "طاق بستان",
+  "name_en": "Taq Bostan",
+  "text_ar": "طاق بستان أثر ساساني قرب كرمانشاه. منحوت في الصخر وعليه صور الملوك.",
+  "text_en": "Taq Bostan is a Sasanian site near Kermanshah. It is carved into rock with images of kings."
  },
  {
   "id": "pic12",
   "kind": "picture",
   "name": "شوورەی ئامەد",
   "text": "شوورەی ئامەد. شوورەکانی ئامەد لە بەردی ڕەش دروست کراون و زۆر درێژن. لە ساڵی ٢٠١٥ بوونە میراتی جیهانی یونسکۆ.",
-  "order": 12
+  "order": 12,
+  "name_ar": "أسوار ديار بكر",
+  "name_en": "Diyarbakır Walls",
+  "text_ar": "أسوار آمد مبنية بالحجر الأسود وهي طويلة جداً. أصبحت تراثاً عالمياً سنة ٢٠١٥.",
+  "text_en": "Diyarbakır's walls are built of black stone and are very long. They became a UNESCO World Heritage site in 2015."
  },
  {
   "id": "pic13",
   "kind": "picture",
   "name": "حەسەنکەیف",
   "text": "حەسەنکەیف. حەسەنکەیف شارێکی کۆنە لەسەر کەناری ڕووباری دیجلە. ئەشکەوت و شوێنەواری زۆری هەیە لە بەرد هەڵکەندراون.",
-  "order": 13
+  "order": 13,
+  "name_ar": "حصن كيفا",
+  "name_en": "Hasankeyf",
+  "text_ar": "حصن كيفا مدينة قديمة على ضفة دجلة. فيها كهوف وآثار كثيرة منحوتة في الصخر.",
+  "text_en": "Hasankeyf is an old town on the Tigris river. It has many caves and monuments carved into rock."
  },
  {
   "id": "pic14",
   "kind": "picture",
   "name": "ماردین",
   "text": "ماردین. ماردین شارێکی کۆنە لەسەر گردێک و ماڵە بەردینەکانی بەناوبانگن. لە شارەکەوە دەشتی فراوان دەبینرێت.",
-  "order": 14
+  "order": 14,
+  "name_ar": "ماردين",
+  "name_en": "Mardin",
+  "text_ar": "ماردين مدينة قديمة على تل وبيوتها الحجرية مشهورة. من المدينة يُرى سهل واسع.",
+  "text_en": "Mardin is an old hilltop city famous for its stone houses. A wide plain spreads out below it."
  },
  {
   "id": "pic15",
   "kind": "picture",
   "name": "دوورگەی ئاکدامار",
   "text": "دوورگەی ئاکدامار. دوورگەی ئاکدامار لە دەریاچەی واندایە. کڵێسایەکی کۆنی بەناوبانگی لەسەرە کە وێنەی لەسەر بەردەکانی هەڵکەندراوە.",
-  "order": 15
+  "order": 15,
+  "name_ar": "جزيرة آقدامار",
+  "name_en": "Akdamar Island",
+  "text_ar": "جزيرة آقدامار في بحيرة وان. عليها كنيسة قديمة مشهورة منحوتة الصور على حجارتها.",
+  "text_en": "Akdamar Island is in Lake Van. It has a famous old church with carvings on its stones."
  },
  {
   "id": "pic16",
   "kind": "picture",
   "name": "دهۆک",
   "text": "دهۆک. دهۆک شارێکی گەورەی بادینانە لە نێوان چیاکاندا. بەنداو و گەلی زاویتە و تاڤگەی سۆلاف لە نزیکییەوەن.",
-  "order": 16
+  "order": 16,
+  "name_ar": "دهوك",
+  "name_en": "Duhok",
+  "text_ar": "دهوك مدينة كبيرة في بهدينان بين الجبال. قربها السد ومضيق زاويتة وشلال سولاف.",
+  "text_en": "Duhok is a big Badinan city among the mountains. Its dam, Zawita gorge and Solav waterfall are nearby."
  },
  {
   "id": "pic17",
   "kind": "picture",
   "name": "چیای ئەزمەڕ",
   "text": "چیای ئەزمەڕ. چیای ئەزمەڕ بەسەر شاری سلێمانیدا دەڕوانێت. لە بەهاردا سەوز و جوانە و خەڵک دەچنە سەیرانی.",
-  "order": 17
+  "order": 17,
+  "name_ar": "جبل أزمر",
+  "name_en": "Azmar Mountain",
+  "text_ar": "جبل أزمر يطل على مدينة السليمانية. في الربيع أخضر وجميل ويذهب الناس للنزهة.",
+  "text_en": "Azmar Mountain overlooks Sulaymaniyah. In spring it is green and beautiful, and people picnic there."
  },
  {
   "id": "pic18",
   "kind": "picture",
   "name": "چیاکانی زاگرۆس",
   "text": "چیاکانی زاگرۆس. چیاکانی زاگرۆس بەناو کوردستاندا تێدەپەڕن و بەرز و سەوزن. داری بەڕوو و کەوی چیایی لەوێ دەژین.",
-  "order": 18
+  "order": 18,
+  "name_ar": "جبال زاغروس",
+  "name_en": "Zagros Mountains",
+  "text_ar": "جبال زاغروس تمر في كردستان وهي عالية وخضراء. يعيش فيها البلوط والحجل الجبلي.",
+  "text_en": "The Zagros mountains run through Kurdistan, high and green. Oak trees and mountain partridges live there."
  },
  {
   "id": "pic19",
   "kind": "picture",
   "name": "مۆنومێنتی هەڵەبجە",
   "text": "مۆنومێنتی هەڵەبجە. مۆنومێنتی هەڵەبجە یادەوەری قوربانیانی کیمیابارانەکەی ١٩٨٨ە. هەڵەبجە بە هەنار و شاعیرەکانی بەناوبانگە.",
-  "order": 19
+  "order": 19,
+  "name_ar": "نصب حلبجة التذكاري",
+  "name_en": "Halabja Monument",
+  "text_ar": "نصب حلبجة ذكرى ضحايا القصف الكيمياوي سنة ١٩٨٨. تشتهر حلبجة بالرمان وشعرائها.",
+  "text_en": "The Halabja Monument remembers the victims of the 1988 chemical attack. Halabja is famous for pomegranates and poets."
  },
  {
   "id": "pic20",
   "kind": "picture",
   "name": "سۆران",
   "text": "سۆران. سۆران ناوچەیەکی شاخاوییە و ڕەواندز شارە بەناوبانگەکەیەتی. گەلی ڕەواندز و چیای کۆڕەک لەوێن.",
-  "order": 20
+  "order": 20,
+  "name_ar": "سوران",
+  "name_en": "Soran",
+  "text_ar": "سوران منطقة جبلية ورواندز مدينتها المشهورة. فيها مضيق رواندز وجبل كورك.",
+  "text_en": "Soran is a mountain region and Rawandiz is its famous town. Rawandiz Canyon and Mount Korek are there."
  },
  {
   "id": "pic21",
   "kind": "picture",
   "name": "کڵیمی کوردی",
   "text": "کڵیمی کوردی. کڵیمی کوردی ڕاخەرێکی دەستکردە بە نەخشی ڕەنگاوڕەنگەوە. ژنان لە ماڵەوە دەیتەنن و نەخشەکانی چیرۆکی کلتووری دەگێڕنەوە.",
-  "order": 21
+  "order": 21,
+  "name_ar": "الكليم الكردي",
+  "name_en": "Kurdish Kilim",
+  "text_ar": "الكليم الكردي سجادة يدوية بنقوش ملونة. تنسجه النساء في البيت ونقوشه تحكي الثقافة.",
+  "text_en": "The Kurdish kilim is a hand-woven rug with colourful patterns. Women weave it at home and its patterns tell cultural stories."
  },
  {
   "id": "pic22",
   "kind": "picture",
   "name": "چای کوردی",
   "text": "چای کوردی. چای کوردی لە پیالەی بچووکدا دەخورێتەوە و لە هەموو ماڵێکدا هەیە. میوان بە چای پێشوازی لێ دەکرێت.",
-  "order": 22
+  "order": 22,
+  "name_ar": "الشاي الكردي",
+  "name_en": "Kurdish Tea",
+  "text_ar": "الشاي الكردي يُشرب في استكان صغير وموجود في كل بيت. يُستقبل الضيف بالشاي.",
+  "text_en": "Kurdish tea is drunk from a small glass and is in every home. Guests are welcomed with tea."
  },
  {
   "id": "pic23",
   "kind": "picture",
   "name": "دەف",
   "text": "دەف. دەف ئامێرێکی مۆسیقای کوردییە بە پێست و بازنەی ئاسنین. لە ئاهەنگ و گۆرانییە کوردییەکاندا دەژەنرێت.",
-  "order": 23
+  "order": 23,
+  "name_ar": "الدف",
+  "name_en": "The Daf",
+  "text_ar": "الدف آلة موسيقى كردية بجلد وحلقات حديد. يُعزف في الاحتفالات والأغاني الكردية.",
+  "text_en": "The daf is a Kurdish frame drum with skin and metal rings. It is played at celebrations and in Kurdish songs."
  },
  {
   "id": "pic24",
   "kind": "picture",
   "name": "نەورۆز",
   "text": "نەورۆز. نەورۆز جەژنی سەری ساڵی کوردییە لە ٢١ی ئازاردا. خەڵک ئاگر دەکەنەوە، جلوبەرگی ڕەنگاوڕەنگ لەبەر دەکەن و هەڵدەپەڕن.",
-  "order": 24
+  "order": 24,
+  "name_ar": "نوروز",
+  "name_en": "Newroz",
+  "text_ar": "نوروز عيد رأس السنة الكردية في ٢١ آذار. يشعل الناس النار ويلبسون الملون ويرقصون.",
+  "text_en": "Newroz is the Kurdish New Year on 21 March. People light fires, wear colourful clothes and dance."
  },
  {
   "id": "place001",
@@ -181,7 +277,11 @@
   "name": "ماردین",
   "text": "ماردین شارە لە کوردستان. ئەمە وێنەی ماردینە. ئەم کارتە لە ئەلبوومی گەشتی کوردستان کۆکراوەتەوە.",
   "order": 26,
-  "photo": "mardin.webp"
+  "photo": "mardin.webp",
+  "name_ar": "ماردين",
+  "name_en": "Mardin",
+  "text_ar": "ماردين مدينة قديمة على تل وبيوتها الحجرية مشهورة. من المدينة يُرى سهل واسع.",
+  "text_en": "Mardin is an old hilltop city famous for its stone houses. A wide plain spreads out below it."
  },
  {
   "id": "place003",
@@ -197,7 +297,11 @@
   "name": "حەسەنکەیف",
   "text": "حەسەنکەیف شارە لە کوردستان. ئەمە وێنەی حەسەنکەیفە. ئەم کارتە لە ئەلبوومی گەشتی کوردستان کۆکراوەتەوە.",
   "order": 28,
-  "photo": "hasankeyf.webp"
+  "photo": "hasankeyf.webp",
+  "name_ar": "حصن كيفا",
+  "name_en": "Hasankeyf",
+  "text_ar": "حصن كيفا مدينة قديمة على ضفة دجلة. فيها كهوف وآثار كثيرة منحوتة في الصخر.",
+  "text_en": "Hasankeyf is an old town on the Tigris river. It has many caves and monuments carved into rock."
  },
  {
   "id": "place005",
@@ -205,7 +309,11 @@
   "name": "دهۆک",
   "text": "دهۆک شارە لە کوردستان. ئەمە وێنەی دهۆکە. ئەم کارتە لە ئەلبوومی گەشتی کوردستان کۆکراوەتەوە.",
   "order": 29,
-  "photo": "duhok.webp"
+  "photo": "duhok.webp",
+  "name_ar": "دهوك",
+  "name_en": "Duhok",
+  "text_ar": "دهوك مدينة كبيرة في بهدينان بين الجبال. قربها السد ومضيق زاويتة وشلال سولاف.",
+  "text_en": "Duhok is a big Badinan city among the mountains. Its dam, Zawita gorge and Solav waterfall are nearby."
  },
  {
   "id": "place006",
@@ -213,7 +321,11 @@
   "name": "ئامێدی",
   "text": "ئامێدی شارە لە کوردستان. ئەمە وێنەی ئامێدیە. ئەم کارتە لە ئەلبوومی گەشتی کوردستان کۆکراوەتەوە.",
   "order": 30,
-  "photo": "amadiya.webp"
+  "photo": "amadiya.webp",
+  "name_ar": "العمادية",
+  "name_en": "Amadiya",
+  "text_ar": "العمادية بلدة قديمة على هضبة في بهدينان. كانت عاصمة إمارة بهدينان ومنظر جبالها جميل.",
+  "text_en": "Amadiya is an old town on a flat-topped hill in Badinan. It was the capital of the Bahdinan Emirate, with beautiful mountain views."
  },
  {
   "id": "place007",
@@ -261,7 +373,11 @@
   "name": "هەورامان",
   "text": "هەورامان شارە لە کوردستان. ئەمە وێنەی هەورامانە. ئەم کارتە لە ئەلبوومی گەشتی کوردستان کۆکراوەتەوە.",
   "order": 36,
-  "photo": "hawraman.webp"
+  "photo": "hawraman.webp",
+  "name_ar": "هورامان",
+  "name_en": "Hawraman",
+  "text_ar": "هورامان منطقة جبلية بقراها الجميلة وبساتينها. أصبحت تراثاً عالمياً سنة ٢٠٢١.",
+  "text_en": "Hawraman is a mountain region of beautiful villages and orchards. It became a UNESCO World Heritage site in 2021."
  },
  {
   "id": "place013",
@@ -341,7 +457,11 @@
   "name": "سۆران",
   "text": "سۆران قەزاە لە کوردستان. ئەمە وێنەی سۆرانە. ئەم کارتە لە ئەلبوومی گەشتی کوردستان کۆکراوەتەوە.",
   "order": 46,
-  "photo": "soran.webp"
+  "photo": "soran.webp",
+  "name_ar": "سوران",
+  "name_en": "Soran",
+  "text_ar": "سوران منطقة جبلية ورواندز مدينتها المشهورة. فيها مضيق رواندز وجبل كورك.",
+  "text_en": "Soran is a mountain region and Rawandiz is its famous town. Rawandiz Canyon and Mount Korek are there."
  },
  {
   "id": "place023",

@@ -31,7 +31,11 @@ a 266-card voiced album, 20 history topics, Kurdish dama, memory and
 word games, and a jigsaw. Trilingual: Kurdish (Sorani, `ckb`, RTL,
 Vazirmatn), Arabic and English. Package id:
 `com.hedihaji.geshti_kurdistan`. Platforms: Android, iOS, web,
-Windows, Linux, macOS scaffolding included.
+Windows, Linux, macOS scaffolding included (Windows/macOS app icons
+are restored from `ci-assets/*.b64` by the same restore step).
+Album card names/descriptions are Kurdish, with Arabic/English for
+the 30 cards that match the trilingual pictures data; other cards
+show a localised 'in Kurdish' note in Arabic/English mode.
 
 Fresh clone: run `sh tool/restore_assets.sh` first (decodes the
 base64 binary assets in `ci-assets/`), then `flutter pub get`,

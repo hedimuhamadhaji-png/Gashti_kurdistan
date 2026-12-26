@@ -168,12 +168,43 @@ class AlbumCard {
       kind = j['kind'] as String,
       name = j['name'] as String,
       text = j['text'] as String,
+      nameAr = j['name_ar'] as String?,
+      nameEn = j['name_en'] as String?,
+      textAr = j['text_ar'] as String?,
+      textEn = j['text_en'] as String?,
       order = j['order'] as int,
       photo = j['photo'] as String?;
   final String id;
   final String kind; // picture | place
   final String name;
   final String text;
+  // Optional Arabic/English name+description (populated where the
+  // trilingual pictures data has the same place; null = Kurdish only).
+  final String? nameAr;
+  final String? nameEn;
+  final String? textAr;
+  final String? textEn;
+
+  /// Name in language [code] ('ku'|'ar'|'en'), Kurdish fallback.
+  String nameFor(String code) => switch (code) {
+    'ar' => nameAr ?? name,
+    'en' => nameEn ?? name,
+    _ => name,
+  };
+
+  /// Description in language [code], Kurdish fallback.
+  String textFor(String code) => switch (code) {
+    'ar' => textAr ?? text,
+    'en' => textEn ?? text,
+    _ => text,
+  };
+
+  /// True when name+text exist in language [code] (or it is Kurdish).
+  bool hasLang(String code) => switch (code) {
+    'ar' => nameAr != null && textAr != null,
+    'en' => nameEn != null && textEn != null,
+    _ => true,
+  };
   final int order;
   final String? photo; // places/*.webp for place cards
   String? get photoAsset => photo == null ? null : 'assets/places/$photo';
