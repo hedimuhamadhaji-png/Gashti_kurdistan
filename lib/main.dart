@@ -1378,6 +1378,14 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
     widget.difficultyGame,
   );
   late int _n = widget.level.grid(_difficulty);
+
+  /// Difficulty/grid of the board currently on screen, captured when
+  /// that board was shuffled. The completion reward is bound to
+  /// these, never to the saved/global difficulty at tap time, so
+  /// switching difficulty cannot inflate the reward for a board
+  /// solved at an easier grid (switching rebuilds the board below).
+  late String _boardDifficulty = _difficulty;
+  late int _boardN = _n;
   int _seconds = 0;
   Timer? _timer;
   late int _freePeeks = _peeksFor(_difficulty);
@@ -1433,6 +1441,8 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
       _moves = 0;
       _picked = null;
       _rewarded = false;
+      _boardDifficulty = _difficulty;
+      _boardN = _n;
     });
   }
 
@@ -1473,9 +1483,28 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
       tiles[pick] = 0;
       blank = pick;
     }
+    // The random walk can land back on the solved board; never deal
+    // a pre-solved board (it would show as won with no play, and any
+    // reward must be for a grid the player actually solved). One
+    // extra slide keeps it solvable and unsolved.
+    if (tiles.asMap().entries.every((e) => e.value == (e.key + 1) % _count)) {
+      final r = blank ~/ _n, c = blank % _n;
+      final pick =
+          r > 0
+              ? blank - _n
+              : c > 0
+              ? blank - 1
+              : blank + 1;
+      tiles[blank] = tiles[pick];
+      tiles[pick] = 0;
+    }
     setState(() {
       _tiles = tiles;
       _moves = 0;
+      _picked = null;
+      _rewarded = false;
+      _boardDifficulty = _difficulty;
+      _boardN = _n;
     });
   }
 
@@ -1500,7 +1529,22 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
   String get _time =>
       '${(_seconds ~/ 60).toString().padLeft(2, '0')}:${(_seconds % 60).toString().padLeft(2, '0')}';
 
+  /// Award completion for the board just solved, at the difficulty
+  /// and grid that board was shuffled with — not whatever difficulty
+  /// is saved globally now.
+  void _completeBoard() {
+    if (_rewarded) return;
+    _rewarded = true;
+    final matchesGrid =
+        _boardN == _n && widget.level.grid(_boardDifficulty) == _boardN;
+    AppStore.instance.completeLevel(
+      widget.level.level,
+      difficulty: matchesGrid ? _boardDifficulty : 'easy',
+    );
+  }
+
   void _tap(int index) {
+    if (_won) return; // solved board is shown as the picture; no moves
     if (_mode == 'arrange') {
       if (_picked == null) {
         setState(() => _picked = index);
@@ -1514,10 +1558,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
         _picked = null;
         _moves++;
       });
-      if (_won && !_rewarded) {
-        _rewarded = true;
-        AppStore.instance.completeLevel(widget.level.level);
-      }
+      if (_won) _completeBoard();
       return;
     }
     final blank = _tiles.indexOf(0);
@@ -1529,10 +1570,7 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
       _tiles[index] = 0;
       _moves++;
     });
-    if (_won && !_rewarded) {
-      _rewarded = true;
-      AppStore.instance.completeLevel(widget.level.level);
-    }
+    if (_won) _completeBoard();
   }
 
   @override
@@ -1790,6 +1828,16 @@ class _PuzzlePlayPageState extends State<PuzzlePlayPage> {
   }
 }
 
+/// Quiz stage (0 easy, 1 medium, 2 hard) for a requested stage,
+/// clamped to the highest unlocked stage: a saved/chosen difficulty
+/// above the unlocked stage must never start (or complete) a locked
+/// stage.
+int quizStageClamped(int requested, int unlocked) {
+  final stage = requested.clamp(0, 2);
+  final cap = unlocked.clamp(0, 2);
+  return stage < cap ? stage : cap;
+}
+
 /// Quiz session of 10 questions drawn from the real 597 imported
 /// questions (correct answer is first in the data; options are shuffled).
 class QuizPage extends StatefulWidget {
@@ -1816,17 +1864,27 @@ class _QuizPageState extends State<QuizPage> {
   bool _stageInit = false;
 
   void _start(GameData data) {
+    final store = AppStore.instance;
     if (!_stageInit) {
       _stageInit = true;
-      final store = AppStore.instance;
       // The player's saved quiz difficulty decides the question pool;
       // with no choice yet, start at the highest unlocked stage.
-      _stage =
+      // Either way clamp to the unlocked stage: a saved hard choice
+      // (e.g. from Settings, which sets every game) must not open
+      // the locked hard stage, and the saved choice is corrected
+      // down so the difficulty bar shows the stage actually played.
+      final requested =
           store.gameDifficulties.containsKey('quiz')
-              ? AppStore.difficultyValues
-                  .indexOf(store.difficultyFor('quiz'))
-                  .clamp(0, 2)
-              : store.unlockedStage('quiz').clamp(0, 2);
+              ? AppStore.difficultyValues.indexOf(store.difficultyFor('quiz'))
+              : store.unlockedStage('quiz');
+      _stage = quizStageClamped(requested, store.unlockedStage('quiz'));
+      if (store.difficultyFor('quiz') != AppStore.difficultyValues[_stage]) {
+        store.setGameDifficulty('quiz', AppStore.difficultyValues[_stage]);
+      }
+    } else if (!widget.reviewOnly) {
+      // Defence in depth on every restart (again/next level): never
+      // run a stage above the unlocked one.
+      _stage = quizStageClamped(_stage, store.unlockedStage('quiz'));
     }
     if (widget.reviewOnly) {
       _sessionIdx = [
@@ -1856,7 +1914,7 @@ class _QuizPageState extends State<QuizPage> {
 
   void _shuffleOptions() {
     final t = _text(_session![_q]);
-    if (AppStore.instance.difficultyFor('quiz') == 'easy') {
+    if (_stage == 0) {
       // Easy: only two options — the answer and one wrong option.
       final wrong = [t[2], t[3]]..shuffle(Random());
       _options = [t[1], wrong.first]..shuffle(Random());
@@ -1920,7 +1978,10 @@ class _QuizPageState extends State<QuizPage> {
                   onPressed: () => setState(() => _start(data)),
                   child: Text(S(AppStore.instance.lang).again),
                 ),
-                if (!widget.reviewOnly && _score >= 7 && _stage < 2) ...[
+                if (!widget.reviewOnly &&
+                    _score >= 7 &&
+                    _stage < 2 &&
+                    _stage + 1 <= AppStore.instance.unlockedStage('quiz')) ...[
                   const SizedBox(height: 10),
                   OutlinedButton(
                     onPressed:
@@ -2009,7 +2070,21 @@ class _QuizPageState extends State<QuizPage> {
               ),
               onChanged:
                   (v) => setState(() {
-                    _stage = AppStore.difficultyValues.indexOf(v).clamp(0, 2);
+                    // DifficultyBar already saved the choice; if it is
+                    // a locked stage, clamp to the unlocked stage and
+                    // save that back so the bar/questions match the
+                    // stage actually played (no locked-stage bypass).
+                    _stage = quizStageClamped(
+                      AppStore.difficultyValues.indexOf(v),
+                      AppStore.instance.unlockedStage('quiz'),
+                    );
+                    if (AppStore.instance.difficultyFor('quiz') !=
+                        AppStore.difficultyValues[_stage]) {
+                      AppStore.instance.setGameDifficulty(
+                        'quiz',
+                        AppStore.difficultyValues[_stage],
+                      );
+                    }
                     _start(data);
                   }),
             ),
@@ -2027,10 +2102,13 @@ class _QuizPageState extends State<QuizPage> {
                 ],
                 onTap:
                     (i) => setState(() {
-                      _stage = i;
+                      _stage = quizStageClamped(
+                        i,
+                        AppStore.instance.unlockedStage('quiz'),
+                      );
                       AppStore.instance.setGameDifficulty(
                         'quiz',
-                        AppStore.difficultyValues[i],
+                        AppStore.difficultyValues[_stage],
                       );
                       _start(data);
                     }),
@@ -2130,7 +2208,11 @@ class _QuizPageState extends State<QuizPage> {
                       } else {
                         AppStore.instance.recordQuizScore(_score);
                         // 7+ of 10 completes the stage, unlocks next.
-                        if (!widget.reviewOnly && _score >= 7) {
+                        // Guarded to unlocked stages so a locked stage
+                        // can never be completed (or unlock past it).
+                        if (!widget.reviewOnly &&
+                            _score >= 7 &&
+                            _stage <= AppStore.instance.unlockedStage('quiz')) {
                           AppStore.instance.completeStage('quiz', _stage, 3);
                         }
                       }

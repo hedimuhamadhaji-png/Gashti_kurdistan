@@ -379,21 +379,42 @@ class _DamaPageState extends State<DamaPage> {
   int _level = 0; // stage 0..9
   bool _countedWin = false;
 
+  /// Bumped on every restart/dispose. A pending computer move from
+  /// an older game (new game / stage / difficulty change while the
+  /// computer was "thinking") sees a stale generation and drops its
+  /// move instead of applying it to the fresh board — where it
+  /// would otherwise move the player's gold pieces and steal the turn.
+  int _gen = 0;
+
+  /// True while the computer move loop for the current game runs;
+  /// blocks player taps (double-tap moves) during the AI turn.
+  bool _aiThinking = false;
+
   @override
   void initState() {
     super.initState();
     _level = AppStore.instance.unlockedStage('dama').clamp(0, 9);
   }
 
-  void _restart(int level) => setState(() {
-    _level = level;
-    _board = DamaBoard.initial();
-    _selected = null;
-    _countedWin = false;
-  });
+  @override
+  void dispose() {
+    _gen++;
+    super.dispose();
+  }
+
+  void _restart(int level) {
+    _gen++; // invalidate any pending computer move
+    _aiThinking = false;
+    setState(() {
+      _level = level;
+      _board = DamaBoard.initial();
+      _selected = null;
+      _countedWin = false;
+    });
+  }
 
   void _tap(int i) {
-    if (!_board.goldTurn) return;
+    if (!_board.goldTurn || _aiThinking) return;
     final options = _board.moves();
     if (_selected != null) {
       final move = options.where((m) => m.from == _selected && m.to == i);
@@ -411,17 +432,30 @@ class _DamaPageState extends State<DamaPage> {
   }
 
   Future<void> _computer() async {
-    while (!_board.goldTurn && _board.moves().isNotEmpty) {
-      await Future<void>.delayed(const Duration(milliseconds: 450));
-      if (!mounted) return;
-      final difficulty = AppStore.instance.difficultyFor('dama');
-      final move = _board.computerMove(
-        _rng,
-        level: damaEffectiveLevel(_level, difficulty),
-        difficulty: difficulty,
-      );
-      if (move == null) break;
-      setState(() => _board = _board.apply(move));
+    final gen = _gen;
+    final level = _level;
+    final difficulty = AppStore.instance.difficultyFor('dama');
+    if (_board.goldTurn || _aiThinking) return;
+    _aiThinking = true;
+    try {
+      while (!_board.goldTurn && _board.moves().isNotEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 450));
+        // Stale after restart/dispose/difficulty change, or no
+        // longer the computer's turn: drop the move entirely.
+        if (!mounted || gen != _gen || _board.goldTurn) return;
+        final move = _board.computerMove(
+          _rng,
+          level: damaEffectiveLevel(level, difficulty),
+          difficulty: difficulty,
+        );
+        if (move == null) break;
+        if (!mounted || gen != _gen || _board.goldTurn) return;
+        setState(() => _board = _board.apply(move));
+      }
+    } finally {
+      // Only the current game's loop clears the flag; a stale loop
+      // must not unlock taps during the new game's AI turn.
+      if (gen == _gen) _aiThinking = false;
     }
   }
 
@@ -438,9 +472,13 @@ class _DamaPageState extends State<DamaPage> {
     final over = _board.moves().isEmpty;
     if (over && !_board.goldTurn && !_countedWin) {
       _countedWin = true;
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => AppStore.instance.completeStage('dama', _level, 10),
-      );
+      final gen = _gen;
+      final level = _level;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && gen == _gen) {
+          AppStore.instance.completeStage('dama', level, 10);
+        }
+      });
     }
     return _shell(
       tr('دامەی کوردی', 'الداما الكردية', 'Kurdish Dama'),
@@ -585,6 +623,16 @@ class _MemoryPageState extends State<MemoryPage> {
   int _level = 0; // stage 0..9, pairs = level + 3 (3..12)
   bool _countedWin = false;
 
+  /// Flip-back timer for a mismatched pair, plus a generation token
+  /// bumped on every (re)start/dispose. Resetting (Again / stage /
+  /// difficulty) during the flip-back window cancels the timer and
+  /// invalidates its callback, so it can never clear cards the
+  /// player has opened in the new game. [_flipping] locks taps
+  /// while two mismatched cards are showing.
+  Timer? _flipTimer;
+  int _gen = 0;
+  bool _flipping = false;
+
   /// Pairs for this stage at the chosen difficulty: easy 2 fewer,
   /// hard 2 more (the 12 unique emoji cap the board at 12 pairs).
   int get _pairs =>
@@ -598,6 +646,10 @@ class _MemoryPageState extends State<MemoryPage> {
   };
 
   void _start() {
+    _gen++;
+    _flipTimer?.cancel();
+    _flipTimer = null;
+    _flipping = false;
     _countedWin = false;
     final seen = <String>{};
     final unique = [
@@ -619,8 +671,20 @@ class _MemoryPageState extends State<MemoryPage> {
     _start();
   }
 
+  @override
+  void dispose() {
+    _gen++;
+    _flipTimer?.cancel();
+    super.dispose();
+  }
+
   void _tap(int i) {
-    if (_open.contains(i) || _matched.contains(i) || _open.length == 2) return;
+    if (_flipping ||
+        _open.contains(i) ||
+        _matched.contains(i) ||
+        _open.length == 2) {
+      return;
+    }
     SoundSettings.click();
     setState(() => _open.add(i));
     if (_open.length == 2) {
@@ -631,8 +695,19 @@ class _MemoryPageState extends State<MemoryPage> {
           _open.clear();
         });
       } else {
-        Future<void>.delayed(_flipBack, () {
-          if (mounted) setState(_open.clear);
+        _flipping = true;
+        final gen = _gen;
+        final shown = List<int>.of(_open);
+        _flipTimer?.cancel();
+        _flipTimer = Timer(_flipBack, () {
+          if (!mounted || gen != _gen) return; // stale: new game
+          setState(() {
+            // Clear only the pair this timer was started for.
+            if (_open.length == shown.length && _open.every(shown.contains)) {
+              _open.clear();
+            }
+            _flipping = false;
+          });
         });
       }
     }
@@ -642,9 +717,13 @@ class _MemoryPageState extends State<MemoryPage> {
   Widget build(BuildContext context) {
     if (_matched.length == _cards.length && !_countedWin) {
       _countedWin = true;
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => AppStore.instance.completeStage('memory', _level, 10),
-      );
+      final gen = _gen;
+      final level = _level;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && gen == _gen) {
+          AppStore.instance.completeStage('memory', level, 10);
+        }
+      });
     }
     return _shell(
       tr('یاریی بیرەوەری', 'لعبة الذاكرة', 'Memory Game'),
@@ -764,10 +843,23 @@ class _WordPageState extends State<WordPage> {
   Timer? _advance;
   bool _levelDone = false;
 
+  /// Generation of the word on screen, bumped whenever a word is
+  /// loaded or left. The auto-advance timer captures it: tapping
+  /// Next word / a stage / difficulty during the 1.1s "correct"
+  /// pause cancels/invalidates the timer, so it cannot advance a
+  /// second time and skip a word. [_answered] locks the solved word
+  /// (letters + Clear) so it cannot be re-solved for extra score.
+  int _gen = 0;
+  bool _answered = false;
+
   (String, String) get _word => wordLevels[_level].words[_pos];
   String get _target => _word.$1;
 
   void _load(int level, int pos) {
+    _gen++;
+    _advance?.cancel();
+    _advance = null;
+    _answered = false;
     _level = level.clamp(0, wordLevels.length - 1);
     _pos = pos.clamp(0, wordLevels[_level].words.length - 1);
     _levelDone = false;
@@ -797,6 +889,13 @@ class _WordPageState extends State<WordPage> {
   );
 
   void _next() {
+    // Manual advance (or the timer) leaves this word exactly once:
+    // cancel any pending auto-advance first so it cannot fire on
+    // the next word and skip it.
+    _gen++;
+    _advance?.cancel();
+    _advance = null;
+    if (_levelDone) return;
     if (_pos + 1 < wordLevels[_level].words.length) {
       setState(() => _load(_level, _pos + 1));
     } else {
@@ -819,6 +918,7 @@ class _WordPageState extends State<WordPage> {
 
   @override
   void dispose() {
+    _gen++;
     _advance?.cancel();
     super.dispose();
   }
@@ -853,7 +953,12 @@ class _WordPageState extends State<WordPage> {
               'سهل: حروف الكلمة فقط • صعب: حروف إضافية أكثر',
               "Easy: only the word's letters • Hard: more extra letters",
             ),
-            onChanged: (_) => setState(() => _load(_level, _pos)),
+            // Reloading a just-solved word would let it be solved
+            // again for extra score; advance instead (the new
+            // difficulty is already saved, so the next word uses it).
+            onChanged:
+                (_) =>
+                    _answered ? _next() : setState(() => _load(_level, _pos)),
           ),
           const SizedBox(height: 10),
           Text(
@@ -933,21 +1038,26 @@ class _WordPageState extends State<WordPage> {
                 for (var i = 0; i < _letters.length; i++)
                   FilledButton(
                     onPressed:
-                        _picked.contains(i) || done
+                        _picked.contains(i) || done || _answered
                             ? null
                             : () {
                               SoundSettings.click();
                               setState(() {
                                 _picked.add(i);
-                                if (_picked.map((j) => _letters[j]).join() ==
-                                    _target) {
+                                if (!_answered &&
+                                    _picked.map((j) => _letters[j]).join() ==
+                                        _target) {
+                                  _answered = true;
                                   _score++;
                                   _save();
+                                  final gen = _gen;
                                   _advance?.cancel();
                                   _advance = Timer(
                                     const Duration(milliseconds: 1100),
                                     () {
-                                      if (mounted) _next();
+                                      // Only advance the word this
+                                      // timer was started for.
+                                      if (mounted && gen == _gen) _next();
                                     },
                                   );
                                 }
@@ -965,7 +1075,7 @@ class _WordPageState extends State<WordPage> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => setState(_picked.clear),
+                    onPressed: _answered ? null : () => setState(_picked.clear),
                     child: Text(tr('پاککردنەوە', 'مسح', 'Clear')),
                   ),
                 ),

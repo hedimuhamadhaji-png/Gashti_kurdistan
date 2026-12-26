@@ -403,16 +403,26 @@ class AppStore extends ChangeNotifier {
     return coins;
   }
 
-  /// Mark a level complete. First completion awards 20 coins.
+  /// Coin reward for first completing a puzzle level at [difficulty]
+  /// (the difficulty of the board actually solved).
+  static int levelReward(String difficulty) =>
+      difficulty == 'hard'
+          ? 40
+          : difficulty == 'easy'
+          ? 10
+          : 20;
+
+  /// Mark a level complete. First completion awards coins for
+  /// [difficulty] — callers pass the difficulty the solved board was
+  /// started at, so changing the saved/global difficulty afterwards
+  /// (or mid-board, which rebuilds the board) cannot inflate it.
+  /// Defaults to the current global difficulty for legacy callers.
   /// Returns true only the first time.
-  bool completeLevel(int level) {
+  bool completeLevel(int level, {String? difficulty}) {
     if (!completedLevels.add(level)) return false;
-    coins +=
-        difficulty == 'hard'
-            ? 40
-            : difficulty == 'easy'
-            ? 10
-            : 20;
+    coins += levelReward(
+      difficultyValues.contains(difficulty) ? difficulty! : this.difficulty,
+    );
     onSync?.call('progress', {'level': level, 'coins': coins});
     recordActivity();
     notifyListeners();
