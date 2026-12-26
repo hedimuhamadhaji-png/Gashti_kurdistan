@@ -27,10 +27,16 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         ndk {
+            abiFilters.clear()
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 
+    packaging {
+        jniLibs {
+            excludes += listOf("lib/x86/**", "lib/x86_64/**")
+        }
+    }
     signingConfigs {
         // Real release signing comes from environment variables /
         // GitHub Secrets (see docs/RELEASE-SIGNING.md). No keystore
