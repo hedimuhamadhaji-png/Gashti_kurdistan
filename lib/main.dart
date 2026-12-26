@@ -718,7 +718,17 @@ class _HomePageState extends State<HomePage> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24),
                 ),
-                leading: const Icon(Icons.replay_circle_filled, color: kGold),
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    'assets/pictures/mistakes.webp',
+                    width: 56,
+                    height: 56,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, -0.3),
+                    cacheWidth: 168,
+                  ),
+                ),
                 title: Text(
                   tr('هەڵەکانم', 'أخطائي', 'My Mistakes'),
                   maxLines: 1,
@@ -946,7 +956,9 @@ class _HomePageState extends State<HomePage> {
                     onPressed: () => go(const AccountPage()),
                   ),
                   ActionChip(
-                    avatar: const Icon(Icons.lightbulb),
+                    avatar: const CircleAvatar(
+                      backgroundImage: AssetImage('assets/pictures/hints.webp'),
+                    ),
                     label: Text(tr('ئاماژەکان', 'التلميحات', 'Hints')),
                     onPressed: () => go(const HintsPage()),
                   ),

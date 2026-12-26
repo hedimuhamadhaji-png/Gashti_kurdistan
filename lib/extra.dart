@@ -52,6 +52,17 @@ class HintsPage extends StatelessWidget {
             (context, _) => ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Image.asset(
+                    'assets/pictures/hints.webp',
+                    height: 160,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, -0.35),
+                    cacheWidth: 720,
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Text(
                   '${_t('دراو', 'عملات', 'Coins')}: ${locNum(s.coins, s.lang)} • '
                   '${_t('ئاماژە', 'تلميحات', 'Hints')}: ${locNum(s.hints, s.lang)}',

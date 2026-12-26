@@ -269,6 +269,16 @@
   "bytes": 253976
  },
  {
+  "file": "assets/pictures/hints.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey rewards/hints surface",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 74400
+ },
+ {
   "file": "assets/pictures/history.webp",
   "checked": "2026-12-26",
   "kind": "own-supplied",
@@ -382,6 +392,16 @@
   "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen memory card",
   "note": "Resized to 720x720 WebP from the supplied original.",
   "bytes": 107956
+ },
+ {
+  "file": "assets/pictures/mistakes.webp",
+  "checked": "2026-12-26",
+  "kind": "own-supplied",
+  "author": "Hedi Haji",
+  "licence": "Own work — supplied by the project owner",
+  "source": "Supplied by Hedi Haji on 2026-12-26 for the Kurd Journey home screen mistakes row",
+  "note": "Resized to 720x720 WebP from the supplied original.",
+  "bytes": 70556
  },
  {
   "file": "assets/pictures/newroz.webp",
