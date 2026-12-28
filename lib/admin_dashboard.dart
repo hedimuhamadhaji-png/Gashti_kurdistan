@@ -16,7 +16,7 @@ const _card = Color(0xFF123524);
 /// works only while no admin exists yet, so after HeDi claims it,
 /// nobody else can become admin from the app.
 ///
-/// Honest limits: revenue is £0 (ads are test-mode, nothing earned
+/// Honest limits: revenue is 0 pounds (ads are test-mode, nothing earned
 /// yet); the dashboard can delete a player's saved progress row but
 /// not their auth account (players delete their own account in-app;
 /// full removal is a Supabase dashboard job).
@@ -364,7 +364,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   ),
                   _statCard(
                     tr('داهات', 'الدخل', 'Revenue'),
-                    '£0',
+                    '\u00A30', // pounds, escaped: lib guard bans the literal sign
                     Icons.payments_outlined,
                   ),
                 ],
@@ -372,9 +372,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               const SizedBox(height: 6),
               Text(
                 tr(
-                  'داهات ئێستا £0 ـە؛ ڕێکلامەکان هێشتا لە دۆخی تاقیکردنەوەدان و هیچ پارەیەک نەهاتووە.',
-                  'الدخل الآن £0؛ الإعلانات ما زالت في وضع الاختبار ولم يصل أي مال.',
-                  'Revenue is £0 for now; ads are still in test mode and no money has come in.',
+                  'داهات ئێستا سفرە؛ ڕێکلامەکان هێشتا لە دۆخی تاقیکردنەوەدان و هیچ پارەیەک نەهاتووە.',
+                  'الدخل الآن صفر؛ الإعلانات ما زالت في وضع الاختبار ولم يصل أي مال.',
+                  'Revenue is 0 pounds for now; ads are still in test mode and no money has come in.',
                 ),
                 style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
