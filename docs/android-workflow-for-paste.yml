@@ -1,12 +1,18 @@
-# UPDATED WORKFLOW FOR HEDI TO PASTE into .github/workflows/android.yml
-# (Muse cannot push workflow files - no workflows permission.)
-# Prepared 26 December 2026. Changes vs the live workflow:
-#  - FAILS the build if any release-signing secret is missing, instead
-#    of silently producing a debug-signed APK/AAB (Devin round 4).
-#    The gradle guard (REQUIRE_RELEASE_SIGNING=true) is the second lock.
-# Everything else is unchanged: AAB + APK, --build-number=run_number
-# (auto-incrementing versionCode), release with .sha256 files.
-# Signing secrets are already added (26 December 2026).
+# Android build - signed release APK + AAB (free GitHub Actions).
+# This workflow IS live in .github/workflows/android.yml: HeDi pasted
+# it on 26 December 2026 (Muse's GitHub App has no workflows
+# permission, so workflow changes are always a HeDi paste of this
+# file). The signing guard is therefore already in force, not
+# pending: the build FAILS if any release-signing secret is missing
+# instead of silently producing a debug-signed APK/AAB (Devin
+# round 4), and the gradle guard (REQUIRE_RELEASE_SIGNING=true) is
+# the second lock. Header wording corrected 28 December 2026
+# (Devin round 6) - if the live file still shows the old
+# "FOR HEDI TO PASTE" header, pasting this file over it is a
+# comment-only change; nothing else differs.
+# AAB + APK, --build-number=run_number (auto-incrementing
+# versionCode), release with .sha256 files.
+# Signing secrets were added 26 December 2026.
 name: Android build
 on:
   workflow_dispatch:

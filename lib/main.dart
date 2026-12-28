@@ -1865,7 +1865,12 @@ class _QuizPageState extends State<QuizPage> {
 
   void _start(GameData data) {
     final store = AppStore.instance;
-    if (!_stageInit) {
+    // Reviewing mistakes must not touch the saved stage/difficulty:
+    // no clamp, no setGameDifficulty rewrite (a saved hard choice
+    // stays hard even while the hard stage is still locked).
+    if (widget.reviewOnly) {
+      _stageInit = true;
+    } else if (!_stageInit) {
       _stageInit = true;
       // The player's saved quiz difficulty decides the question pool;
       // with no choice yet, start at the highest unlocked stage.
@@ -1913,8 +1918,15 @@ class _QuizPageState extends State<QuizPage> {
       q.text[AppStore.instance.lang.code] ?? q.kuText;
 
   void _shuffleOptions() {
+    if (_session == null || _session!.isEmpty) {
+      _options = const [];
+      return;
+    }
     final t = _text(_session![_q]);
-    if (_stage == 0) {
+    // Option count follows each question's own difficulty, not the
+    // current stage: review sessions mix difficulties, so an easy
+    // question gets 2 options and a harder one 3 wherever it appears.
+    if (_session![_q].difficulty == 1) {
       // Easy: only two options — the answer and one wrong option.
       final wrong = [t[2], t[3]]..shuffle(Random());
       _options = [t[1], wrong.first]..shuffle(Random());

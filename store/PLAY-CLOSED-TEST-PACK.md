@@ -16,11 +16,15 @@ with `--build-number=${{ github.run_number }}` so versionCode
 auto-increments, and publishes both plus `.sha256` files as the
 `test-<run number>` GitHub release. Signed build verified
 (cert CN=Hedi Haji). Never commit the keystore or passwords.
-- One paste still pending: `docs/android-workflow-for-paste.yml`
-  (26 December 2026) makes CI fail if signing secrets are missing
-  instead of debug-signing. HeDi pastes that whole file over
-  `.github/workflows/android.yml` (Muse has no workflows
-  permission). The gradle guard is already in the repo.
+- The signing-guard workflow is already live: HeDi pasted
+  `docs/android-workflow-for-paste.yml` over
+  `.github/workflows/android.yml` on 26 December 2026 (verified in
+  the repo 28 December 2026), so CI fails if signing secrets are
+  missing instead of debug-signing; the gradle guard is the second
+  lock. No paste is pending for the guard — the live file's header
+  comment still says "FOR HEDI TO PASTE", and pasting the corrected
+  `docs/android-workflow-for-paste.yml` over it is comment-only
+  (Muse has no workflows permission).
 - Enable Play App Signing in Play Console on first AAB upload.
 
 ## 2. Store listing (ready text in store-listing-draft.md)
@@ -66,9 +70,10 @@ verify URL in private window before submitting either.
   before closed-test rollout is accepted for review
 
 ## Blockers needing HeDi
-1. Paste `docs/android-workflow-for-paste.yml` over
-   `.github/workflows/android.yml` (whole file) so CI fails instead
-   of debug-signing if secrets go missing. Signing/secrets are done.
+1. Optional, comment-only: paste `docs/android-workflow-for-paste.yml`
+   over `.github/workflows/android.yml` (whole file) to replace the
+   stale "FOR HEDI TO PASTE" header. The signing guard itself is
+   already live; signing/secrets are done.
 2. Supply 12 tester email addresses (Android users) + backups.
 3. Confirm support email hedimhaji@gmail.com + target-audience choice.
 4. Arabic full description approval; icon provenance confirmation.

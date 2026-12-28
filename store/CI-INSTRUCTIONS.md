@@ -15,14 +15,16 @@ Repo: https://github.com/hedimuhamadhaji-png/Gashti_kurdistan (public)
    `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
    `ANDROID_KEY_PASSWORD`. Never commit the keystore or passwords.
    Verified signed build: test-85 (cert CN=Hedi Haji).
-4. The AAB + auto versionCode workflow is LIVE (pasted by HeDi,
-   verified in the repo 26 December 2026). A further update prepared
-   26 December 2026 in `docs/android-workflow-for-paste.yml` makes CI
-   FAIL if any signing secret is missing (instead of debug-signing);
-   HeDi must paste that whole file over `.github/workflows/android.yml`
-   (Muse cannot push workflow files). Until that paste, the live
-   workflow only warns and debug-signs if secrets go missing — the
-   gradle guard (`REQUIRE_RELEASE_SIGNING`) is already in the repo.
+4. The AAB + auto versionCode workflow, including the signing
+   guard, is LIVE: HeDi pasted `docs/android-workflow-for-paste.yml`
+   over `.github/workflows/android.yml` on 26 December 2026
+   (verified in the repo 28 December 2026), so CI FAILS if any
+   signing secret is missing instead of debug-signing, with the
+   gradle guard (`REQUIRE_RELEASE_SIGNING`) as the second lock.
+   No paste is pending for the guard. The live file's header
+   comment still says "FOR HEDI TO PASTE"; the corrected header is
+   in `docs/android-workflow-for-paste.yml` and pasting it over is
+   a comment-only change (Muse cannot push workflow files).
 5. Upload the signed AAB to Play Console closed testing
    (12 testers × 14 days for a new personal account), then production.
    Trader display settled 23 December 2026: free download, in-app ads

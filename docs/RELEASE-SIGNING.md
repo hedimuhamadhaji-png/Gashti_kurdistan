@@ -24,11 +24,13 @@ build to Google Play):
    build test-85 verified (cert CN=Hedi Haji). The live workflow
    builds the Play AAB + APK with auto-incrementing versionCode
    (`--build-number=run_number`) and publishes both with `.sha256`.
-   A further prepared workflow in `docs/android-workflow-for-paste.yml`
-   (26 December 2026, Devin round 4) makes CI fail if any signing
-   secret is missing, instead of warning and debug-signing; HeDi
-   still needs to paste that whole file over
-   `.github/workflows/android.yml` (Muse cannot push workflow
+   The signing-guard update in `docs/android-workflow-for-paste.yml`
+   (26 December 2026, Devin round 4) is part of that live workflow
+   (verified in the repo 28 December 2026): CI fails if any signing
+   secret is missing, instead of warning and debug-signing. No paste
+   is pending for the guard; only the live file's header comment
+   still says "FOR HEDI TO PASTE", and pasting the corrected docs
+   file over it is comment-only (Muse cannot push workflow
    files). The matching gradle guard is already in
    `android/app/build.gradle.kts`: with `REQUIRE_RELEASE_SIGNING=true`
    a release build throws instead of falling back to the debug key;

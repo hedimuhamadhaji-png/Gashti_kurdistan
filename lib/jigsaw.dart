@@ -294,7 +294,12 @@ class _JigsawPageState extends State<JigsawPage> {
   };
   bool get _done => _placed.length == _pieces;
 
-  void _reset() {
+  /// Rebuild the board. Category/stage/difficulty changes pass
+  /// [clearCustomPhoto] so the board shows the bundled picture the
+  /// UI names, not the player's earlier custom photo; picking a
+  /// photo and Start again keep the custom photo.
+  void _reset({bool clearCustomPhoto = false}) {
+    if (clearCustomPhoto) _customBytes = null;
     final (cols, rows) = _grid;
     _edges = generateEdges(cols, rows);
     _tray = List.generate(_pieces, (i) => i)..shuffle();
@@ -395,7 +400,7 @@ class _JigsawPageState extends State<JigsawPage> {
                           'jigsaw',
                           AppStore.difficultyValues[i],
                         );
-                        _reset();
+                        _reset(clearCustomPhoto: true);
                       }),
                 ),
                 const SizedBox(height: 10),
@@ -413,7 +418,7 @@ class _JigsawPageState extends State<JigsawPage> {
                           'hard' => 48,
                           _ => 12,
                         };
-                        _reset();
+                        _reset(clearCustomPhoto: true);
                       }),
                 ),
                 const SizedBox(height: 10),
@@ -439,7 +444,7 @@ class _JigsawPageState extends State<JigsawPage> {
                       (v) => setState(() {
                         _category = v.first;
                         _picture = 0;
-                        _reset();
+                        _reset(clearCustomPhoto: true);
                       }),
                 ),
                 const SizedBox(height: 10),
@@ -456,8 +461,7 @@ class _JigsawPageState extends State<JigsawPage> {
                             onTap:
                                 () => setState(() {
                                   _picture = i;
-                                  _customBytes = null;
-                                  _reset();
+                                  _reset(clearCustomPhoto: true);
                                 }),
                             child: Container(
                               decoration: BoxDecoration(
@@ -522,8 +526,7 @@ class _JigsawPageState extends State<JigsawPage> {
                       onPressed:
                           () => setState(() {
                             _picture = Random().nextInt(pictures.length);
-                            _customBytes = null;
-                            _reset();
+                            _reset(clearCustomPhoto: true);
                           }),
                     ),
                   ],
