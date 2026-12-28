@@ -131,6 +131,16 @@ abstract class CloudBackend {
 
   /// Deletes the online account and its progress row (server RPC).
   Future<void> deleteAccount(CloudSession session);
+
+  /// Calls a PostgREST RPC (e.g. the owner-admin functions) with the
+  /// signed-in user's token. Returns the decoded JSON value
+  /// (bool / list / map / null). Server-side checks decide what the
+  /// caller may actually do; this is only transport.
+  Future<dynamic> rpc(
+    CloudSession session,
+    String name, [
+    Map<String, dynamic> params = const {},
+  ]);
 }
 
 /// Supabase Auth (GoTrue) + PostgREST over plain HTTPS.
@@ -305,6 +315,32 @@ class SupabaseRestBackend implements CloudBackend {
       {},
       accessToken: session.accessToken,
     );
+  }
+
+  @override
+  Future<dynamic> rpc(
+    CloudSession session,
+    String name, [
+    Map<String, dynamic> params = const {},
+  ]) async {
+    _requireConfigured();
+    final http.Response res;
+    try {
+      res = await _client
+          .post(
+            Uri.parse('${config.base}/rest/v1/rpc/$name'),
+            headers: _headers(session.accessToken),
+            body: jsonEncode(params),
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw CloudException(CloudErrorKind.network, '$e');
+    }
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _decode(res); // throws the mapped error
+    }
+    if (res.body.trim().isEmpty) return null;
+    return jsonDecode(res.body);
   }
 }
 
@@ -578,6 +614,19 @@ class CloudSyncController extends ChangeNotifier {
     await _persistSession();
     status = CloudSyncStatus.idle;
     notifyListeners();
+  }
+
+  /// RPC with a fresh (refreshed if expired) session token. Used by
+  /// the owner Admin Dashboard; the server enforces who is admin.
+  Future<dynamic> rpc(
+    String name, [
+    Map<String, dynamic> params = const {},
+  ]) async {
+    if (!isConfigured || session == null) {
+      throw const CloudException(CloudErrorKind.unconfigured);
+    }
+    final s = await _freshSession();
+    return backend.rpc(s, name, params);
   }
 
   /// Local account deletion: forget session/dirty state on device.

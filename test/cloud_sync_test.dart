@@ -75,6 +75,19 @@ class FakeBackend implements CloudBackend {
     deleted = true;
     serverData = null;
   }
+
+  /// Canned RPC answers for the admin dashboard tests.
+  Map<String, dynamic> rpcAnswers = {};
+
+  @override
+  Future<dynamic> rpc(
+    CloudSession session,
+    String name, [
+    Map<String, dynamic> params = const {},
+  ]) async {
+    _maybeFail();
+    return rpcAnswers[name];
+  }
 }
 
 void main() {

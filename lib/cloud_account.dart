@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'admin_dashboard.dart';
 import 'app_state.dart';
 import 'cloud_sync.dart';
 
@@ -286,6 +287,26 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
                     icon: const Icon(Icons.sync),
                     label: Text(
                       tr('ئێستا هاوکات بکە', 'زامن الآن', 'Sync now'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed:
+                        _busy
+                            ? null
+                            : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder:
+                                    (_) => AdminDashboardPage(controller: c),
+                              ),
+                            ),
+                    icon: const Icon(Icons.admin_panel_settings),
+                    label: Text(
+                      tr(
+                        'داشبۆردی بەڕێوەبەر',
+                        'لوحة المشرف',
+                        'Admin Dashboard',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
