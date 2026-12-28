@@ -604,11 +604,7 @@ class _HomePageState extends State<HomePage> {
       _HomeCardData(
         title: tr('نەخشە', 'الخريطة', 'Map'),
         subtitle: tr('٢٤٢ شوێن', '٢٤٢ مكاناً', '242 places'),
-        // HeDi's provinces map (28 Dec 2026): shown whole inside
-        // the card frame, never cropped, title below it.
-        image: 'assets/pictures/kurdistan-provinces.webp',
-        alignment: const Alignment(0, -0.55),
-        fit: BoxFit.contain,
+        image: 'assets/pictures/map.webp',
         onTap: () => go(const MapPage()),
       ),
     ];
@@ -1074,7 +1070,7 @@ class _HomeCardData {
   final Alignment alignment;
 
   /// Cover for photos; contain when the whole picture must show
-  /// inside the frame (the provinces map and riddles cards).
+  /// inside the frame (the riddles and Klawên cards).
   final BoxFit fit;
   final String? badge;
 

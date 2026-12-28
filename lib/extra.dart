@@ -181,12 +181,10 @@ class _MapPageState extends State<MapPage> {
                         minScale: 1,
                         maxScale: 5,
                         child: Image.asset(
-                          // HeDi's provinces map (28 Dec 2026),
-                          // whole picture, pinch to read the labels.
-                          'assets/pictures/kurdistan-provinces.webp',
-                          fit: BoxFit.contain,
-                          // Full width kept: pinch-zoomed labels.
-                          cacheWidth: 1363,
+                          'assets/pictures/kurdistan-map-clean.webp',
+                          fit: BoxFit.cover,
+                          // Kept high: this image is pinch-zoomed.
+                          cacheWidth: 1024,
                         ),
                       ),
                     ),
