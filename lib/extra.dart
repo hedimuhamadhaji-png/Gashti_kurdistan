@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
 import 'data.dart';
+import 'validation.dart';
 
 const _bg = Color(0xFF0B1F17);
 const _card = Color(0xFF143527);
@@ -180,16 +181,19 @@ class _MapPageState extends State<MapPage> {
                         minScale: 1,
                         maxScale: 5,
                         child: Image.asset(
-                          'assets/pictures/kurdistan-map-clean.webp',
-                          fit: BoxFit.cover,
-                          // Kept high: this image is pinch-zoomed.
-                          cacheWidth: 1024,
+                          // HeDi's provinces map (28 Dec 2026),
+                          // whole picture, pinch to read the labels.
+                          'assets/pictures/kurdistan-provinces.webp',
+                          fit: BoxFit.contain,
+                          // Full width kept: pinch-zoomed labels.
+                          cacheWidth: 1363,
                         ),
                       ),
                     ),
                     const SizedBox(height: 14),
                     TextField(
-                      onChanged: (v) => setState(() => _search = v.trim()),
+                      onChanged:
+                          (v) => setState(() => _search = cleanSearchQuery(v)),
                       decoration: InputDecoration(
                         hintText: S(AppStore.instance.lang).searchHint,
                         prefixIcon: const Icon(Icons.search, color: _gold),
@@ -509,6 +513,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
           TextField(
             controller: _controller,
             maxLines: 5,
+            maxLength: kMaxFeedbackLength,
             decoration: InputDecoration(
               hintText: _t(
                 'هەڵەکە یان پێشنیارەکەت بنووسە…',

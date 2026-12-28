@@ -14,6 +14,7 @@ import 'jigsaw.dart';
 import 'games.dart';
 import 'online.dart';
 import 'stage_bar.dart';
+import 'validation.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -106,6 +107,18 @@ class _GeshtiAppState extends State<GeshtiApp> {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: const Color(0xFF14532D),
+      contentTextStyle: const TextStyle(
+        color: Colors.white,
+        fontFamily: 'Vazirmatn',
+        fontFamilyFallback: ['NotoSansArabic'],
+        fontWeight: FontWeight.w700,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: kBg,
@@ -204,8 +217,40 @@ class _HomeShellState extends State<HomeShell> {
           ),
           const AccountPage(),
         ];
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
         return Scaffold(
-          body: SafeArea(child: pages[_index]),
+          body: SafeArea(
+            // Phone-first layout stays centred and readable on
+            // tablets/desktop instead of stretching edge to edge.
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: AnimatedSwitcher(
+                  duration:
+                      reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  transitionBuilder:
+                      (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.015),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                  child: KeyedSubtree(
+                    key: ValueKey<int>(_index),
+                    child: pages[_index],
+                  ),
+                ),
+              ),
+            ),
+          ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _index,
             onDestinationSelected: (i) => setState(() => _index = i),
@@ -240,7 +285,90 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-/// Loads the imported game data, showing a spinner meanwhile.
+/// Skeleton placeholder while game data loads: same card shapes as
+/// the real screens, so nothing jumps when content arrives.
+class _LoadingSkeleton extends StatefulWidget {
+  const _LoadingSkeleton();
+  @override
+  State<_LoadingSkeleton> createState() => _LoadingSkeletonState();
+}
+
+class _LoadingSkeletonState extends State<_LoadingSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    Widget bar(double width, double height) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: Colors.white12,
+        borderRadius: BorderRadius.circular(999),
+      ),
+    );
+    final content = Semantics(
+      label: tr('بارکردن…', 'جارٍ التحميل…', 'Loading…'),
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          bar(180, 28),
+          const SizedBox(height: 20),
+          for (var i = 0; i < 4; i++) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: kCard,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: const BoxDecoration(
+                      color: Colors.white12,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        bar(140, 16),
+                        const SizedBox(height: 10),
+                        bar(200, 12),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ],
+      ),
+    );
+    if (reduceMotion) return content;
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.45, end: 0.95).animate(_pulse),
+      child: content,
+    );
+  }
+}
+
+/// Loads the imported game data, showing a skeleton meanwhile.
 /// The future is created once in [State.initState] (and [GameData]
 /// caches it globally), so rebuilds never restart or resubscribe
 /// to the load.
@@ -253,7 +381,7 @@ class DataBuilder extends StatefulWidget {
 }
 
 class _DataBuilderState extends State<DataBuilder> {
-  late final Future<GameData> _future = GameData.load();
+  late Future<GameData> _future = GameData.load();
 
   @override
   Widget build(BuildContext context) {
@@ -262,11 +390,36 @@ class _DataBuilderState extends State<DataBuilder> {
       builder: (context, snap) {
         if (snap.hasError) {
           return Center(
-            child: Text('${tr('هەڵە', 'خطأ', 'Error')}: ${snap.error}'),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.cloud_off, size: 48, color: kGold),
+                  const SizedBox(height: 12),
+                  Text(
+                    tr('نەتوانرا باربکرێت', 'تعذر التحميل', 'Could not load'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: kCream,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () => setState(() => _future = GameData.load()),
+                    child: Text(
+                      tr('دووبارە هەوڵ بدە', 'حاول مجدداً', 'Try again'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         }
         if (!snap.hasData) {
-          return const Center(child: CircularProgressIndicator(color: kGold));
+          return const _LoadingSkeleton();
         }
         return widget.builder(snap.data!);
       },
@@ -400,6 +553,37 @@ class _HomePageState extends State<HomePage> {
         alignment: const Alignment(0, -0.1),
         onTap: () => go(const WordPage()),
       ),
+      // Riddles (28 Dec 2026): shown like the web card, but not
+      // accessible yet — disabled, no tap, coming-soon badge.
+      // Whole picture inside the frame, never cropped.
+      _HomeCardData(
+        title: tr('مەتەڵی کوردی', 'الألغاز الكردية', 'Kurdish Riddles'),
+        subtitle: tr(
+          'مەتەڵە دێرینەکانی کوردستان',
+          'ألغاز كردية قديمة',
+          'Traditional Kurdish riddles',
+        ),
+        image: 'assets/pictures/riddles.webp',
+        fit: BoxFit.contain,
+        badge: tr('بەم زووانە دێت', 'قادم قريباً', 'Coming soon'),
+        enabled: false,
+      ),
+      // Klawên (28 Dec 2026, HeDi: «بەشە کلاوێنەکەشی بۆ زیاد
+      // بکە»): same treatment as riddles — shown with the Diwexan
+      // coming-soon artwork, whole inside the frame, disabled,
+      // no tap, until the game itself is built.
+      _HomeCardData(
+        title: tr('کڵاوکڵاوێن', 'كلاوكلاوين', 'Klawên'),
+        subtitle: tr(
+          'مستیلەکە لەژێر کڵاوەکە بدۆزەرەوە',
+          'اعثر على الخاتم تحت القبعة',
+          'Find the ring under the hat',
+        ),
+        image: 'assets/pictures/klawen.webp',
+        fit: BoxFit.contain,
+        badge: tr('بەم زووانە دێت', 'قادم قريباً', 'Coming soon'),
+        enabled: false,
+      ),
     ];
 
     final discoverCards = <_HomeCardData>[
@@ -420,8 +604,11 @@ class _HomePageState extends State<HomePage> {
       _HomeCardData(
         title: tr('نەخشە', 'الخريطة', 'Map'),
         subtitle: tr('٢٤٢ شوێن', '٢٤٢ مكاناً', '242 places'),
-        image: 'assets/pictures/map.webp',
-        alignment: const Alignment(0, -0.25),
+        // HeDi's provinces map (28 Dec 2026): shown whole inside
+        // the card frame, never cropped, title below it.
+        image: 'assets/pictures/kurdistan-provinces.webp',
+        alignment: const Alignment(0, -0.55),
+        fit: BoxFit.contain,
         onTap: () => go(const MapPage()),
       ),
     ];
@@ -701,7 +888,8 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
 
-        // 3. Games: 2-column grid of 6 equal cards.
+        // 3. Games: 2-column grid of equal cards (riddles and
+        // Klawên last, disabled until they launch).
         _HomeSectionTitle(tr('یارییەکان', 'الألعاب', 'Games')),
         GridView.builder(
           shrinkWrap: true,
@@ -870,15 +1058,28 @@ class _HomeCardData {
   const _HomeCardData({
     required this.title,
     required this.subtitle,
-    required this.onTap,
+    this.onTap,
     this.image,
     this.alignment = Alignment.center,
-  });
+    this.fit = BoxFit.cover,
+    this.badge,
+    this.enabled = true,
+  }) : assert(enabled == (onTap != null));
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+
+  /// Null only for a disabled coming-soon card.
+  final VoidCallback? onTap;
   final String? image;
   final Alignment alignment;
+
+  /// Cover for photos; contain when the whole picture must show
+  /// inside the frame (the provinces map and riddles cards).
+  final BoxFit fit;
+  final String? badge;
+
+  /// False = shown but not tappable (riddles, coming soon).
+  final bool enabled;
 }
 
 class _HomeSectionTitle extends StatelessWidget {
@@ -936,23 +1137,31 @@ class _HomePhotoCard extends StatelessWidget {
     required this.height,
     required this.title,
     required this.subtitle,
-    required this.onTap,
+    this.onTap,
     this.image,
     this.alignment = Alignment.center,
+    this.fit = BoxFit.cover,
     this.titleSize = 20,
     this.badge,
     this.action,
     this.strongScrim = false,
-  });
+    this.enabled = true,
+  }) : assert(enabled == (onTap != null));
   final double height;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+
+  /// Null only for a disabled coming-soon card.
+  final VoidCallback? onTap;
   final String? image;
   final Alignment alignment;
+  final BoxFit fit;
   final double titleSize;
   final String? badge;
   final Widget? action;
+
+  /// False = no tap, no press feedback, announced as disabled.
+  final bool enabled;
 
   /// Darker, taller scrim behind the text (hero card over a bright
   /// photo, so the title/level never get lost in the picture).
@@ -960,133 +1169,131 @@ class _HomePhotoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: Semantics(
-        button: true,
-        label: '$title، $subtitle',
-        child: _PressScale(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: SizedBox(
-              height: height,
-              child: Stack(
-                fit: StackFit.expand,
+    final card = ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Backdrop always present: invisible under a cover
+            // photo, fills the frame around a contained image.
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF14532D), Color(0xFF0E2A1E)],
+                ),
+              ),
+            ),
+            if (image != null)
+              LayoutBuilder(
+                builder:
+                    (context, c) => Image.asset(
+                      image!,
+                      fit: fit,
+                      alignment: alignment,
+                      // Decode at display size, not full source.
+                      cacheWidth:
+                          (c.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                              .round(),
+                    ),
+              ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Color(strongScrim ? 0xEB000000 : 0xD9000000),
+                  ],
+                  stops: [strongScrim ? 0.2 : 0.4, 1],
+                ),
+              ),
+            ),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(onTap: enabled ? onTap : null),
+            ),
+            if (badge != null)
+              PositionedDirectional(
+                top: 12,
+                start: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    badge!,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: kCream,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            PositionedDirectional(
+              start: 16,
+              end: 16,
+              bottom: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (image != null)
-                    LayoutBuilder(
-                      builder:
-                          (context, c) => Image.asset(
-                            image!,
-                            fit: BoxFit.cover,
-                            alignment: alignment,
-                            // Decode at display size, not full source.
-                            cacheWidth:
-                                (c.maxWidth *
-                                        MediaQuery.devicePixelRatioOf(context))
-                                    .round(),
-                          ),
-                    )
-                  else
-                    Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0xFF14532D), Color(0xFF0E2A1E)],
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: titleSize,
+                      fontWeight: FontWeight.bold,
+                      color: kCream,
+                      shadows: const [
+                        Shadow(color: Colors.black, blurRadius: 10),
+                        Shadow(
+                          color: Colors.black,
+                          offset: Offset(0, 2),
+                          blurRadius: 4,
                         ),
-                      ),
-                    ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Color(strongScrim ? 0xEB000000 : 0xD9000000),
-                        ],
-                        stops: [strongScrim ? 0.2 : 0.4, 1],
-                      ),
-                    ),
-                  ),
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(onTap: onTap),
-                  ),
-                  if (badge != null)
-                    PositionedDirectional(
-                      top: 12,
-                      start: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.65),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          badge!,
-                          maxLines: 1,
-                          style: const TextStyle(
-                            color: kCream,
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  PositionedDirectional(
-                    start: 16,
-                    end: 16,
-                    bottom: 14,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: titleSize,
-                            fontWeight: FontWeight.bold,
-                            color: kCream,
-                            shadows: const [
-                              Shadow(color: Colors.black, blurRadius: 10),
-                              Shadow(
-                                color: Colors.black,
-                                offset: Offset(0, 2),
-                                blurRadius: 4,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: kCream.withValues(alpha: 0.9),
-                            shadows: const [
-                              Shadow(color: Colors.black, blurRadius: 8),
-                            ],
-                          ),
-                        ),
-                        if (action != null) ...[
-                          const SizedBox(height: 10),
-                          action!,
-                        ],
                       ],
                     ),
                   ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: kCream.withValues(alpha: 0.9),
+                      shadows: const [
+                        Shadow(color: Colors.black, blurRadius: 8),
+                      ],
+                    ),
+                  ),
+                  if (action != null) ...[const SizedBox(height: 10), action!],
                 ],
               ),
             ),
-          ),
+          ],
         ),
+      ),
+    );
+    return RepaintBoundary(
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        label:
+            badge == null ? '$title، $subtitle' : '$title، $subtitle، $badge',
+        child: enabled ? _PressScale(child: card) : card,
       ),
     );
   }
@@ -1104,6 +1311,9 @@ class _HomeCardTile extends StatelessWidget {
           subtitle: data.subtitle,
           image: data.image,
           alignment: data.alignment,
+          fit: data.fit,
+          badge: data.badge,
+          enabled: data.enabled,
           onTap: data.onTap,
         ),
   );
@@ -2314,7 +2524,8 @@ class _AlbumPageState extends State<AlbumPage> {
                     ),
                     const SizedBox(height: 14),
                     TextField(
-                      onChanged: (v) => setState(() => _search = v.trim()),
+                      onChanged:
+                          (v) => setState(() => _search = cleanSearchQuery(v)),
                       decoration: InputDecoration(
                         hintText: S(AppStore.instance.lang).searchHint,
                         prefixIcon: const Icon(Icons.search, color: kGold),

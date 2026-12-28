@@ -1,3 +1,4 @@
+import 'dart:ui' show Tristate;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geshti_kurdistan/app_state.dart';
 import 'package:geshti_kurdistan/main.dart';
@@ -51,12 +52,64 @@ void main() {
       expect(tester.takeException(), isNull);
     }
     expect(find.text('ڕکابەریی هاوڕێ'), findsOneWidget);
-    expect(find.text('بەم زووانە دێت'), findsOneWidget);
+    // Friend-duel badge (the riddles card carries the same badge
+    // higher up, covered by its own test below).
+    expect(find.text('بەم زووانە دێت'), findsWidgets);
     // Music/difficulty moved to Settings, daily calendar to Rewards:
     // none of them lengthen Home any more.
     expect(find.textContaining('بێ مۆسیقا'), findsNothing);
     expect(find.textContaining('ئاستی سەختی'), findsNothing);
     expect(find.text('تۆمارکردنی ڕۆژانە'), findsNothing);
+  });
+
+  testWidgets('riddles card: shown, coming soon, disabled', (tester) async {
+    AppStore.instance
+      ..lang = AppLang.ku
+      ..onboardingSeen = true;
+    await tester.pumpWidget(const GeshtiApp());
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.text('مەتەڵی کوردی'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+    expect(find.text('مەتەڵی کوردی'), findsOneWidget);
+    expect(find.text('مەتەڵە دێرینەکانی کوردستان'), findsOneWidget);
+    expect(find.text('بەم زووانە دێت'), findsWidgets);
+    // Disabled: announced as a disabled button, tapping goes nowhere.
+    final semantics = tester.getSemantics(find.text('مەتەڵی کوردی'));
+    expect(semantics.flagsCollection.isButton, isTrue);
+    expect(semantics.flagsCollection.isEnabled, Tristate.isFalse);
+    await tester.tap(find.text('مەتەڵی کوردی'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('مەتەڵی کوردی'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('klawen card: shown, coming soon, disabled', (tester) async {
+    AppStore.instance
+      ..lang = AppLang.ku
+      ..onboardingSeen = true;
+    await tester.pumpWidget(const GeshtiApp());
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.text('کڵاوکڵاوێن'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+    expect(find.text('کڵاوکڵاوێن'), findsOneWidget);
+    expect(find.text('مستیلەکە لەژێر کڵاوەکە بدۆزەرەوە'), findsOneWidget);
+    expect(find.text('بەم زووانە دێت'), findsWidgets);
+    // Disabled: announced as a disabled button, tapping goes nowhere.
+    final semantics = tester.getSemantics(find.text('کڵاوکڵاوێن'));
+    expect(semantics.flagsCollection.isButton, isTrue);
+    expect(semantics.flagsCollection.isEnabled, Tristate.isFalse);
+    await tester.tap(find.text('کڵاوکڵاوێن'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('کڵاوکڵاوێن'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('mistakes row shows real waiting count', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
+import 'validation.dart';
 
 const kGold2 = Color(0xFFF2C23A);
 
@@ -69,6 +70,9 @@ class _AccountPageState extends State<AccountPage> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: _name,
+                  maxLength: kMaxPlayerNameLength,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.name],
                   decoration: InputDecoration(
                     labelText: tr('ناو', 'الاسم', 'Name'),
                   ),
@@ -76,6 +80,9 @@ class _AccountPageState extends State<AccountPage> {
                 const SizedBox(height: 10),
                 TextField(
                   controller: _city,
+                  maxLength: kMaxPlayerCityLength,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => s.setProfile(_name.text, _city.text),
                   decoration: InputDecoration(
                     labelText: tr('شار', 'المدينة', 'City'),
                   ),

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'validation.dart';
+
 /// App language: Kurdish (default), Arabic, English.
 enum AppLang { ku, ar, en }
 
@@ -224,8 +226,10 @@ class AppStore extends ChangeNotifier {
   }
 
   void setProfile(String name, String city) {
-    playerName = name.trim();
-    playerCity = city.trim();
+    // Same cleaning as the web server: no control/bidi-override
+    // chars, bounded length, single line.
+    playerName = cleanPlayerName(name);
+    playerCity = cleanPlayerCity(city);
     onSync?.call('profile', {'name': playerName, 'city': playerCity});
     notifyListeners();
     _save();
@@ -294,8 +298,10 @@ class AppStore extends ChangeNotifier {
   }
 
   void addFeedback(String text) {
-    feedback.add(text.trim());
-    onSync?.call('feedback', {'text': text.trim()});
+    final cleaned = cleanFeedback(text);
+    if (cleaned.isEmpty) return;
+    feedback.add(cleaned);
+    onSync?.call('feedback', {'text': cleaned});
     notifyListeners();
     _save();
   }
