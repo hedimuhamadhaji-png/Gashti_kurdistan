@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Kurd Journey uses Face ID only to unlock the app on your device. Face data never leaves your device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Kurd Journey uses a photo you pick only to make a custom jigsaw puzzle on your device. It is not uploaded or stored.</string>
 	<key>LSRequiresIPhoneOS</key>

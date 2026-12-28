@@ -93,6 +93,11 @@ class AppStore extends ChangeNotifier {
   int albumQuizBest = 0;
   bool onboardingSeen = false;
 
+  /// Fingerprint/face app-lock for this device (see app_lock.dart).
+  /// The biometric check itself is done by the phone system; only
+  /// this on/off choice is stored, never any biometric data.
+  bool appLockEnabled = false;
+
   /// Missed-item review queue (SRS-lite): key -> miss count.
   /// Keys are `quiz:<index>` and `album:<cardId>`. A correct replay
   /// decrements the count; at zero the item leaves the queue.
@@ -168,6 +173,7 @@ class AppStore extends ChangeNotifier {
     reminderHour = (p.getInt('reminderHour') ?? 18).clamp(0, 23);
     albumQuizBest = p.getInt('albumQuizBest') ?? 0;
     onboardingSeen = p.getBool('onboardingSeen') ?? false;
+    appLockEnabled = p.getBool('appLockEnabled') ?? false;
     missedItems
       ..clear()
       ..addAll(decodeActivity(p.getString('missedItems')));
@@ -221,8 +227,91 @@ class AppStore extends ChangeNotifier {
       p.setInt('reminderHour', reminderHour),
       p.setInt('albumQuizBest', albumQuizBest),
       p.setBool('onboardingSeen', onboardingSeen),
+      p.setBool('appLockEnabled', appLockEnabled),
       p.setString('missedItems', jsonEncode(missedItems)),
     ]);
+  }
+
+  /// Profile + progress snapshot for online sync (cloud_sync.dart).
+  /// Device settings (language, sound, difficulty, music, app-lock)
+  /// stay local on purpose; feedback text stays local too.
+  Map<String, dynamic> exportSyncData() => {
+    'version': 1,
+    'playerName': playerName,
+    'playerCity': playerCity,
+    'coins': coins,
+    'hints': hints,
+    'quizBest': quizBest,
+    'albumQuizBest': albumQuizBest,
+    'completedLevels': completedLevels.toList()..sort(),
+    'checkinDays': checkinDays.toList()..sort(),
+    'graceDays': graceDays.toList()..sort(),
+    'goalRewardDays': goalRewardDays.toList()..sort(),
+    'historyRead': historyRead.toList()..sort(),
+    'wordLevel': wordLevel,
+    'wordPos': wordPos,
+    'wordScore': wordScore,
+    'stageUnlocked': Map<String, int>.of(stageUnlocked),
+    'stageDone': Map<String, int>.of(stageDone),
+    'activityLog': Map<String, int>.of(activityLog),
+    'missedItems': Map<String, int>.of(missedItems),
+    'dailyGoal': dailyGoal,
+  };
+
+  /// Apply a merged sync snapshot (see mergeProgress rules). Values
+  /// are clamped/cleaned the same way as local input.
+  void applySyncData(Map<String, dynamic> data) {
+    int intOf(String k, int fallback) => (data[k] as num?)?.toInt() ?? fallback;
+    Set<int> intsOf(String k) =>
+        ((data[k] as List?) ?? const []).map((e) => (e as num).toInt()).toSet();
+    Set<String> stringsOf(String k) =>
+        ((data[k] as List?) ?? const []).map((e) => '$e').toSet();
+    Map<String, int> mapOf(String k) {
+      final raw = data[k];
+      if (raw is! Map) return {};
+      return raw.map((key, v) => MapEntry('$key', (v as num?)?.toInt() ?? 0));
+    }
+
+    playerName = cleanPlayerName((data['playerName'] as String?) ?? '');
+    playerCity = cleanPlayerCity((data['playerCity'] as String?) ?? '');
+    coins = intOf('coins', coins).clamp(0, 1 << 30);
+    hints = intOf('hints', hints).clamp(0, 1 << 20);
+    quizBest = intOf('quizBest', quizBest).clamp(0, 1 << 20);
+    albumQuizBest = intOf('albumQuizBest', albumQuizBest).clamp(0, 1 << 20);
+    completedLevels
+      ..clear()
+      ..addAll(intsOf('completedLevels'));
+    checkinDays
+      ..clear()
+      ..addAll(stringsOf('checkinDays'));
+    graceDays
+      ..clear()
+      ..addAll(stringsOf('graceDays'));
+    goalRewardDays
+      ..clear()
+      ..addAll(stringsOf('goalRewardDays'));
+    historyRead
+      ..clear()
+      ..addAll(stringsOf('historyRead'));
+    wordLevel = intOf('wordLevel', wordLevel).clamp(0, 10000);
+    wordPos = intOf('wordPos', wordPos).clamp(0, 10000);
+    wordIndex = wordPos;
+    wordScore = intOf('wordScore', wordScore).clamp(0, 1 << 30);
+    stageUnlocked
+      ..clear()
+      ..addAll(mapOf('stageUnlocked'));
+    stageDone
+      ..clear()
+      ..addAll(mapOf('stageDone'));
+    activityLog
+      ..clear()
+      ..addAll(mapOf('activityLog'));
+    missedItems
+      ..clear()
+      ..addAll(mapOf('missedItems'));
+    dailyGoal = intOf('dailyGoal', dailyGoal).clamp(1, 10);
+    notifyListeners();
+    _save();
   }
 
   void setProfile(String name, String city) {
@@ -231,6 +320,12 @@ class AppStore extends ChangeNotifier {
     playerName = cleanPlayerName(name);
     playerCity = cleanPlayerCity(city);
     onSync?.call('profile', {'name': playerName, 'city': playerCity});
+    notifyListeners();
+    _save();
+  }
+
+  void setAppLockEnabled(bool value) {
+    appLockEnabled = value;
     notifyListeners();
     _save();
   }
@@ -268,6 +363,7 @@ class AppStore extends ChangeNotifier {
     reminderHour = 18;
     albumQuizBest = 0;
     onboardingSeen = false;
+    appLockEnabled = false;
     missedItems.clear();
     notifyListeners();
     // Let any save already in flight finish first, then clear the

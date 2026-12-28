@@ -1,9 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- INTERNET: only for the optional online account sync
+         (Supabase) when the build is configured with keys and the
+         player signs in. Offline play needs no internet. Play Data
+         safety must declare account/email collection in the same
+         release that ships this configured. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Backup disabled: all data stays on this device only, matching
          the in-app privacy policy. Delete/uninstall removes it. -->
-    <!-- No INTERNET permission: the app makes no network calls (offline,
-         collects nothing). Re-add only when a real online/ads backend ships,
-         and update the Play Data safety form at the same time. -->
+    <!-- Only permission: fingerprint/face app-lock. Normal permission,
+         no runtime prompt; the system does the check and the app never
+         sees or stores biometric data. -->
     <application
         android:label="Kurd Journey"
         android:name="${applicationName}"

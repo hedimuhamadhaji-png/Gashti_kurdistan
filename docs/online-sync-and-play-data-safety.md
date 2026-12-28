@@ -1,0 +1,86 @@
+# Kurd Journey online + offline sync — go-live steps & Play notes
+
+Built 28 December 2026 (HeDi approved: app must have both online and
+offline). Ships in the day-10 closed-testing update after Google
+approval; HeDi tests a test APK first. Nothing here is live until the
+steps below are done — an unconfigured build behaves exactly like the
+offline-only app (no network calls, "online account coming soon",
+no fake buttons).
+
+## How it works
+
+- **Offline first:** all play and progress save on-device as before.
+  No account and no internet are ever required to play.
+- **Optional account:** email + password (Supabase Auth). On sign-in
+  the server progress is pulled, merged with local progress (never
+  losing either side), applied locally and pushed back. Later local
+  changes mark the account dirty (persisted across restarts) and push
+  after a short debounce; failures retry with backoff (15s → 5min).
+- **Client choice:** plain Supabase Auth + PostgREST over the `http`
+  package, not `supabase_flutter` — only auth + one JSON row are
+  needed, so no realtime/storage plugins or extra native surface.
+- **Merge rules:** counters/bests (coins, hints, quiz bests, word
+  score) take the larger value (spent coins can reappear after sync;
+  coins have no real-world value and losing earned coins is worse);
+  completed levels / check-in days / history read are unioned;
+  per-game stage/activity/missed maps take the larger value per key;
+  word-game position takes whichever is further; profile name/city
+  prefer this device when set. Device settings (language, sound,
+  difficulty, music, app-lock) and feedback text stay local.
+- **Delete:** "Delete online account" in the app calls the
+  `delete_own_account` RPC (account + server progress gone; local
+  progress stays). Local delete still wipes the device and the
+  stored session.
+
+## Go-live steps (in order)
+
+1. Supabase dashboard (free project HeDi already has): **SQL Editor**
+   → run `docs/supabase-schema.sql` once.
+2. **Authentication → Providers → Email:** keep email confirmation
+   ON (the app handles "confirm your email, then sign in"), or turn
+   it OFF for instant sign-up. Either works; ON is safer.
+3. **Project Settings → API:** copy the Project URL and the
+   anon/publishable key. Never copy the service-role key into the
+   app, GitHub, or chat.
+4. CI build passes them at compile time (no keys committed):
+   `--dart-define=SUPABASE_URL=https://<project>.supabase.co`
+   `--dart-define=SUPABASE_ANON_KEY=<anon key>`
+   Put both in GitHub Actions secrets and reference them in the
+   workflow HeDi pastes; local test builds use the same flags.
+5. Build a **test APK** via CI, HeDi installs and tests: create
+   account, play offline (airplane mode), reconnect, check sync
+   status, sign in on a second device/browser build and confirm
+   progress merged. Only then include it in the day-10 Play update.
+
+## Play Console changes for the same release
+
+- **Data safety:** now collects **email address** (account creation,
+  app functionality) and **app activity / in-app progress** synced to
+  the account; encrypted in transit; users can delete their account
+  and data in-app. No data sold/shared; no ads ID; no payment data.
+- **App access / account creation declaration:** declare that the app
+  allows account creation (optional; full game playable without one).
+- **Privacy policy:** the in-app text is already updated; update the
+  hosted `docs/privacy-policy.html` the same way before submitting,
+  and keep the URL in Play pointing at the updated page.
+- **Permissions:** adds `INTERNET` (normal permission) alongside the
+  existing `USE_BIOMETRIC`. The old "zero permissions / no internet"
+  wording must be removed from the store listing in the same update.
+
+## Honest limits
+
+- Session tokens are stored in SharedPreferences (app-private
+  storage), not the Android Keystore/iOS Keychain. Acceptable for a
+  game progress account; move to `flutter_secure_storage` later if
+  the account ever holds anything more sensitive.
+- The website account (Muse Space) and this Supabase account are
+  separate systems; progress does not yet sync between web and app.
+  The Admin Dashboard for app users is the Supabase dashboard for
+  now (service-role side only); a shared admin view needs the web
+  side pointed at Supabase later.
+- Free-tier Supabase pauses a project after ~1 week with no activity
+  (the warning email HeDi received). Once real players sync, it stays
+  awake; before launch, open the dashboard occasionally or accept a
+  short wake-up delay on first sign-in.
+- No password-reset email flow in the app yet (Supabase can send one;
+  add a "forgot password" button before public launch).

@@ -272,32 +272,35 @@ class PrivacyPage extends StatelessWidget {
         Text(
           _t(
             'گەشتی کوردستان — دروستکراوە لەلایەن هێدی حاجی.\n\n'
-                '• ئەپەکە ئۆفلاین کار دەکات: هەژماری ئۆنلاین نییە و هیچ داتایەک بۆ ئێمە یان بۆ هیچ کەسێکی تر نانێردرێت.\n'
+                '• ئەپەکە ئۆفلاین کار دەکات و هەژماری ئۆنلاین هەڵبژاردەیە: بێ هەژمار هیچ داتایەک نانێردرێت. ئەگەر هەژمار دروست بکەیت، ئیمەیڵەکەت و پێشکەوتنەکەت لەسەر سێرڤەرەکە (Supabase) دەپارێزرێن بۆ هاوکاتکردن لە نێوان ئامێرەکانتدا؛ دەتوانیت هەر کاتێک هەژمارە ئۆنلاینەکە بسڕیتەوە.\n'
                 '• ئەمانە تەنها لەسەر ئامێرەکەی خۆت دەپارێزرێن: پێشکەوتن (ئاستەکان، باشترین ئەنجامی پرسیار، پێشکەوتنی یاریی وشە)، دراو و ئاماژە، ڕۆژەکانی چوونەژوورەوەی ڕۆژانە، ڕێکخستنەکان (زمان، دەنگ، ئاستی قورسی، مۆسیقا)، کۆد و ئەنجامی ڕکابەری، دەقی هەڵە/پێشنیار کە دەنووسیت، و — تەنها ئەگەر خۆت بینووسیت — ناو و شارەکەت. ئێمە ناتوانین ئەمانە ببینین و نافرۆشرێن و هاوبەش ناکرێن.\n'
-                '• ئیمەیڵ، ژمارەی تەلەفۆن، وشەی نهێنی، شوێن، پەیوەندییەکان، کامێرا، مایکرۆفۆن و ناسنامەی ڕێکلام کۆ ناکرێنەوە. هیچ ڕێکلام، شوێنپێهەڵگرتن (tracking) و شیکارییەک لە ئەپەکەدا نییە.\n'
+                '• ژمارەی تەلەفۆن، شوێن، پەیوەندییەکان، کامێرا، مایکرۆفۆن و ناسنامەی ڕێکلام کۆ ناکرێنەوە. ئیمەیڵ تەنیا بۆ هەژمارە ئۆنلاینە هەڵبژاردەکەیە و وشەی نهێنی بە شێوەی پارێزراو لەلایەن Supabase دەپارێزرێت؛ ئێمە نایبینین. هیچ ڕێکلام، شوێنپێهەڵگرتن (tracking) و شیکارییەک لە ئەپەکەدا نییە.\n'
                 '• لەم وەشانەدا کڕینی ناو ئەپ و ڕێکلام نییە. دراو و ئاماژە بە یاریکردن دەست دەکەون، بەهای ڕاستەقینەیان نییە و ناگۆڕدرێن بۆ پارە.\n'
                 '• وێنەی تایبەتی خۆت بۆ پەزڵەکە تەنها لە بیرگەدا بەکاردێت؛ پاشەکەوت ناکرێت و بار ناکرێت.\n'
                 '• پاشەکەوتی ئۆتۆماتیکیی ئەندرۆید (backup) بۆ ئەم ئەپە کوژاوەتەوە، بۆیە داتاکانت لە ئامێرەکەت دەمێننەوە و بۆ هەژماری گووگڵەکەت ناچن.\n'
                 '• دەتوانیت هەر کاتێک لە بەشی هەژمار هەموو داتاکانت بسڕیتەوە — بە ڕێکخستنەکان و کۆدەکانی ڕکابەریشەوە — یان ئەپەکە بسڕیتەوە (uninstall) کە داتاکانی لە ئامێرەکەت دەسڕێتەوە.\n'
-                '• ئەم وەشانە مۆڵەتی ئینتەرنێتی نییە و هیچ داتایەک نانێرێت؛ ڕێکلامی تاقیکاری تەنیا لە وەشانی وێبدایە.\n• ئەگەر وەشانێکی داهاتوو هەژماری ئۆنلاین، ڕێکلام یان کڕین زیاد بکات، ئەم سیاسەتە پێش بڵاوکردنەوەی ئەو تایبەتمەندییانە نوێ دەکرێتەوە.',
+                '• ئەگەر قفڵی پەنجەمۆر/ڕووخسار چالاک بکەیت، پشکنینەکە سیستەمی ئامێرەکەت دەیکات؛ ئێمە زانیاری پەنجەمۆر یان ڕووخسارەکەت نابینین و پاشەکەوتی ناکەین، تەنیا وەڵامی بەڵێ/نا وەردەگرین.\n'
+                '• مۆڵەتی ئینتەرنێت تەنیا بۆ هاوکاتکردنی هەژمارە ئۆنلاینەکەیە؛ یاری ئۆفلاین ئینتەرنێتی ناوێت. ڕێکلامی تاقیکاری تەنیا لە وەشانی وێبدایە.',
             'گەشتی کوردستان — من صنع هيدي حاجي.\n\n'
-                '• يعمل التطبيق دون اتصال: لا حساب عبر الإنترنت، ولا تُرسل أي بيانات إلينا أو إلى أي جهة أخرى.\n'
+                '• يعمل التطبيق دون اتصال، والحساب عبر الإنترنت اختياري: بدون حساب لا تُرسل أي بيانات. إن أنشأت حساباً، يُحفظ بريدك وتقدمك على الخادم (Supabase) للمزامنة بين أجهزتك؛ ويمكنك حذف الحساب عبر الإنترنت في أي وقت.\n'
                 '• تُحفظ هذه البيانات على جهازك فقط: التقدم (المستويات، أفضل نتيجة في الأسئلة، تقدم لعبة الكلمات)، العملات والتلميحات، أيام الدخول اليومي، الإعدادات (اللغة، الصوت، الصعوبة، الموسيقى)، رموز ونتائج التحدي، نصوص الملاحظات التي تكتبها، و — فقط إن أدخلتهما — اسمك ومدينتك. لا يمكننا رؤيتها ولا تُباع ولا تُشارك.\n'
-                '• لا نجمع البريد الإلكتروني أو رقم الهاتف أو كلمة المرور أو الموقع أو جهات الاتصال أو الكاميرا أو الميكروفون أو معرّفات الإعلانات. لا إعلانات ولا تتبع ولا تحليلات في التطبيق.\n'
+                '• لا نجمع رقم الهاتف أو الموقع أو جهات الاتصال أو الكاميرا أو الميكروفون أو معرّفات الإعلانات. البريد الإلكتروني للحساب الاختياري فقط، وكلمة المرور يحفظها Supabase بشكل آمن؛ لا نراها. لا إعلانات ولا تتبع ولا تحليلات في التطبيق.\n'
                 '• لا مشتريات داخل التطبيق ولا إعلانات في هذا الإصدار. العملات والتلميحات تُكتسب باللعب، بلا قيمة حقيقية، ولا تُستبدل بمال.\n'
                 '• صورتك الخاصة للأحجية تُستخدم في الذاكرة فقط؛ لا تُحفظ ولا تُرفع.\n'
                 '• النسخ الاحتياطي التلقائي في أندرويد معطّل لهذا التطبيق، فتبقى بياناتك على جهازك ولا تذهب إلى حسابك في غوغل.\n'
                 '• يمكنك حذف كل بياناتك في أي وقت من قسم الحساب — بما فيها الإعدادات ورموز التحدي — أو إلغاء تثبيت التطبيق فيُحذف ما على جهازك.\n'
-                '• لا يملك هذا الإصدار إذن الإنترنت ولا يُرسل أي بيانات؛ الإعلانات التجريبية في نسخة الويب فقط.\n• إن أضاف إصدار مستقبلي حسابات عبر الإنترنت أو إعلانات أو مشتريات، ستُحدّث هذه السياسة قبل إطلاق تلك المزايا.',
+                '• إذا فعّلت قفل البصمة/الوجه، يقوم نظام جهازك بالفحص؛ لا نرى بيانات بصمتك أو وجهك ولا نحفظها، نتلقى فقط نعم/لا.\n'
+                '• إذن الإنترنت لمزامنة الحساب الاختياري فقط؛ اللعب دون اتصال لا يحتاج إنترنت. الإعلانات التجريبية في نسخة الويب فقط.',
             'Kurd Journey — made by Hedi Haji.\n\n'
-                '• The app works offline: there is no online account, and no data is sent to us or to anyone else.\n'
+                '• The app works offline and the online account is optional: without an account, no data is sent anywhere. If you create an account, your email and progress are stored on the server (Supabase) to sync between your devices; you can delete the online account at any time.\n'
                 '• Stored on your device only: game progress (levels, quiz best score, word-game progress), coins and hints, daily check-in dates, settings (language, sound, difficulty, music), duel challenge codes/results, any feedback text you write, and — only if you enter them — a display name and city. We cannot see this data, and it is not sold or shared.\n'
-                '• We do not collect your email address, phone number, password, location, contacts, camera or microphone data, or advertising identifiers. There is no advertising, tracking or analytics software in the app.\n'
+                '• We do not collect your phone number, location, contacts, camera or microphone data, or advertising identifiers. Email is only for the optional online account, and your password is stored securely by Supabase; we never see it. There is no advertising, tracking or analytics software in the app.\n'
                 '• This version has no in-app purchases and no ads. Coins and hints are earned by playing, have no real-world value, and cannot be exchanged for money.\n'
                 '• Your own photo for the custom jigsaw is used only in memory; it is not stored or uploaded.\n'
                 '• Android automatic backup is disabled for this app, so your data stays on your device and is not copied to your Google account.\n'
                 '• You can delete all your data at any time from the Account section — including settings and duel codes — or uninstall the app, which removes its on-device data.\n'
-                '• This version has no INTERNET permission and sends no data; test ads exist only in the web version.\n• If a future version adds online accounts, advertising or purchases, this policy will be updated before those features are released.',
+                '• If you turn on the fingerprint/face lock, your device system does the check; we never see or store fingerprint or face data, we only receive yes/no.\n'
+                '• The INTERNET permission is only for optional account sync; offline play needs no internet. Test ads exist only in the web version.',
           ),
           style: const TextStyle(color: _cream, fontSize: 17, height: 1.7),
         ),

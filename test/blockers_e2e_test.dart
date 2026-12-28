@@ -24,7 +24,7 @@ void main() {
       'firebase',
       'analytics',
       'sentry',
-      'http:',
+      // 'http' is allowed since 28 Dec 2026: optional Supabase sync.
     ]) {
       expect(pubspec.toLowerCase(), isNot(contains(banned)), reason: banned);
     }
@@ -46,15 +46,14 @@ void main() {
     }
   });
 
-  test('release manifest declares no permissions; iOS photo string set', () {
+  test('release manifest permissions are biometric + internet only', () {
     final manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    expect(
-      '<uses-permission'.allMatches(manifest).length,
-      0,
-      reason: 'offline app, zero permissions (INTERNET removed 26 Dec 2026)',
-    );
-    expect(manifest, isNot(contains('android.permission.INTERNET')));
+    // USE_BIOMETRIC (app-lock) + INTERNET (optional online account
+    // sync, 28 Dec 2026). Nothing else, ever, without a policy update.
+    expect('<uses-permission'.allMatches(manifest).length, 2);
+    expect(manifest, contains('android.permission.USE_BIOMETRIC'));
+    expect(manifest, contains('android.permission.INTERNET'));
     expect(manifest, contains('android:allowBackup="false"'));
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
     expect(plist, contains('NSPhotoLibraryUsageDescription'));

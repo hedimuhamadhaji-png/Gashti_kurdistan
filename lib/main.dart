@@ -6,8 +6,10 @@ import 'package:flutter_localizations/flutter_localizations.dart' as fl;
 import 'package:material_ui/material_ui.dart';
 
 import 'account.dart';
+import 'app_lock.dart';
 import 'app_state.dart';
 import 'audio.dart';
+import 'cloud_sync.dart';
 import 'data.dart';
 import 'extra.dart';
 import 'jigsaw.dart';
@@ -21,10 +23,17 @@ Future<void> main() async {
   // Only the app store blocks the first frame: language, progress and
   // the music choice are needed to render/play correctly.
   await AppStore.instance.load();
-  AppStore.onSync = SyncQueue.instance.enqueue;
+  AppStore.onSync = (type, payload) {
+    SyncQueue.instance.enqueue(type, payload);
+    // Local-first: progress is already saved on device; this only
+    // marks the online account dirty for a debounced push. No-op
+    // when signed out or the build has no Supabase keys.
+    CloudSyncController.instance.markDirty();
+  };
   AppStore.onDeleteLocalData = () async {
     await SyncQueue.instance.clearAll();
     await DuelStore.instance.clearAll();
+    await CloudSyncController.instance.clearLocalSession();
   };
   runApp(const GeshtiApp());
   // Deferred until after runApp so none of these delay the first
@@ -37,6 +46,7 @@ Future<void> main() async {
     ), // flush is a no-op while offline; sends when backend live
   );
   unawaited(DuelStore.instance.load());
+  unawaited(CloudSyncController.instance.init());
   if (AppStore.instance.music != 'none') {
     unawaited(MusicPlayer.instance.play(AppStore.instance.music));
   }
@@ -172,7 +182,7 @@ class _GeshtiAppState extends State<GeshtiApp> {
       theme: _theme,
       home: Directionality(
         textDirection: lang.isRtl ? TextDirection.rtl : TextDirection.ltr,
-        child: const HomeShell(),
+        child: const AppLockGate(child: HomeShell()),
       ),
     );
   }

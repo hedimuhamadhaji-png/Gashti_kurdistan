@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_lock.dart';
+import 'cloud_account.dart';
+import 'cloud_sync.dart';
 import 'app_state.dart';
 import 'validation.dart';
 
@@ -25,10 +28,13 @@ class JourneyBanner extends StatelessWidget {
   );
 }
 
-/// Local account placeholder: profile saved on device only.
-/// Online accounts/friends come with a future online backend.
+/// Account page: local profile (always, offline) plus the optional
+/// online account card (Supabase sync when configured).
 class AccountPage extends StatefulWidget {
-  const AccountPage({super.key});
+  const AccountPage({super.key, this.cloudController});
+
+  /// Injectable for widget tests.
+  final CloudSyncController? cloudController;
   @override
   State<AccountPage> createState() => _AccountPageState();
 }
@@ -184,9 +190,36 @@ class _AccountPageState extends State<AccountPage> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 16),
+                CloudAccountCard(controller: widget.cloudController),
                 const SizedBox(height: 24),
                 const JourneyBanner(),
                 const SizedBox(height: 24),
+                // Honest security state: offline play needs no account;
+                // the optional online account (card above, when the
+                // build is configured) syncs progress only. No card
+                // payment ever. Full local deletion is below.
+                Card(
+                  color: const Color(0xFF123524),
+                  child: ListTile(
+                    leading: const Icon(Icons.lock, color: kGold2),
+                    title: Text(
+                      tr('ئاسایشی هەژمار', 'أمان الحساب', 'Account security'),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    subtitle: Text(
+                      tr(
+                        'بێ هەژماری ئۆنلاینیش دەتوانیت یاری بکەیت و پێشکەوتنەکەت لەم ئامێرەدا دەپارێزرێت. ئەگەر هەژماری ئۆنلاین دروست بکەیت، تەنیا ئیمەیڵەکەت و پێشکەوتنەکەت هاوکات دەبن. هیچ کارتی بانکی و پارەدانێک نییە. لێرە دەتوانیت هەموو داتاکانی ئەم ئامێرە بسڕیتەوە.',
+                        'يمكنك اللعب دون حساب عبر الإنترنت ويُحفظ تقدمك على هذا الجهاز. إن أنشأت حساباً عبر الإنترنت، يُزامن بريدك وتقدمك فقط. لا توجد بطاقة بنكية ولا دفع. وهنا يمكنك حذف كل بيانات هذا الجهاز.',
+                        'You can play without an online account and your progress stays on this device. If you create an online account, only your email and progress sync. There is no bank card or payment. Here you can delete all data on this device.',
+                      ),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const AppLockTile(),
+                const SizedBox(height: 16),
                 OutlinedButton(
                   onPressed: () async {
                     final ok = await showDialog<bool>(
