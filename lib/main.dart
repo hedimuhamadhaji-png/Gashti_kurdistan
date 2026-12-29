@@ -574,7 +574,6 @@ class _HomePageState extends State<HomePage> {
           'Traditional Kurdish riddles',
         ),
         image: 'assets/pictures/riddles.webp',
-        fit: BoxFit.contain,
         badge: tr('بەم زووانە دێت', 'قادم قريباً', 'Coming soon'),
         enabled: false,
       ),
@@ -590,7 +589,6 @@ class _HomePageState extends State<HomePage> {
           'Find the ring under the hat',
         ),
         image: 'assets/pictures/klawen.webp',
-        fit: BoxFit.contain,
         badge: tr('بەم زووانە دێت', 'قادم قريباً', 'Coming soon'),
         enabled: false,
       ),
@@ -1067,7 +1065,6 @@ class _HomeCardData {
     this.onTap,
     this.image,
     this.alignment = Alignment.center,
-    this.fit = BoxFit.cover,
     this.badge,
     this.enabled = true,
   }) : assert(enabled == (onTap != null));
@@ -1079,9 +1076,6 @@ class _HomeCardData {
   final String? image;
   final Alignment alignment;
 
-  /// Cover for photos; contain when the whole picture must show
-  /// inside the frame (the riddles and Klawên cards).
-  final BoxFit fit;
   final String? badge;
 
   /// False = shown but not tappable (riddles, coming soon).
@@ -1146,7 +1140,6 @@ class _HomePhotoCard extends StatelessWidget {
     this.onTap,
     this.image,
     this.alignment = Alignment.center,
-    this.fit = BoxFit.cover,
     this.titleSize = 20,
     this.badge,
     this.action,
@@ -1161,7 +1154,6 @@ class _HomePhotoCard extends StatelessWidget {
   final VoidCallback? onTap;
   final String? image;
   final Alignment alignment;
-  final BoxFit fit;
   final double titleSize;
   final String? badge;
   final Widget? action;
@@ -1198,7 +1190,7 @@ class _HomePhotoCard extends StatelessWidget {
                 builder:
                     (context, c) => Image.asset(
                       image!,
-                      fit: fit,
+                      fit: BoxFit.cover,
                       alignment: alignment,
                       // Decode at display size, not full source.
                       cacheWidth:
@@ -1317,7 +1309,6 @@ class _HomeCardTile extends StatelessWidget {
           subtitle: data.subtitle,
           image: data.image,
           alignment: data.alignment,
-          fit: data.fit,
           badge: data.badge,
           enabled: data.enabled,
           onTap: data.onTap,
