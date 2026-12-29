@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'admin_dashboard.dart';
@@ -28,6 +29,7 @@ class CloudAccountCard extends StatefulWidget {
 class _CloudAccountCardState extends State<CloudAccountCard> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _mfaCode = TextEditingController();
   bool _createMode = false;
   bool _busy = false;
   String? _message;
@@ -39,6 +41,7 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _mfaCode.dispose();
     super.dispose();
   }
 
@@ -67,6 +70,11 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
       'هەژمارەکەت دروست کرا. ئیمەیڵەکەت بکەرەوە و بەستەری پشتڕاستکردنەوەکە دابگرە، ئینجا بچۆ ژوورەوە.',
       'تم إنشاء حسابك. افتح بريدك واضغط رابط التأكيد، ثم سجّل الدخول.',
       'Account created. Open your email, tap the confirmation link, then sign in.',
+    ),
+    CloudErrorKind.rateLimited => tr(
+      'هەوڵی زۆر درا. بۆ پاراستنی هەژمارەکەت ${((int.tryParse(e.message) ?? 300) / 60).ceil()} خولەک چاوەڕێ بکە، ئینجا دووبارە هەوڵ بدەرەوە.',
+      'محاولات كثيرة. لحماية حسابك انتظر ${((int.tryParse(e.message) ?? 300) / 60).ceil()} دقائق ثم حاول مجدداً.',
+      'Too many attempts. To protect your account, wait ${((int.tryParse(e.message) ?? 300) / 60).ceil()} minutes, then try again.',
     ),
     _ => tr(
       'هەڵەیەک ڕوویدا. دووبارە هەوڵ بدەرەوە.',
@@ -121,6 +129,168 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
       'تمت المزامنة ✓ تقدمك محفوظ في حسابك.',
       'Synced ✓ Your progress is saved to your account.',
     );
+  }
+
+  Future<void> _twoFactor(CloudSyncController c) async {
+    await c.refreshMfaState();
+    if (!mounted) return;
+    if (c.mfaEnabled) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder:
+            (d) => AlertDialog(
+              title: Text(
+                tr(
+                  'دوو هەنگاو بکوژێنیتەوە؟',
+                  'إيقاف التحقق بخطوتين؟',
+                  'Turn off two-step?',
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(d, false),
+                  child: Text(tr('نا', 'لا', 'No')),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(d, true),
+                  child: Text(tr('بەڵێ', 'نعم', 'Yes')),
+                ),
+              ],
+            ),
+      );
+      if (ok == true) await _run(c.disableMfa);
+      return;
+    }
+    MfaFactor? factor;
+    await _run(() async => factor = await c.startMfaEnrolment());
+    if (!mounted || factor == null) return;
+    final code = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder:
+          (d) => AlertDialog(
+            title: Text(
+              tr('دوو هەنگاو (MFA)', 'التحقق بخطوتين (MFA)', 'Two-step (MFA)'),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  tr(
+                    'ئەم کلییە نهێنییە لە ئەپڵیکەیشنی پشتڕاستکردنەوە (وەک Google Authenticator) بنووسە، ئینجا کۆدی ٦ ژمارەیی لێرە بنووسە:',
+                    'أدخل هذا المفتاح السري في تطبيق المصادقة (مثل Google Authenticator)، ثم أدخل الرمز المكوّن من ٦ أرقام هنا:',
+                    'Enter this secret key in an authenticator app (like Google Authenticator), then enter the 6-digit code here:',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SelectableText(
+                  factor!.secret ?? '',
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: code,
+                  keyboardType: TextInputType.number,
+                  textDirection: TextDirection.ltr,
+                  decoration: InputDecoration(
+                    labelText: tr('کۆد', 'الرمز', 'Code'),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(d, false),
+                child: Text(tr('نا', 'لا', 'No')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(d, true),
+                child: Text(tr('چالاک بکە', 'تفعيل', 'Turn on')),
+              ),
+            ],
+          ),
+    );
+    if (ok == true) {
+      await _run(() => c.confirmMfaEnrolment(factor!.id, code.text));
+    }
+    code.dispose();
+  }
+
+  Future<void> _exportBackup(CloudSyncController c) async {
+    await Clipboard.setData(ClipboardData(text: c.exportBackupJson()));
+    if (mounted) {
+      setState(
+        () =>
+            _message = tr(
+              'باکئەپەکە کۆپی کرا ✓ لە شوێنێکی پارێزراو دایبنێ.',
+              'تم نسخ النسخة الاحتياطية ✓ احفظها في مكان آمن.',
+              'Backup copied ✓ Keep it somewhere safe.',
+            ),
+      );
+    }
+  }
+
+  Future<void> _importBackup(CloudSyncController c) async {
+    final text = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder:
+          (d) => AlertDialog(
+            title: Text(
+              tr('باکئەپ بگەڕێنەوە', 'استعادة نسخة', 'Restore backup'),
+            ),
+            content: TextField(
+              controller: text,
+              maxLines: 5,
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(
+                labelText: tr(
+                  'باکئەپەکە لێرە دابنێ',
+                  'الصق النسخة هنا',
+                  'Paste backup here',
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(d, false),
+                child: Text(tr('نا', 'لا', 'No')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(d, true),
+                child: Text(tr('بگەڕێنەوە', 'استعادة', 'Restore')),
+              ),
+            ],
+          ),
+    );
+    if (ok == true) {
+      try {
+        c.importBackupJson(text.text);
+        if (mounted) {
+          setState(
+            () =>
+                _message = tr(
+                  'باکئەپەکە گەڕایەوە ✓',
+                  'تمت الاستعادة ✓',
+                  'Backup restored ✓',
+                ),
+          );
+        }
+      } catch (_) {
+        if (mounted) {
+          setState(
+            () =>
+                _message = tr(
+                  'ئەم باکئەپە دروست نییە.',
+                  'هذه النسخة غير صالحة.',
+                  'This backup is not valid.',
+                ),
+          );
+        }
+      }
+    }
+    text.dispose();
   }
 
   @override
@@ -266,6 +436,34 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
                       style: const TextStyle(color: Color(0xFFFFB4A2)),
                     ),
                   ],
+                  if (c.mfaPending) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      tr(
+                        'کۆدی ٦ ژمارەیی ئەپڵیکەیشنی پشتڕاستکردنەوەکەت بنووسە (دوو هەنگاو).',
+                        'أدخل الرمز المكوّن من ٦ أرقام من تطبيق المصادقة (خطوتان).',
+                        'Enter the 6-digit code from your authenticator app (two-step).',
+                      ),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _mfaCode,
+                      keyboardType: TextInputType.number,
+                      textDirection: TextDirection.ltr,
+                      decoration: InputDecoration(
+                        labelText: tr('کۆد', 'الرمز', 'Code'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed:
+                          _busy
+                              ? null
+                              : () => _run(() => c.verifyMfa(_mfaCode.text)),
+                      child: Text(tr('پشتڕاست بکە', 'تأكيد', 'Verify')),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed:
@@ -314,11 +512,59 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
                     onPressed: _busy ? null : () => _run(c.signOut),
                     child: Text(tr('بچۆ دەرەوە', 'تسجيل الخروج', 'Sign out')),
                   ),
+
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _twoFactor(c),
+                    icon: const Icon(Icons.verified_user),
+                    label: Text(
+                      c.mfaEnabled
+                          ? tr(
+                            'دوو هەنگاو چالاکە ✓ — کوژاندنەوە',
+                            'التحقق بخطوتين مفعّل ✓ — إيقاف',
+                            'Two-step is on ✓ — turn off',
+                          )
+                          : tr(
+                            'دوو هەنگاو چالاک بکە (MFA)',
+                            'تفعيل التحقق بخطوتين (MFA)',
+                            'Turn on two-step (MFA)',
+                          ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _busy ? null : () => _exportBackup(c),
+                          icon: const Icon(Icons.backup),
+                          label: Text(
+                            tr('باکئەپ هەڵبگرە', 'حفظ نسخة', 'Save backup'),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _busy ? null : () => _importBackup(c),
+                          icon: const Icon(Icons.restore),
+                          label: Text(
+                            tr(
+                              'باکئەپ بگەڕێنەوە',
+                              'استعادة نسخة',
+                              'Restore backup',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   TextButton(
                     onPressed:
                         _busy
                             ? null
                             : () async {
+                              var alsoLocal = true;
                               final ok = await showDialog<bool>(
                                 context: context,
                                 builder:
@@ -330,12 +576,36 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
                                           'Delete online account?',
                                         ),
                                       ),
-                                      content: Text(
-                                        tr(
-                                          'هەژمارەکەت و پێشکەوتنی سەر سێرڤەر دەسڕێنەوە. پێشکەوتنی ئەم ئامێرە دەمێنێتەوە.',
-                                          'سيُحذف حسابك والتقدم المحفوظ على الخادم. يبقى تقدم هذا الجهاز.',
-                                          'Your account and the progress saved on the server will be deleted. Progress on this device stays.',
-                                        ),
+                                      content: StatefulBuilder(
+                                        builder:
+                                            (context, setLocal) => Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  tr(
+                                                    'هەژمارەکەت و پێشکەوتنی سەر سێرڤەر دەسڕێنەوە و دەچیتە دەرەوە.',
+                                                    'سيُحذف حسابك والتقدم على الخادم وسيتم تسجيل خروجك.',
+                                                    'Your account and server progress will be deleted and you will be signed out.',
+                                                  ),
+                                                ),
+                                                CheckboxListTile(
+                                                  value: alsoLocal,
+                                                  onChanged:
+                                                      (v) => setLocal(
+                                                        () =>
+                                                            alsoLocal =
+                                                                v ?? true,
+                                                      ),
+                                                  title: Text(
+                                                    tr(
+                                                      'پێشکەوتن و داتای ئەم ئامێرەش بسڕەوە',
+                                                      'احذف أيضاً تقدم وبيانات هذا الجهاز',
+                                                      'Also delete progress and data on this device',
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                       ),
                                       actions: [
                                         TextButton(
@@ -364,14 +634,20 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
                                     ),
                               );
                               if (ok == true) {
-                                await _run(c.deleteOnlineAccount);
+                                await _run(() async {
+                                  await c.deleteOnlineAccount();
+                                  if (alsoLocal) {
+                                    await AppStore.instance
+                                        .deleteLocalAccount();
+                                  }
+                                });
                               }
                             },
                     child: Text(
                       tr(
-                        'سڕینەوەی هەژماری ئۆنلاین',
-                        'حذف الحساب عبر الإنترنت',
-                        'Delete online account',
+                        'سڕینەوەی هەژمار و داتا',
+                        'حذف الحساب والبيانات',
+                        'Delete account and data',
                       ),
                       style: const TextStyle(color: Color(0xFFFFB4A2)),
                     ),

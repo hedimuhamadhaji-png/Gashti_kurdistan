@@ -101,6 +101,7 @@ enum CloudErrorKind {
   emailTaken,
   weakPassword,
   needsEmailConfirmation,
+  rateLimited,
   unknown,
 }
 
@@ -110,6 +111,55 @@ class CloudException implements Exception {
   final String message;
   @override
   String toString() => 'CloudException($kind, $message)';
+}
+
+/// Client-side login anti-attack guard (item 7). After 5 failed
+/// sign-in attempts the app refuses further attempts for a cooldown
+/// (5 min, then 15/30/60 min for each further failure), persisted in
+/// SharedPreferences so restarting the app does not reset it. This
+/// slows guessing on this device; Supabase Auth also rate-limits on
+/// the server, which is the real protection against distributed
+/// attacks. A successful sign-in resets the counter.
+class LoginGuard {
+  LoginGuard({this.failures = 0, this.lockedUntil});
+  int failures;
+  DateTime? lockedUntil;
+  static const maxFailures = 5;
+  Duration remaining(DateTime now) {
+    final until = lockedUntil;
+    if (until == null || !now.isBefore(until)) return Duration.zero;
+    return until.difference(now);
+  }
+
+  bool isLocked(DateTime now) => remaining(now) > Duration.zero;
+  void recordFailure(DateTime now) {
+    failures++;
+    if (failures >= maxFailures) {
+      final over = failures - maxFailures;
+      final minutes =
+          over == 0
+              ? 5
+              : over == 1
+              ? 15
+              : over == 2
+              ? 30
+              : 60;
+      lockedUntil = now.add(Duration(minutes: minutes));
+    }
+  }
+
+  void reset() {
+    failures = 0;
+    lockedUntil = null;
+  }
+}
+
+/// One enrolled MFA factor (Supabase Auth TOTP).
+class MfaFactor {
+  const MfaFactor({required this.id, required this.verified, this.secret});
+  final String id;
+  final bool verified;
+  final String? secret;
 }
 
 /// Backend the controller talks to. The real one is
@@ -141,6 +191,18 @@ abstract class CloudBackend {
     String name, [
     Map<String, dynamic> params = const {},
   ]);
+
+  // MFA (TOTP) — default: unsupported (test fakes); real backend overrides.
+  Future<List<MfaFactor>> listMfaFactors(CloudSession session) async => [];
+  Future<MfaFactor> enrollTotp(CloudSession session) =>
+      throw const CloudException(CloudErrorKind.unknown);
+  Future<CloudSession> verifyTotp(
+    CloudSession session,
+    String factorId,
+    String code,
+  ) => throw const CloudException(CloudErrorKind.unknown);
+  Future<void> unenrollTotp(CloudSession session, String factorId) =>
+      throw const CloudException(CloudErrorKind.unknown);
 }
 
 /// Supabase Auth (GoTrue) + PostgREST over plain HTTPS.
@@ -317,6 +379,101 @@ class SupabaseRestBackend implements CloudBackend {
     );
   }
 
+  Future<dynamic> _send(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    String? accessToken,
+  }) async {
+    _requireConfigured();
+    final uri = Uri.parse('${config.base}$path');
+    final headers = _headers(accessToken);
+    final http.Response res;
+    try {
+      res = await (method == 'GET'
+              ? _client.get(uri, headers: headers)
+              : method == 'DELETE'
+              ? _client.delete(uri, headers: headers)
+              : _client.post(
+                uri,
+                headers: headers,
+                body: jsonEncode(body ?? {}),
+              ))
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw CloudException(CloudErrorKind.network, '$e');
+    }
+    if (res.statusCode < 200 || res.statusCode >= 300) _decode(res);
+    if (res.body.trim().isEmpty) return null;
+    return jsonDecode(res.body);
+  }
+
+  @override
+  Future<List<MfaFactor>> listMfaFactors(CloudSession session) async {
+    final json = await _send(
+      'GET',
+      '/auth/v1/factors',
+      accessToken: session.accessToken,
+    );
+    final all = (json is Map ? json['all'] : null) as List? ?? const [];
+    return [
+      for (final f in all)
+        if (f is Map && f['factor_type'] == 'totp')
+          MfaFactor(id: '${f['id']}', verified: f['status'] == 'verified'),
+    ];
+  }
+
+  @override
+  Future<MfaFactor> enrollTotp(CloudSession session) async {
+    final json =
+        await _send(
+              'POST',
+              '/auth/v1/factors',
+              body: {'factor_type': 'totp', 'friendly_name': 'Kurd Journey'},
+              accessToken: session.accessToken,
+            )
+            as Map;
+    final totp = json['totp'] as Map?;
+    return MfaFactor(
+      id: '${json['id']}',
+      verified: false,
+      secret: totp?['secret'] as String?,
+    );
+  }
+
+  @override
+  Future<CloudSession> verifyTotp(
+    CloudSession session,
+    String factorId,
+    String code,
+  ) async {
+    final challenge =
+        await _send(
+              'POST',
+              '/auth/v1/factors/$factorId/challenge',
+              accessToken: session.accessToken,
+            )
+            as Map;
+    final json =
+        await _send(
+              'POST',
+              '/auth/v1/factors/$factorId/verify',
+              body: {'challenge_id': challenge['id'], 'code': code.trim()},
+              accessToken: session.accessToken,
+            )
+            as Map<String, dynamic>;
+    return _sessionFrom(json, session.email);
+  }
+
+  @override
+  Future<void> unenrollTotp(CloudSession session, String factorId) async {
+    await _send(
+      'DELETE',
+      '/auth/v1/factors/$factorId',
+      accessToken: session.accessToken,
+    );
+  }
+
   @override
   Future<dynamic> rpc(
     CloudSession session,
@@ -472,7 +629,14 @@ class CloudSyncController extends ChangeNotifier {
   int _retrySeconds = 15;
   bool _syncing = false;
 
+  final LoginGuard loginGuard = LoginGuard();
+  String? pendingMfaFactorId;
+  bool mfaEnabled = false;
+  bool get mfaPending => pendingMfaFactorId != null;
+
   static const _sessionKey = 'cloudSession';
+  static const _guardFailsKey = 'cloudLoginFails';
+  static const _guardUntilKey = 'cloudLoginLockedUntil';
   static const _dirtyKey = 'cloudSyncDirty';
   static const _lastSyncKey = 'cloudLastSyncedAt';
 
@@ -480,6 +644,9 @@ class CloudSyncController extends ChangeNotifier {
     if (!isConfigured) return;
     final p = await SharedPreferences.getInstance();
     _dirty = p.getBool(_dirtyKey) ?? false;
+    loginGuard.failures = p.getInt(_guardFailsKey) ?? 0;
+    final until = p.getString(_guardUntilKey);
+    loginGuard.lockedUntil = until == null ? null : DateTime.tryParse(until);
     final last = p.getString(_lastSyncKey);
     lastSyncedAt = last == null ? null : DateTime.tryParse(last);
     final raw = p.getString(_sessionKey);
@@ -577,24 +744,132 @@ class CloudSyncController extends ChangeNotifier {
     _retrySeconds = min(_retrySeconds * 2, 300);
   }
 
-  Future<void> signUp(String email, String password) async {
-    session = await backend.signUp(email, password);
+  Future<void> _persistGuard() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setInt(_guardFailsKey, loginGuard.failures);
+    final until = loginGuard.lockedUntil;
+    if (until == null) {
+      await p.remove(_guardUntilKey);
+    } else {
+      await p.setString(_guardUntilKey, until.toIso8601String());
+    }
+  }
+
+  void _checkGuard() {
+    final left = loginGuard.remaining(DateTime.now());
+    if (left > Duration.zero) {
+      throw CloudException(CloudErrorKind.rateLimited, '${left.inSeconds + 1}');
+    }
+  }
+
+  Future<void> _auth(Future<CloudSession> Function() attempt) async {
+    _checkGuard();
+    try {
+      session = await attempt();
+    } on CloudException catch (e) {
+      if (e.kind == CloudErrorKind.badCredentials) {
+        loginGuard.recordFailure(DateTime.now());
+        await _persistGuard();
+        notifyListeners();
+        _checkGuard(); // throws rateLimited once the limit is hit
+      }
+      rethrow;
+    }
+    loginGuard.reset();
+    await _persistGuard();
+    await _persistSession();
+    notifyListeners();
+    await _refreshMfaState(checkPending: true);
+    if (!mfaPending) await syncNow();
+  }
+
+  Future<void> signUp(String email, String password) =>
+      _auth(() => backend.signUp(email, password));
+
+  Future<void> signIn(String email, String password) =>
+      _auth(() => backend.signIn(email, password));
+
+  Future<void> _refreshMfaState({bool checkPending = false}) async {
+    if (session == null) return;
+    try {
+      final factors = await backend.listMfaFactors(session!);
+      final verified = factors.where((f) => f.verified).toList();
+      mfaEnabled = verified.isNotEmpty;
+      if (checkPending && verified.isNotEmpty) {
+        pendingMfaFactorId = verified.first.id;
+      }
+    } catch (_) {
+      // MFA state unknown (offline); never block offline play.
+    }
+    notifyListeners();
+  }
+
+  Future<void> refreshMfaState() => _refreshMfaState();
+
+  /// Verify the 6-digit authenticator code after sign-in (aal2).
+  Future<void> verifyMfa(String code) async {
+    final factorId = pendingMfaFactorId;
+    if (session == null || factorId == null) return;
+    session = await backend.verifyTotp(session!, factorId, code);
+    pendingMfaFactorId = null;
     await _persistSession();
     notifyListeners();
     await syncNow();
   }
 
-  Future<void> signIn(String email, String password) async {
-    session = await backend.signIn(email, password);
+  /// Start TOTP enrolment; returns the secret to type into an
+  /// authenticator app, then confirm with [confirmMfaEnrolment].
+  Future<MfaFactor> startMfaEnrolment() async {
+    final s = await _freshSession();
+    return backend.enrollTotp(s);
+  }
+
+  Future<void> confirmMfaEnrolment(String factorId, String code) async {
+    session = await backend.verifyTotp(session!, factorId, code);
+    mfaEnabled = true;
     await _persistSession();
     notifyListeners();
-    await syncNow();
+  }
+
+  Future<void> disableMfa() async {
+    final s = await _freshSession();
+    for (final f in await backend.listMfaFactors(s)) {
+      await backend.unenrollTotp(s, f.id);
+    }
+    mfaEnabled = false;
+    pendingMfaFactorId = null;
+    notifyListeners();
+  }
+
+  /// Backup (item 5): progress as JSON the player can keep anywhere
+  /// and paste back with [importBackupJson]. Supabase free tier has
+  /// no point-in-time restore, so this copy is the player's own.
+  String exportBackupJson() => jsonEncode({
+    'app': 'kurd-journey',
+    'version': 1,
+    'exportedAt': DateTime.now().toIso8601String(),
+    'progress': _readLocal(),
+  });
+
+  void importBackupJson(String raw) {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) throw const FormatException('bad backup');
+    final progress = decoded['progress'];
+    if (progress is! Map) throw const FormatException('bad backup');
+    final merged = mergeProgress(
+      _readLocal(),
+      Map<String, dynamic>.from(progress),
+    );
+    _applyLocal(merged);
+    markDirty();
+    notifyListeners();
   }
 
   /// Sign out on this device. Local progress stays on the device.
   Future<void> signOut() async {
     final s = session;
     session = null;
+    pendingMfaFactorId = null;
     _debounce?.cancel();
     _retry?.cancel();
     status = CloudSyncStatus.idle;

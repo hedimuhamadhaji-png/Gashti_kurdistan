@@ -76,6 +76,18 @@ class FakeBackend implements CloudBackend {
     serverData = null;
   }
 
+  @override
+  Future<List<MfaFactor>> listMfaFactors(CloudSession session) async => [];
+  @override
+  Future<MfaFactor> enrollTotp(CloudSession session) =>
+      throw const CloudException(CloudErrorKind.unknown);
+  @override
+  Future<CloudSession> verifyTotp(
+          CloudSession session, String factorId, String code) =>
+      throw const CloudException(CloudErrorKind.unknown);
+  @override
+  Future<void> unenrollTotp(CloudSession session, String factorId) async {}
+
   /// Canned RPC answers for the admin dashboard tests.
   Map<String, dynamic> rpcAnswers = {};
 
@@ -276,7 +288,7 @@ void main() {
       expect(find.textContaining('Synced'), findsOneWidget);
       expect(find.text('Sync now'), findsOneWidget);
       expect(find.text('Sign out'), findsOneWidget);
-      expect(find.text('Delete online account'), findsOneWidget);
+      expect(find.text('Delete account and data'), findsOneWidget);
     });
   });
 }

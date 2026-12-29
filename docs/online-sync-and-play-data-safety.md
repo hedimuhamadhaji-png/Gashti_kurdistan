@@ -84,3 +84,30 @@ no fake buttons).
   short wake-up delay on first sign-in.
 - No password-reset email flow in the app yet (Supabase can send one;
   add a "forgot password" button before public launch).
+
+## Security items 3–8 (29 December 2026)
+
+- **3. Hashed passwords:** the app never stores or logs the password; it is
+  sent once over HTTPS to Supabase Auth, which stores only a bcrypt hash.
+  The web Space stores PBKDF2-SHA256 (100k iterations, per-user salt).
+- **4. MFA:** in-app TOTP two-step via Supabase Auth MFA API (Account →
+  online account → "Turn on two-step (MFA)"): enrol with the secret key in
+  an authenticator app, confirm with the 6-digit code; later sign-ins ask
+  for the code before syncing. Web already has TOTP + passkey.
+- **5. Backup:** in-app "Save backup" copies progress JSON to the clipboard
+  and "Restore backup" merges a pasted copy back without losing progress.
+  Supabase free tier has NO point-in-time restore and pauses after ~1 week
+  idle, so this player-held copy plus the synced row are the backup; a paid
+  plan would add daily backups. Web has backup export already.
+- **6. API keys:** audited 29 December — no secret/service-role key anywhere
+  in the app or repo. Only the publishable key ships in the app; it is
+  public by design and row-level security is the protection. Signing
+  secrets live only in GitHub Actions secrets.
+- **7. Anti-attack:** after 5 failed sign-ins the app locks further attempts
+  for 5 minutes (then 15/30/60), persisted across restarts, with a clear
+  ku/ar/en message. Supabase Auth also rate-limits server-side. Web: 10
+  failures / 15 minutes per username + in-app failed-login alerts.
+- **8. Deletion:** "Delete account and data" deletes the Supabase account +
+  server progress (delete_own_account RPC), signs out, and (checkbox, on by
+  default) wipes all local data on the device. Web deletion removes the
+  account and linked data across 16 tables behind password (+TOTP).
