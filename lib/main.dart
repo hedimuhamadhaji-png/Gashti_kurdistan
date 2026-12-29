@@ -563,6 +563,13 @@ class _HomePageState extends State<HomePage> {
         alignment: const Alignment(0, -0.1),
         onTap: () => go(const WordPage()),
       ),
+    ];
+
+    // Riddles + Klawên (29 Dec 2026, HeDi: «رسمەکان ئاوا
+    // لاکێشەبن بە جوانی هەمو دیار بن»): wide rectangular
+    // full-width cards like the friend-duel banner, whole
+    // 16:9 picture visible, disabled coming-soon.
+    final wideCards = <_HomeCardData>[
       // Riddles (28 Dec 2026): shown like the web card, but not
       // accessible yet — disabled, no tap, coming-soon badge.
       // Whole picture inside the frame, never cropped.
@@ -908,6 +915,19 @@ class _HomePageState extends State<HomePage> {
           itemCount: gameCards.length,
           itemBuilder: (context, i) => _HomeCardTile(data: gameCards[i]),
         ),
+        for (final card in wideCards)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: _HomePhotoCard(
+              height: (screenWidth - 32) * 9 / 16,
+              image: card.image,
+              title: card.title,
+              subtitle: card.subtitle,
+              badge: card.badge,
+              enabled: card.enabled,
+              onTap: card.onTap,
+            ),
+          ),
 
         // 4. Discover Kurdistan: horizontal scroll, next card peeking.
         _HomeSectionTitle(
@@ -1018,25 +1038,22 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
 
-        // 7. Friend duel last, dimmed, coming-soon badge.
+        // 7. Friend duel last, wide rectangular like riddles/
+        // Klawên, whole picture visible, coming-soon badge.
         const SizedBox(height: 28),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Opacity(
-            opacity: 0.55,
-            child: _HomePhotoCard(
-              height: 120,
-              image: 'assets/pictures/duel.webp',
-              alignment: const Alignment(0, -0.35),
-              title: tr('ڕکابەریی هاوڕێ', 'تحدي صديق', 'Friend Duel'),
-              subtitle: tr(
-                'یاری لەگەڵ هاوڕێ',
-                'العب مع صديق',
-                'Play with a friend',
-              ),
-              badge: tr('بەم زووانە دێت', 'قادم قريباً', 'Coming soon'),
-              onTap: () => go(const DuelPage()),
+          child: _HomePhotoCard(
+            height: (screenWidth - 32) * 9 / 16,
+            image: 'assets/pictures/duel.webp',
+            title: tr('ڕکابەریی هاوڕێ', 'تحدي صديق', 'Friend Duel'),
+            subtitle: tr(
+              'یاری لەگەڵ هاوڕێ',
+              'العب مع صديق',
+              'Play with a friend',
             ),
+            badge: tr('بەم زووانە دێت', 'قادم قريباً', 'Coming soon'),
+            onTap: () => go(const DuelPage()),
           ),
         ),
 
