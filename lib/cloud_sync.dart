@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -54,9 +55,10 @@ class SupabaseConfig {
   String get base => url.trim().replaceAll(RegExp(r'/+$'), '');
 }
 
-/// A signed-in session. Tokens are stored in SharedPreferences
-/// (app-private storage on Android/iOS). That is weaker than the
-/// platform keystore; see docs/online-sync-and-play-data-safety.md.
+/// A signed-in session. Tokens are stored in the platform secure
+/// store (Android Keystore / iOS Keychain via flutter_secure_storage),
+/// migrated from the old plaintext SharedPreferences copy on first
+/// launch after the update; see [SessionStore].
 class CloudSession {
   const CloudSession({
     required this.userId,
@@ -102,15 +104,64 @@ enum CloudErrorKind {
   weakPassword,
   needsEmailConfirmation,
   rateLimited,
+
+  /// The 6-digit authenticator code was wrong (not a password error).
+  wrongMfaCode,
+
+  /// The stored session is dead (refresh token revoked/expired or the
+  /// server rejected it with 401): the app signs out locally instead
+  /// of retrying forever.
+  sessionExpired,
+
+  /// Server requires aal2 (verified MFA) for this sensitive action
+  /// because the account has a verified MFA factor.
+  mfaRequired,
   unknown,
 }
 
 class CloudException implements Exception {
-  const CloudException(this.kind, [this.message = '']);
+  const CloudException(
+    this.kind, [
+    this.message = '',
+    this.retryAfterSeconds,
+    this.wrongPasswordFirst = false,
+  ]);
   final CloudErrorKind kind;
   final String message;
+
+  /// For [CloudErrorKind.rateLimited]: seconds to wait, from the
+  /// server's Retry-After header or the local LoginGuard cooldown.
+  final int? retryAfterSeconds;
+
+  /// True when the lockout was triggered by this very attempt's wrong
+  /// password, so the UI can say both things instead of only the
+  /// lockout (Devin round 8 minor).
+  final bool wrongPasswordFirst;
   @override
   String toString() => 'CloudException($kind, $message)';
+}
+
+/// Where session tokens live. Default is the platform secure store;
+/// tests inject an in-memory store. Every operation may throw (e.g.
+/// secure storage unavailable) — the controller then falls back to
+/// SharedPreferences so sign-in never breaks because of storage.
+abstract class SessionStore {
+  Future<String?> read();
+  Future<void> write(String value);
+  Future<void> delete();
+}
+
+class SecureSessionStore implements SessionStore {
+  SecureSessionStore([FlutterSecureStorage? storage])
+    : _storage = storage ?? const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
+  static const _key = 'cloudSessionSecure';
+  @override
+  Future<String?> read() => _storage.read(key: _key);
+  @override
+  Future<void> write(String value) => _storage.write(key: _key, value: value);
+  @override
+  Future<void> delete() => _storage.delete(key: _key);
 }
 
 /// Client-side login anti-attack guard (item 7). After 5 failed
@@ -213,6 +264,11 @@ class SupabaseRestBackend implements CloudBackend {
   final SupabaseConfig config;
   final http.Client _client;
 
+  /// Close the underlying HTTP client. The app singleton lives for
+  /// the app's lifetime, but tests that inject a client (and the
+  /// controller's dispose) can release it instead of leaking it.
+  void close() => _client.close();
+
   @override
   bool get isConfigured => config.isConfigured;
 
@@ -260,6 +316,29 @@ class SupabaseRestBackend implements CloudBackend {
     final msg =
         '${json['msg'] ?? json['message'] ?? json['error_description'] ?? json['error'] ?? ''}'
             .toLowerCase();
+    final code = '${json['error_code'] ?? json['code'] ?? ''}'.toLowerCase();
+    if (res.statusCode == 429 ||
+        code.contains('rate_limit') ||
+        msg.contains('rate limit') ||
+        msg.contains('too many requests')) {
+      final retryAfter =
+          int.tryParse(res.headers['retry-after']?.trim() ?? '') ?? 60;
+      throw CloudException(
+        CloudErrorKind.rateLimited,
+        '$retryAfter',
+        retryAfter,
+      );
+    }
+    if (msg.contains('mfa required') || msg.contains('aal2')) {
+      throw CloudException(CloudErrorKind.mfaRequired, msg);
+    }
+    if (code.contains('mfa') ||
+        ((msg.contains('totp') || msg.contains('mfa')) &&
+            (msg.contains('invalid') ||
+                msg.contains('verification') ||
+                msg.contains('code')))) {
+      throw CloudException(CloudErrorKind.wrongMfaCode, msg);
+    }
     if (msg.contains('already registered') ||
         msg.contains('already exists') ||
         msg.contains('user already')) {
@@ -454,14 +533,25 @@ class SupabaseRestBackend implements CloudBackend {
               accessToken: session.accessToken,
             )
             as Map;
-    final json =
-        await _send(
-              'POST',
-              '/auth/v1/factors/$factorId/verify',
-              body: {'challenge_id': challenge['id'], 'code': code.trim()},
-              accessToken: session.accessToken,
-            )
-            as Map<String, dynamic>;
+    final Map<String, dynamic> json;
+    try {
+      json =
+          await _send(
+                'POST',
+                '/auth/v1/factors/$factorId/verify',
+                body: {'challenge_id': challenge['id'], 'code': code.trim()},
+                accessToken: session.accessToken,
+              )
+              as Map<String, dynamic>;
+    } on CloudException catch (e) {
+      // A rejected verify call means the code itself was wrong;
+      // surface that specifically instead of a generic failure.
+      if (e.kind == CloudErrorKind.badCredentials ||
+          e.kind == CloudErrorKind.unknown) {
+        throw CloudException(CloudErrorKind.wrongMfaCode, e.message);
+      }
+      rethrow;
+    }
     return _sessionFrom(json, session.email);
   }
 
@@ -604,17 +694,20 @@ class CloudSyncController extends ChangeNotifier {
     CloudBackend? backend,
     Map<String, dynamic> Function()? readLocal,
     void Function(Map<String, dynamic>)? applyLocal,
+    SessionStore? sessionStore,
   }) : backend =
            backend ?? SupabaseRestBackend(SupabaseConfig.fromEnvironment()),
        _readLocal = readLocal ?? (() => AppStore.instance.exportSyncData()),
        _applyLocal =
-           applyLocal ?? ((data) => AppStore.instance.applySyncData(data));
+           applyLocal ?? ((data) => AppStore.instance.applySyncData(data)),
+       _sessionStore = sessionStore ?? SecureSessionStore();
 
   static final CloudSyncController instance = CloudSyncController();
 
   final CloudBackend backend;
   final Map<String, dynamic> Function() _readLocal;
   final void Function(Map<String, dynamic>) _applyLocal;
+  final SessionStore _sessionStore;
 
   CloudSession? session;
   CloudSyncStatus status = CloudSyncStatus.idle;
@@ -623,6 +716,11 @@ class CloudSyncController extends ChangeNotifier {
   bool get hasPendingChanges => _dirty;
   bool get isConfigured => backend.isConfigured;
   bool get isSignedIn => session != null;
+
+  /// Set when a dead session forced a local sign-out, so the account
+  /// card can explain why the player is signed out (ku/ar/en) instead
+  /// of silently flipping. Cleared on the next sign-in attempt.
+  bool sessionExpired = false;
 
   Timer? _debounce;
   Timer? _retry;
@@ -649,7 +747,28 @@ class CloudSyncController extends ChangeNotifier {
     loginGuard.lockedUntil = until == null ? null : DateTime.tryParse(until);
     final last = p.getString(_lastSyncKey);
     lastSyncedAt = last == null ? null : DateTime.tryParse(last);
-    final raw = p.getString(_sessionKey);
+    // Secure storage first; migrate the old plaintext
+    // SharedPreferences copy into it and delete the plaintext.
+    // Any secure-storage failure falls back to the prefs copy so a
+    // storage problem can never lock the player out.
+    String? raw;
+    try {
+      raw = await _sessionStore.read();
+    } catch (_) {
+      raw = null;
+    }
+    final legacy = p.getString(_sessionKey);
+    if (raw == null && legacy != null) {
+      raw = legacy;
+      try {
+        await _sessionStore.write(legacy);
+        await p.remove(_sessionKey);
+      } catch (_) {
+        // Keep the prefs copy as the fallback.
+      }
+    } else if (raw != null && legacy != null) {
+      await p.remove(_sessionKey);
+    }
     if (raw != null) {
       try {
         session = CloudSession.fromJson(
@@ -666,9 +785,57 @@ class CloudSyncController extends ChangeNotifier {
   Future<void> _persistSession() async {
     final p = await SharedPreferences.getInstance();
     if (session == null) {
+      try {
+        await _sessionStore.delete();
+      } catch (_) {}
       await p.remove(_sessionKey);
     } else {
-      await p.setString(_sessionKey, jsonEncode(session!.toJson()));
+      final raw = jsonEncode(session!.toJson());
+      try {
+        await _sessionStore.write(raw);
+        await p.remove(_sessionKey);
+      } catch (_) {
+        // Secure storage unavailable: app-private prefs fallback.
+        await p.setString(_sessionKey, raw);
+      }
+    }
+  }
+
+  bool _isDeadSession(CloudException e) =>
+      e.kind == CloudErrorKind.badCredentials ||
+      e.kind == CloudErrorKind.sessionExpired;
+
+  /// The stored session can never work again (revoked/expired
+  /// refresh token, password changed elsewhere): clear it and the
+  /// dirty flag and return to signed-out instead of retrying
+  /// forever behind a fake "signed in" UI (Devin round 8 fault 3).
+  /// Local progress is untouched.
+  Future<void> _handleDeadSession() async {
+    session = null;
+    pendingMfaFactorId = null;
+    mfaEnabled = false;
+    sessionExpired = true;
+    _debounce?.cancel();
+    _retry?.cancel();
+    _retryWanted = false;
+    _retrySeconds = 15;
+    status = CloudSyncStatus.idle;
+    await _setDirty(false);
+    await _persistSession();
+    notifyListeners();
+  }
+
+  /// Run an authenticated call; a dead-session rejection clears the
+  /// session and surfaces [CloudErrorKind.sessionExpired].
+  Future<T> _authed<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on CloudException catch (e) {
+      if (_isDeadSession(e) && session != null) {
+        await _handleDeadSession();
+        throw const CloudException(CloudErrorKind.sessionExpired);
+      }
+      rethrow;
     }
   }
 
@@ -691,7 +858,7 @@ class CloudSyncController extends ChangeNotifier {
   Future<CloudSession> _freshSession() async {
     final s = session!;
     if (!s.isExpired) return s;
-    final refreshed = await backend.refresh(s);
+    final refreshed = await _authed(() => backend.refresh(s));
     session = refreshed;
     await _persistSession();
     return refreshed;
@@ -705,12 +872,14 @@ class CloudSyncController extends ChangeNotifier {
     _syncing = true;
     status = CloudSyncStatus.syncing;
     notifyListeners();
+    var appliedMerged = false;
     try {
       final s = await _freshSession();
-      final remote = await backend.fetchProgress(s);
+      final remote = await _authed(() => backend.fetchProgress(s));
       final merged = mergeProgress(_readLocal(), remote);
       _applyLocal(merged);
-      await backend.pushProgress(s, merged);
+      appliedMerged = true;
+      await _authed(() => backend.pushProgress(s, merged));
       await _setDirty(false);
       _retrySeconds = 15;
       _retry?.cancel();
@@ -720,15 +889,30 @@ class CloudSyncController extends ChangeNotifier {
       status = CloudSyncStatus.synced;
       return true;
     } on CloudException catch (e) {
+      if (_isDeadSession(e)) {
+        // _authed/_freshSession already cleared the session; if the
+        // rejection came from elsewhere, clear it here. No retry:
+        // this session can never succeed again.
+        if (session != null) await _handleDeadSession();
+        status = CloudSyncStatus.idle;
+        return false;
+      }
       status =
           e.kind == CloudErrorKind.network
               ? CloudSyncStatus.offline
               : CloudSyncStatus.error;
-      _scheduleRetry();
+      if (appliedMerged) {
+        // Merged state was applied locally but never confirmed on
+        // the server: mark dirty so the retry actually fires even
+        // when nothing was dirty before (Devin round 8 fault 6).
+        await _setDirty(true);
+      }
+      _scheduleRetry(force: appliedMerged);
       return false;
     } catch (_) {
       status = CloudSyncStatus.error;
-      _scheduleRetry();
+      if (appliedMerged) await _setDirty(true);
+      _scheduleRetry(force: appliedMerged);
       return false;
     } finally {
       _syncing = false;
@@ -736,10 +920,15 @@ class CloudSyncController extends ChangeNotifier {
     }
   }
 
-  void _scheduleRetry() {
+  bool _retryWanted = false;
+
+  void _scheduleRetry({bool force = false}) {
+    if (force) _retryWanted = true;
     _retry?.cancel();
     _retry = Timer(Duration(seconds: _retrySeconds), () {
-      if (_dirty && session != null) unawaited(syncNow());
+      final wanted = _retryWanted;
+      _retryWanted = false;
+      if ((_dirty || wanted) && session != null) unawaited(syncNow());
     });
     _retrySeconds = min(_retrySeconds * 2, 300);
   }
@@ -755,14 +944,20 @@ class CloudSyncController extends ChangeNotifier {
     }
   }
 
-  void _checkGuard() {
+  void _checkGuard({bool wrongPasswordFirst = false}) {
     final left = loginGuard.remaining(DateTime.now());
     if (left > Duration.zero) {
-      throw CloudException(CloudErrorKind.rateLimited, '${left.inSeconds + 1}');
+      throw CloudException(
+        CloudErrorKind.rateLimited,
+        '${left.inSeconds + 1}',
+        left.inSeconds + 1,
+        wrongPasswordFirst,
+      );
     }
   }
 
   Future<void> _auth(Future<CloudSession> Function() attempt) async {
+    sessionExpired = false;
     _checkGuard();
     try {
       session = await attempt();
@@ -771,7 +966,9 @@ class CloudSyncController extends ChangeNotifier {
         loginGuard.recordFailure(DateTime.now());
         await _persistGuard();
         notifyListeners();
-        _checkGuard(); // throws rateLimited once the limit is hit
+        // Throws rateLimited once the limit is hit, flagged so the
+        // UI says "wrong password" AND the lockout, not only one.
+        _checkGuard(wrongPasswordFirst: true);
       }
       rethrow;
     }
@@ -810,10 +1007,11 @@ class CloudSyncController extends ChangeNotifier {
   Future<void> verifyMfa(String code) async {
     final factorId = pendingMfaFactorId;
     if (session == null || factorId == null) return;
-    session = await backend.verifyTotp(session!, factorId, code);
+    session = await _authed(() => backend.verifyTotp(session!, factorId, code));
     pendingMfaFactorId = null;
     await _persistSession();
     notifyListeners();
+    await _refreshMfaState();
     await syncNow();
   }
 
@@ -821,20 +1019,39 @@ class CloudSyncController extends ChangeNotifier {
   /// authenticator app, then confirm with [confirmMfaEnrolment].
   Future<MfaFactor> startMfaEnrolment() async {
     final s = await _freshSession();
-    return backend.enrollTotp(s);
+    // Drop leftovers from earlier cancelled enrolments so unverified
+    // factors never accumulate on the server.
+    try {
+      for (final f in await backend.listMfaFactors(s)) {
+        if (!f.verified) await backend.unenrollTotp(s, f.id);
+      }
+    } catch (_) {}
+    return _authed(() => backend.enrollTotp(s));
   }
 
   Future<void> confirmMfaEnrolment(String factorId, String code) async {
-    session = await backend.verifyTotp(session!, factorId, code);
+    final s = await _freshSession();
+    session = await _authed(() => backend.verifyTotp(s, factorId, code));
     mfaEnabled = true;
     await _persistSession();
     notifyListeners();
+    await _refreshMfaState();
+  }
+
+  /// Player cancelled the enrolment dialog: remove the unverified
+  /// factor server-side (best effort) instead of leaving it behind.
+  Future<void> cancelMfaEnrolment(String factorId) async {
+    if (session == null) return;
+    try {
+      final s = await _freshSession();
+      await backend.unenrollTotp(s, factorId);
+    } catch (_) {}
   }
 
   Future<void> disableMfa() async {
     final s = await _freshSession();
-    for (final f in await backend.listMfaFactors(s)) {
-      await backend.unenrollTotp(s, f.id);
+    for (final f in await _authed(() => backend.listMfaFactors(s))) {
+      await _authed(() => backend.unenrollTotp(s, f.id));
     }
     mfaEnabled = false;
     pendingMfaFactorId = null;
@@ -883,7 +1100,7 @@ class CloudSyncController extends ChangeNotifier {
   /// delete control).
   Future<void> deleteOnlineAccount() async {
     final s = await _freshSession();
-    await backend.deleteAccount(s);
+    await _authed(() => backend.deleteAccount(s));
     session = null;
     await _setDirty(false);
     await _persistSession();
@@ -901,7 +1118,7 @@ class CloudSyncController extends ChangeNotifier {
       throw const CloudException(CloudErrorKind.unconfigured);
     }
     final s = await _freshSession();
-    return backend.rpc(s, name, params);
+    return _authed(() => backend.rpc(s, name, params));
   }
 
   /// Local account deletion: forget session/dirty state on device.
@@ -909,6 +1126,9 @@ class CloudSyncController extends ChangeNotifier {
   /// this also stops timers firing into the wiped store.)
   Future<void> clearLocalSession() async {
     session = null;
+    sessionExpired = false;
+    mfaEnabled = false;
+    pendingMfaFactorId = null;
     _dirty = false;
     _debounce?.cancel();
     _retry?.cancel();
@@ -918,10 +1138,22 @@ class CloudSyncController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    // Async sync work may finish after dispose (app teardown/tests);
+    // notifying then is an assertion error, so drop it quietly.
+    if (!_disposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     _debounce?.cancel();
     _retry?.cancel();
+    final b = backend;
+    if (b is SupabaseRestBackend) b.close();
     super.dispose();
   }
 }

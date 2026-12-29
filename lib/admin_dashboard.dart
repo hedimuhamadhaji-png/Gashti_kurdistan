@@ -66,9 +66,7 @@ class AdminUserRow {
             userId: '${row['user_id'] ?? ''}',
             email: '${row['email'] ?? ''}',
             createdAt: DateTime.tryParse('${row['created_at'] ?? ''}'),
-            lastSignInAt: DateTime.tryParse(
-              '${row['last_sign_in_at'] ?? ''}',
-            ),
+            lastSignInAt: DateTime.tryParse('${row['last_sign_in_at'] ?? ''}'),
             hasProgress: row['has_progress'] == true,
           ),
     ];
@@ -132,6 +130,25 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         // is harmless for ordinary players.
         setState(() => _phase = _Phase.claim);
       }
+    } on CloudException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _Phase.error;
+        _message =
+            e.kind == CloudErrorKind.mfaRequired
+                ? tr(
+                  'بۆ داشبۆردەکە سەرەتا کۆدی دوو هەنگاوەکەت پشتڕاست بکە (لە بەشی هەژمار)، ئینجا دووبارە هەوڵ بدەرەوە.',
+                  'للوحة أكّد أولاً رمز التحقق بخطوتين (في قسم الحساب)، ثم حاول مجدداً.',
+                  'For the dashboard, first verify your two-step code (in the Account section), then try again.',
+                )
+                : e.kind == CloudErrorKind.sessionExpired
+                ? tr(
+                  'دانیشتنەکەت بەسەرچووە و چوویتە دەرەوە. دووبارە بچۆ ژوورەوە.',
+                  'انتهت جلستك وتم تسجيل خروجك. سجّل الدخول مجدداً.',
+                  'Your session expired and you were signed out. Sign in again.',
+                )
+                : null;
+      });
     } catch (_) {
       if (mounted) setState(() => _phase = _Phase.error);
     }
@@ -270,9 +287,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          tr('داشبۆردی بەڕێوەبەر', 'لوحة المشرف', 'Admin Dashboard'),
-        ),
+        title: Text(tr('داشبۆردی بەڕێوەبەر', 'لوحة المشرف', 'Admin Dashboard')),
         actions: [
           if (_phase == _Phase.dashboard)
             IconButton(
@@ -291,11 +306,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  tr(
-                    'نەتوانرا داشبۆردەکە بار بکرێت؛ ئینتەرنێتەکەت بپشکنە.',
-                    'تعذر تحميل اللوحة؛ تحقق من الإنترنت.',
-                    'Could not load the dashboard; check your internet.',
-                  ),
+                  _message ??
+                      tr(
+                        'نەتوانرا داشبۆردەکە بار بکرێت؛ ئینتەرنێتەکەت بپشکنە.',
+                        'تعذر تحميل اللوحة؛ تحقق من الإنترنت.',
+                        'Could not load the dashboard; check your internet.',
+                      ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
@@ -324,11 +340,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 textDirection: TextDirection.ltr,
                 autocorrect: false,
                 decoration: InputDecoration(
-                  labelText: tr(
-                    'کۆدی بەڕێوەبەر',
-                    'رمز المشرف',
-                    'Admin code',
-                  ),
+                  labelText: tr('کۆدی بەڕێوەبەر', 'رمز المشرف', 'Admin code'),
                   border: const OutlineInputBorder(),
                 ),
               ),
@@ -342,9 +354,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               const SizedBox(height: 14),
               FilledButton(
                 onPressed: _busy ? null : _claim,
-                child: Text(
-                  tr('ببە بەڕێوەبەر', 'أصبح المشرف', 'Become admin'),
-                ),
+                child: Text(tr('ببە بەڕێوەبەر', 'أصبح المشرف', 'Become admin')),
               ),
             ],
           ),
@@ -358,7 +368,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     Icons.people,
                   ),
                   _statCard(
-                    tr('پێشکەوتنە پارێزراوەکان', 'التقدم المحفوظ', 'Saved progress'),
+                    tr(
+                      'پێشکەوتنە پارێزراوەکان',
+                      'التقدم المحفوظ',
+                      'Saved progress',
+                    ),
                     '${_stats?.progressRows ?? 0}',
                     Icons.save,
                   ),

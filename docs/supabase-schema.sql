@@ -1,4 +1,8 @@
 -- Kurd Journey online account sync — Supabase schema.
+-- Includes the Devin round 8 fix (29 December 2026): aal2 MFA
+-- enforcement when a verified factor exists (no lockout for
+-- players without MFA) and claim_admin attempt throttling.
+-- Existing live project: run docs/supabase-aal2-fix.sql instead.
 -- Run once in the Supabase dashboard: SQL Editor -> New query -> paste -> Run.
 -- Free tier is enough. No service-role key ever goes in the app;
 -- the app ships only the anon/publishable key and row-level
@@ -61,10 +65,29 @@ create trigger progress_touch_updated_at
   before update on public.progress
   for each row execute function public.touch_progress_updated_at();
 
--- Self-service account deletion (Play requires a way to delete the
--- account from inside the app). Runs as the function owner so it can
--- remove the auth user; it only ever deletes the caller's own row
--- (progress cascades via the foreign key above).
+-- Helper: true when the caller may do sensitive actions — either
+-- they have no verified MFA factor, or this token is aal2.
+create or replace function public.mfa_aal2_satisfied()
+returns boolean
+language sql
+security definer
+set search_path = public, auth
+stable
+as $$
+  select
+    not exists (
+      select 1
+        from auth.mfa_factors f
+       where f.user_id = auth.uid()
+         and f.status = 'verified'
+    )
+    or coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2';
+$$;
+
+revoke all on function public.mfa_aal2_satisfied() from public, anon;
+grant execute on function public.mfa_aal2_satisfied() to authenticated;
+
+-- Self-service account deletion, now aal2-gated when MFA is on.
 create or replace function public.delete_own_account()
 returns void
 language plpgsql
@@ -74,6 +97,9 @@ as $$
 begin
   if auth.uid() is null then
     raise exception 'not signed in';
+  end if;
+  if not public.mfa_aal2_satisfied() then
+    raise exception 'mfa required: aal2' using errcode = '42501';
   end if;
   delete from auth.users where id = auth.uid();
 end;
@@ -125,10 +151,16 @@ as $$
   );
 $$;
 
--- One-time owner claim. Succeeds only while no admin exists yet and
--- the code matches an unused claim hash. The code is compared by
--- hash only; pgcrypto may live in the extensions schema on
--- Supabase, hence both schemas on the search path.
+-- claim_admin attempt throttling (per user).
+create table if not exists public.admin_claim_attempts (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  attempts integer not null default 0,
+  locked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table public.admin_claim_attempts enable row level security;
+revoke all on public.admin_claim_attempts from public, anon, authenticated;
+
 create or replace function public.claim_admin(p_code text)
 returns boolean
 language plpgsql
@@ -137,6 +169,8 @@ set search_path = public, extensions
 as $$
 declare
   v_hash text;
+  v_attempts integer;
+  v_locked_until timestamptz;
 begin
   if auth.uid() is null or p_code is null or length(trim(p_code)) = 0 then
     return false;
@@ -144,13 +178,48 @@ begin
   if exists (select 1 from public.admins) then
     return false;
   end if;
+  if not public.mfa_aal2_satisfied() then
+    raise exception 'mfa required: aal2' using errcode = '42501';
+  end if;
+
+  insert into public.admin_claim_attempts (user_id)
+  values (auth.uid())
+  on conflict (user_id) do nothing;
+
+  select attempts, locked_until
+    into v_attempts, v_locked_until
+    from public.admin_claim_attempts
+   where user_id = auth.uid()
+   for update;
+
+  if v_locked_until is not null and v_locked_until > now() then
+    return false;
+  end if;
+
   v_hash := encode(digest(trim(p_code), 'sha256'), 'hex');
   update public.admin_claim
      set used = true
    where code_hash = v_hash and used = false;
+
   if not found then
+    v_attempts := v_attempts + 1;
+    if v_attempts >= 5 then
+      update public.admin_claim_attempts
+         set attempts = 0,
+             locked_until = now() + interval '15 minutes',
+             updated_at = now()
+       where user_id = auth.uid();
+    else
+      update public.admin_claim_attempts
+         set attempts = v_attempts,
+             locked_until = null,
+             updated_at = now()
+       where user_id = auth.uid();
+    end if;
     return false;
   end if;
+
+  delete from public.admin_claim_attempts where user_id = auth.uid();
   insert into public.admins (user_id) values (auth.uid())
   on conflict (user_id) do nothing;
   return true;
@@ -167,6 +236,9 @@ as $$
 begin
   if not public.is_admin() then
     return null;
+  end if;
+  if not public.mfa_aal2_satisfied() then
+    raise exception 'mfa required: aal2' using errcode = '42501';
   end if;
   return jsonb_build_object(
     'total_users', (select count(*) from auth.users),
@@ -193,6 +265,9 @@ begin
   if not public.is_admin() then
     raise exception 'not admin';
   end if;
+  if not public.mfa_aal2_satisfied() then
+    raise exception 'mfa required: aal2' using errcode = '42501';
+  end if;
   return query
     select u.id,
            u.email::text,
@@ -217,6 +292,9 @@ as $$
 begin
   if not public.is_admin() then
     return false;
+  end if;
+  if not public.mfa_aal2_satisfied() then
+    raise exception 'mfa required: aal2' using errcode = '42501';
   end if;
   delete from public.progress where user_id = p_user;
   return found;

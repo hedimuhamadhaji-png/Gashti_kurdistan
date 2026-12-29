@@ -5,6 +5,18 @@ import 'package:geshti_kurdistan/cloud_sync.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// In-memory session store: widget tests run in a fake-async zone
+/// where the real secure-storage platform channel never answers.
+class MemorySessionStore implements SessionStore {
+  String? value;
+  @override
+  Future<String?> read() async => value;
+  @override
+  Future<void> write(String v) async => value = v;
+  @override
+  Future<void> delete() async => value = null;
+}
+
 /// Fake backend: no network in tests.
 class FakeBackend implements CloudBackend {
   FakeBackend({this.configured = true});
@@ -83,8 +95,10 @@ class FakeBackend implements CloudBackend {
       throw const CloudException(CloudErrorKind.unknown);
   @override
   Future<CloudSession> verifyTotp(
-          CloudSession session, String factorId, String code) =>
-      throw const CloudException(CloudErrorKind.unknown);
+    CloudSession session,
+    String factorId,
+    String code,
+  ) => throw const CloudException(CloudErrorKind.unknown);
   @override
   Future<void> unenrollTotp(CloudSession session, String factorId) async {}
 
@@ -166,6 +180,7 @@ void main() {
       };
       controller = CloudSyncController(
         backend: backend,
+        sessionStore: MemorySessionStore(),
         readLocal: () => Map<String, dynamic>.from(local),
         applyLocal: (data) => local = Map<String, dynamic>.from(data),
       );
@@ -210,6 +225,7 @@ void main() {
     test('unconfigured controller is a no-op', () async {
       final offline = CloudSyncController(
         backend: FakeBackend(configured: false),
+        sessionStore: MemorySessionStore(),
         readLocal: () => {},
         applyLocal: (_) {},
       );
@@ -252,6 +268,7 @@ void main() {
     testWidgets('unconfigured: coming soon, no fake buttons', (tester) async {
       final controller = CloudSyncController(
         backend: FakeBackend(configured: false),
+        sessionStore: MemorySessionStore(),
         readLocal: () => {},
         applyLocal: (_) {},
       );
@@ -265,6 +282,7 @@ void main() {
     testWidgets('signed out: email/password sign-in shown', (tester) async {
       final controller = CloudSyncController(
         backend: FakeBackend(),
+        sessionStore: MemorySessionStore(),
         readLocal: () => {},
         applyLocal: (_) {},
       );
@@ -278,6 +296,7 @@ void main() {
       var local = <String, dynamic>{'coins': 5};
       final controller = CloudSyncController(
         backend: FakeBackend(),
+        sessionStore: MemorySessionStore(),
         readLocal: () => local,
         applyLocal: (data) => local = data,
       );

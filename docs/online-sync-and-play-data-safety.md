@@ -69,10 +69,17 @@ no fake buttons).
 
 ## Honest limits
 
-- Session tokens are stored in SharedPreferences (app-private
-  storage), not the Android Keystore/iOS Keychain. Acceptable for a
-  game progress account; move to `flutter_secure_storage` later if
-  the account ever holds anything more sensitive.
+- Session tokens are stored in the platform secure store (Android
+  Keystore / iOS Keychain via `flutter_secure_storage`, Devin round 8
+  fix 29 December 2026), migrated from the old SharedPreferences copy
+  on first launch; if secure storage is unavailable the app falls
+  back to app-private SharedPreferences so sign-in never breaks.
+- MFA is enforced server-side for sensitive RPCs
+  (delete_own_account, claim_admin, admin_*) once
+  `docs/supabase-aal2-fix.sql` has been run in the live project:
+  aal2 is required only when the account has a verified MFA factor,
+  so players without MFA are never locked out. claim_admin also
+  locks after 5 failed attempts for 15 minutes (same SQL file).
 - The website account (Muse Space) and this Supabase account are
   separate systems; progress does not yet sync between web and app.
   The Admin Dashboard for app users is the Supabase dashboard for

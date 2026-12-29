@@ -72,9 +72,24 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
       'Account created. Open your email, tap the confirmation link, then sign in.',
     ),
     CloudErrorKind.rateLimited => tr(
-      'هەوڵی زۆر درا. بۆ پاراستنی هەژمارەکەت ${((int.tryParse(e.message) ?? 300) / 60).ceil()} خولەک چاوەڕێ بکە، ئینجا دووبارە هەوڵ بدەرەوە.',
-      'محاولات كثيرة. لحماية حسابك انتظر ${((int.tryParse(e.message) ?? 300) / 60).ceil()} دقائق ثم حاول مجدداً.',
-      'Too many attempts. To protect your account, wait ${((int.tryParse(e.message) ?? 300) / 60).ceil()} minutes, then try again.',
+      '${e.wrongPasswordFirst ? 'ئیمەیڵ یان وشەی نهێنی هەڵەیە. ' : ''}هەوڵی زۆر درا. بۆ پاراستنی هەژمارەکەت ${(((e.retryAfterSeconds ?? int.tryParse(e.message) ?? 300)) / 60).ceil()} خولەک چاوەڕێ بکە، ئینجا دووبارە هەوڵ بدەرەوە.',
+      '${e.wrongPasswordFirst ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة. ' : ''}محاولات كثيرة. لحماية حسابك انتظر ${(((e.retryAfterSeconds ?? int.tryParse(e.message) ?? 300)) / 60).ceil()} دقائق ثم حاول مجدداً.',
+      '${e.wrongPasswordFirst ? 'Email or password is wrong. ' : ''}Too many attempts. To protect your account, wait ${(((e.retryAfterSeconds ?? int.tryParse(e.message) ?? 300)) / 60).ceil()} minutes, then try again.',
+    ),
+    CloudErrorKind.wrongMfaCode => tr(
+      'کۆدەکە هەڵەیە. کۆدی ٦ ژمارەیی نوێی ئەپڵیکەیشنی پشتڕاستکردنەوەکەت بنووسە.',
+      'الرمز غير صحيح. أدخل الرمز الجديد المكوّن من ٦ أرقام من تطبيق المصادقة.',
+      'That code is wrong. Enter the current 6-digit code from your authenticator app.',
+    ),
+    CloudErrorKind.sessionExpired => tr(
+      'دانیشتنەکەت بەسەرچووە و چوویتە دەرەوە. دووبارە بچۆ ژوورەوە؛ پێشکەوتنەکەت لەم ئامێرەدا پارێزراوە.',
+      'انتهت جلستك وتم تسجيل خروجك. سجّل الدخول مجدداً؛ تقدمك محفوظ على هذا الجهاز.',
+      'Your session expired and you were signed out. Sign in again; your progress is safe on this device.',
+    ),
+    CloudErrorKind.mfaRequired => tr(
+      'بۆ ئەم کارە سەرەتا کۆدی دوو هەنگاوەکەت پشتڕاست بکە، ئینجا دووبارە هەوڵ بدەرەوە.',
+      'لهذا الإجراء أكّد أولاً رمز التحقق بخطوتين، ثم حاول مجدداً.',
+      'For this action, first verify your two-step code, then try again.',
     ),
     _ => tr(
       'هەڵەیەک ڕوویدا. دووبارە هەوڵ بدەرەوە.',
@@ -213,6 +228,9 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
     );
     if (ok == true) {
       await _run(() => c.confirmMfaEnrolment(factor!.id, code.text));
+    } else {
+      // Cancelled: remove the unverified factor from the server.
+      await c.cancelMfaEnrolment(factor!.id);
     }
     code.dispose();
   }
@@ -340,6 +358,17 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
                     style: const TextStyle(color: Colors.white70),
                   ),
                 ] else if (!c.isSignedIn) ...[
+                  if (c.sessionExpired) ...[
+                    Text(
+                      tr(
+                        'دانیشتنەکەت بەسەرچووە و چوویتە دەرەوە. دووبارە بچۆ ژوورەوە؛ پێشکەوتنەکەت لەم ئامێرەدا پارێزراوە.',
+                        'انتهت جلستك وتم تسجيل خروجك. سجّل الدخول مجدداً؛ تقدمك محفوظ على هذا الجهاز.',
+                        'Your session expired and you were signed out. Sign in again; your progress is safe on this device.',
+                      ),
+                      style: const TextStyle(color: Color(0xFFFFB4A2)),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   Text(
                     tr(
                       'بە ئیمەیڵ هەژمار دروست بکە بۆ ئەوەی پێشکەوتنەکەت لە هەموو ئامێرەکانتدا بمێنێتەوە. بێ هەژماریش دەتوانیت ئۆفلاین یاری بکەیت.',

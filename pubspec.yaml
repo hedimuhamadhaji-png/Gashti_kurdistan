@@ -43,6 +43,7 @@ dependencies:
   image_picker: ^1.2.0
   local_auth: ^3.0.4
   http: ^1.2.0
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
