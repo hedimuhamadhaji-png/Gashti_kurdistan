@@ -2170,7 +2170,11 @@ class _QuizPageState extends State<QuizPage> {
       appBar: AppBar(
         title: Text(
           widget.reviewOnly
-              ? tr('دووبارەکردنەوەی هەڵەکان', 'مراجعة الأخطاء', 'Review Mistakes')
+              ? tr(
+                'دووبارەکردنەوەی هەڵەکان',
+                'مراجعة الأخطاء',
+                'Review Mistakes',
+              )
               : S(AppStore.instance.lang).quizTitle,
         ),
       ),
@@ -2179,401 +2183,441 @@ class _QuizPageState extends State<QuizPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: DataBuilder(
-      builder: (data) {
-        if (_session == null) {
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => setState(() => _start(data)),
-          );
-          return const Center(child: CircularProgressIndicator(color: kGold));
-        }
-        if (_session!.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('🎉', style: TextStyle(fontSize: 56)),
-                Text(
-                  tr(
-                    'هیچ هەڵەیەک نییە بۆ دووبارەکردنەوە — ئافەرین!',
-                    'لا أخطاء للمراجعة — أحسنت!',
-                    'No mistakes to review — well done!',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 22, color: kCream),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  child: Text(tr('گەڕانەوە', 'عودة', 'Back')),
-                ),
-              ],
-            ),
-          );
-        }
-        if (_q >= _session!.length) {
-          return Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('🎉', style: TextStyle(fontSize: 56)),
-                Text(
-                  tr(
-                    'ئەنجامەکەت: ${locNum(_score, AppStore.instance.lang)} لە ${locNum(_session!.length, AppStore.instance.lang)}',
-                    'نتيجتك: ${locNum(_score, AppStore.instance.lang)} من ${locNum(_session!.length, AppStore.instance.lang)}',
-                    'Your score: $_score of ${_session!.length}',
-                  ),
-                  style: const TextStyle(fontSize: 24, color: kCream),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => setState(() => _start(data)),
-                  child: Text(S(AppStore.instance.lang).again),
-                ),
-                if (!widget.reviewOnly &&
-                    _score >= 7 &&
-                    _stage < 2 &&
-                    _stage + 1 <= AppStore.instance.unlockedStage('quiz')) ...[
-                  const SizedBox(height: 10),
-                  OutlinedButton(
-                    onPressed:
-                        () => setState(() {
-                          _stage++;
-                          AppStore.instance.setGameDifficulty(
-                            'quiz',
-                            AppStore.difficultyValues[_stage],
-                          );
-                          _start(data);
-                        }),
-                    child: Text(
-                      tr('ئاستی داهاتوو', 'المستوى التالي', 'Next level'),
-                    ),
-                  ),
-                ],
-                if (AppStore.instance.missedKeys('quiz').isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.replay),
-                    onPressed:
-                        () => Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) => const QuizPage(reviewOnly: true),
+              builder: (data) {
+                if (_session == null) {
+                  WidgetsBinding.instance.addPostFrameCallback(
+                    (_) => setState(() => _start(data)),
+                  );
+                  return const Center(
+                    child: CircularProgressIndicator(color: kGold),
+                  );
+                }
+                if (_session!.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text('🎉', style: TextStyle(fontSize: 56)),
+                        Text(
+                          tr(
+                            'هیچ هەڵەیەک نییە بۆ دووبارەکردنەوە — ئافەرین!',
+                            'لا أخطاء للمراجعة — أحسنت!',
+                            'No mistakes to review — well done!',
                           ),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 22, color: kCream),
                         ),
-                    label: Text(
-                      tr(
-                        'دووبارەکردنەوەی هەڵەکان (${locNum(AppStore.instance.missedKeys('quiz').length, AppStore.instance.lang)})',
-                        'مراجعة الأخطاء (${locNum(AppStore.instance.missedKeys('quiz').length, AppStore.instance.lang)})',
-                        'Review mistakes (${AppStore.instance.missedKeys('quiz').length})',
-                      ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          child: Text(tr('گەڕانەوە', 'عودة', 'Back')),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-                if (AppStore.instance.missedKeys('album').isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.photo_library),
-                    onPressed:
-                        () => Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder:
-                                (_) =>
-                                    const AlbumMiniQuizPage(reviewOnly: true),
+                  );
+                }
+                if (_q >= _session!.length) {
+                  return Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text('🎉', style: TextStyle(fontSize: 56)),
+                        Text(
+                          tr(
+                            'ئەنجامەکەت: ${locNum(_score, AppStore.instance.lang)} لە ${locNum(_session!.length, AppStore.instance.lang)}',
+                            'نتيجتك: ${locNum(_score, AppStore.instance.lang)} من ${locNum(_session!.length, AppStore.instance.lang)}',
+                            'Your score: $_score of ${_session!.length}',
                           ),
+                          style: const TextStyle(fontSize: 24, color: kCream),
                         ),
-                    label: Text(
-                      tr(
-                        'هەڵەکانی ئەلبووم (${locNum(AppStore.instance.missedKeys('album').length, AppStore.instance.lang)})',
-                        'أخطاء الألبوم (${locNum(AppStore.instance.missedKeys('album').length, AppStore.instance.lang)})',
-                        'Album mistakes (${AppStore.instance.missedKeys('album').length})',
-                      ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: () => setState(() => _start(data)),
+                          child: Text(S(AppStore.instance.lang).again),
+                        ),
+                        if (!widget.reviewOnly &&
+                            _score >= 7 &&
+                            _stage < 2 &&
+                            _stage + 1 <=
+                                AppStore.instance.unlockedStage('quiz')) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            onPressed:
+                                () => setState(() {
+                                  _stage++;
+                                  AppStore.instance.setGameDifficulty(
+                                    'quiz',
+                                    AppStore.difficultyValues[_stage],
+                                  );
+                                  _start(data);
+                                }),
+                            child: Text(
+                              tr(
+                                'ئاستی داهاتوو',
+                                'المستوى التالي',
+                                'Next level',
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (AppStore.instance
+                            .missedKeys('quiz')
+                            .isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.replay),
+                            onPressed:
+                                () => Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder:
+                                        (_) => const QuizPage(reviewOnly: true),
+                                  ),
+                                ),
+                            label: Text(
+                              tr(
+                                'دووبارەکردنەوەی هەڵەکان (${locNum(AppStore.instance.missedKeys('quiz').length, AppStore.instance.lang)})',
+                                'مراجعة الأخطاء (${locNum(AppStore.instance.missedKeys('quiz').length, AppStore.instance.lang)})',
+                                'Review mistakes (${AppStore.instance.missedKeys('quiz').length})',
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (AppStore.instance
+                            .missedKeys('album')
+                            .isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.photo_library),
+                            onPressed:
+                                () => Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder:
+                                        (_) => const AlbumMiniQuizPage(
+                                          reviewOnly: true,
+                                        ),
+                                  ),
+                                ),
+                            label: Text(
+                              tr(
+                                'هەڵەکانی ئەلبووم (${locNum(AppStore.instance.missedKeys('album').length, AppStore.instance.lang)})',
+                                'أخطاء الألبوم (${locNum(AppStore.instance.missedKeys('album').length, AppStore.instance.lang)})',
+                                'Album mistakes (${AppStore.instance.missedKeys('album').length})',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ),
-                ],
-              ],
-            ),
-          );
-        }
-        final question = _session![_q];
-        final correct = _text(question)[1];
-        return ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            _PageTitle(
-              widget.reviewOnly
-                  ? tr(
-                    'دووبارەکردنەوەی هەڵەکان',
-                    'مراجعة الأخطاء',
-                    'Review Mistakes',
-                  )
-                  : S(AppStore.instance.lang).quizTitle,
-              tr(
-                '${kuNum(data.quiz.length)} پرسیار • هەر جارێک ١٠ پرسیار',
-                '${kuNum(data.quiz.length)} سؤال • ١٠ أسئلة في كل مرة',
-                '${data.quiz.length} questions • 10 at a time',
-              ),
-            ),
-            DifficultyBar(
-              game: 'quiz',
-              description: tr(
-                'ئاسان: پرسیاری ئاسان و ٢ هەڵبژاردە • مامناوەند: پرسیاری مامناوەند • سەخت: پرسیاری سەخت',
-                'سهل: أسئلة سهلة وخياران • متوسط: أسئلة متوسطة • صعب: أسئلة صعبة',
-                'Easy: easy questions, 2 options • Medium: medium questions • Hard: hard questions',
-              ),
-              onChanged:
-                  (v) => setState(() {
-                    // DifficultyBar already saved the choice; if it is
-                    // a locked stage, clamp to the unlocked stage and
-                    // save that back so the bar/questions match the
-                    // stage actually played (no locked-stage bypass).
-                    _stage = quizStageClamped(
-                      AppStore.difficultyValues.indexOf(v),
-                      AppStore.instance.unlockedStage('quiz'),
-                    );
-                    if (AppStore.instance.difficultyFor('quiz') !=
-                        AppStore.difficultyValues[_stage]) {
-                      AppStore.instance.setGameDifficulty(
-                        'quiz',
-                        AppStore.difficultyValues[_stage],
-                      );
-                    }
-                    _start(data);
-                  }),
-            ),
-            const SizedBox(height: 12),
-            if (!widget.reviewOnly) ...[
-              StageBar(
-                total: 3,
-                current: _stage,
-                unlocked: AppStore.instance.unlockedStage('quiz'),
-                done: AppStore.instance.doneStage('quiz'),
-                labels: [
-                  tr('ئاست ١ ئاسان', 'المستوى ١ سهل', 'Level 1 Easy'),
-                  tr('ئاست ٢ مامناوەند', 'المستوى ٢ متوسط', 'Level 2 Medium'),
-                  tr('ئاست ٣ سەخت', 'المستوى ٣ صعب', 'Level 3 Hard'),
-                ],
-                onTap:
-                    (i) => setState(() {
-                      _stage = quizStageClamped(
-                        i,
-                        AppStore.instance.unlockedStage('quiz'),
-                      );
-                      AppStore.instance.setGameDifficulty(
-                        'quiz',
-                        AppStore.difficultyValues[_stage],
-                      );
-                      _start(data);
-                    }),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                tr(
-                  '٧ وەڵامی ڕاست لە ١٠ بۆ کردنەوەی ئاستی داهاتوو',
-                  '٧ إجابات صحيحة من ١٠ لفتح المستوى التالي',
-                  '7 correct of 10 unlocks the next level',
-                ),
-                style: const TextStyle(color: Colors.white70),
-              ),
-              const SizedBox(height: 12),
-            ],
-            Row(
-              children: [
-                Chip(
-                  avatar: const Icon(Icons.quiz, size: 18, color: kGold),
-                  label: Text(
-                    tr(
-                      'پرسیاری ${kuNum(_q + 1)} لە ${kuNum(_session!.length)}',
-                      'السؤال ${kuNum(_q + 1)} من ${kuNum(_session!.length)}',
-                      'Question ${_q + 1} of ${_session!.length}',
-                    ),
-                  ),
-                  backgroundColor: kCard,
-                  side: BorderSide.none,
-                ),
-                const SizedBox(width: 8),
-                Chip(
-                  avatar: const Icon(Icons.star, size: 18, color: kGold),
-                  label: Text(
-                    tr(
-                      'خاڵ: ${kuNum(_score)}',
-                      'النقاط: ${kuNum(_score)}',
-                      'Score: $_score',
-                    ),
-                  ),
-                  backgroundColor: kCard,
-                  side: BorderSide.none,
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: (_q + (_picked != null ? 1 : 0)) / _session!.length,
-                minHeight: 10,
-                backgroundColor: kCard,
-                color: kGold,
-              ),
-            ),
-            const SizedBox(height: 14),
-            if (question.pic != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Image.asset(
-                  data.pictures[question.pic!].asset,
-                  height: 180,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  cacheWidth: 800,
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            Card(
-              color: kCard,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: kGold.withValues(alpha: 0.35)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  );
+                }
+                final question = _session![_q];
+                final correct = _text(question)[1];
+                return ListView(
+                  padding: const EdgeInsets.all(20),
                   children: [
-                    if (question.category != null) ...[
-                      Chip(
-                        label: Text(question.category!),
-                        backgroundColor: kBg,
-                        side: BorderSide.none,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                    Text(
-                      _text(question)[0],
-                      style: const TextStyle(
-                        fontSize: 20,
-                        height: 1.5,
-                        fontWeight: FontWeight.w700,
-                        color: kCream,
+                    _PageTitle(
+                      widget.reviewOnly
+                          ? tr(
+                            'دووبارەکردنەوەی هەڵەکان',
+                            'مراجعة الأخطاء',
+                            'Review Mistakes',
+                          )
+                          : S(AppStore.instance.lang).quizTitle,
+                      tr(
+                        '${kuNum(data.quiz.length)} پرسیار • هەر جارێک ١٠ پرسیار',
+                        '${kuNum(data.quiz.length)} سؤال • ١٠ أسئلة في كل مرة',
+                        '${data.quiz.length} questions • 10 at a time',
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            for (final option in _options)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor:
-                        _picked == null
-                            ? kCard
-                            : option == correct
-                            ? kGreen
-                            : option == _picked
-                            ? Colors.red.shade800
-                            : kCard,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  onPressed:
-                      _picked != null
-                          ? null
-                          : () => setState(() {
-                            _picked = option;
-                            if (option == correct) {
-                              _score++;
-                              AppStore.instance.recordCorrect(
-                                'quiz:${_sessionIdx[_q]}',
-                              );
-                            } else {
-                              AppStore.instance.recordMissed(
-                                'quiz:${_sessionIdx[_q]}',
+                    DifficultyBar(
+                      game: 'quiz',
+                      description: tr(
+                        'ئاسان: پرسیاری ئاسان و ٢ هەڵبژاردە • مامناوەند: پرسیاری مامناوەند • سەخت: پرسیاری سەخت',
+                        'سهل: أسئلة سهلة وخياران • متوسط: أسئلة متوسطة • صعب: أسئلة صعبة',
+                        'Easy: easy questions, 2 options • Medium: medium questions • Hard: hard questions',
+                      ),
+                      onChanged:
+                          (v) => setState(() {
+                            // DifficultyBar already saved the choice; if it is
+                            // a locked stage, clamp to the unlocked stage and
+                            // save that back so the bar/questions match the
+                            // stage actually played (no locked-stage bypass).
+                            _stage = quizStageClamped(
+                              AppStore.difficultyValues.indexOf(v),
+                              AppStore.instance.unlockedStage('quiz'),
+                            );
+                            if (AppStore.instance.difficultyFor('quiz') !=
+                                AppStore.difficultyValues[_stage]) {
+                              AppStore.instance.setGameDifficulty(
+                                'quiz',
+                                AppStore.difficultyValues[_stage],
                               );
                             }
+                            _start(data);
                           }),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _picked == null
-                            ? Icons.circle_outlined
-                            : option == correct
-                            ? Icons.check_circle
-                            : option == _picked
-                            ? Icons.cancel
-                            : Icons.circle_outlined,
-                        color: kCream,
-                        size: 22,
+                    ),
+                    const SizedBox(height: 12),
+                    if (!widget.reviewOnly) ...[
+                      StageBar(
+                        total: 3,
+                        current: _stage,
+                        unlocked: AppStore.instance.unlockedStage('quiz'),
+                        done: AppStore.instance.doneStage('quiz'),
+                        labels: [
+                          tr('ئاست ١ ئاسان', 'المستوى ١ سهل', 'Level 1 Easy'),
+                          tr(
+                            'ئاست ٢ مامناوەند',
+                            'المستوى ٢ متوسط',
+                            'Level 2 Medium',
+                          ),
+                          tr('ئاست ٣ سەخت', 'المستوى ٣ صعب', 'Level 3 Hard'),
+                        ],
+                        onTap:
+                            (i) => setState(() {
+                              _stage = quizStageClamped(
+                                i,
+                                AppStore.instance.unlockedStage('quiz'),
+                              );
+                              AppStore.instance.setGameDifficulty(
+                                'quiz',
+                                AppStore.difficultyValues[_stage],
+                              );
+                              _start(data);
+                            }),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
+                      const SizedBox(height: 6),
+                      Text(
+                        tr(
+                          '٧ وەڵامی ڕاست لە ١٠ بۆ کردنەوەی ئاستی داهاتوو',
+                          '٧ إجابات صحيحة من ١٠ لفتح المستوى التالي',
+                          '7 correct of 10 unlocks the next level',
+                        ),
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Chip(
+                          avatar: const Icon(
+                            Icons.quiz,
+                            size: 18,
+                            color: kGold,
+                          ),
+                          label: Text(
+                            tr(
+                              'پرسیاری ${kuNum(_q + 1)} لە ${kuNum(_session!.length)}',
+                              'السؤال ${kuNum(_q + 1)} من ${kuNum(_session!.length)}',
+                              'Question ${_q + 1} of ${_session!.length}',
+                            ),
+                          ),
+                          backgroundColor: kCard,
+                          side: BorderSide.none,
+                        ),
+                        Chip(
+                          avatar: const Icon(
+                            Icons.star,
+                            size: 18,
+                            color: kGold,
+                          ),
+                          label: Text(
+                            tr(
+                              'خاڵ: ${kuNum(_score)}',
+                              'النقاط: ${kuNum(_score)}',
+                              'Score: $_score',
+                            ),
+                          ),
+                          backgroundColor: kCard,
+                          side: BorderSide.none,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value:
+                            (_q + (_picked != null ? 1 : 0)) / _session!.length,
+                        minHeight: 10,
+                        backgroundColor: kCard,
+                        color: kGold,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (question.pic != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.asset(
+                          data.pictures[question.pic!].asset,
+                          height: 180,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          cacheWidth: 800,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    Card(
+                      color: kCard,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: BorderSide(color: kGold.withValues(alpha: 0.35)),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (question.category != null) ...[
+                              Chip(
+                                label: Text(question.category!),
+                                backgroundColor: kBg,
+                                side: BorderSide.none,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                            Text(
+                              _text(question)[0],
+                              style: const TextStyle(
+                                fontSize: 20,
+                                height: 1.5,
+                                fontWeight: FontWeight.w700,
+                                color: kCream,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final option in _options)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                _picked == null
+                                    ? kCard
+                                    : option == correct
+                                    ? kGreen
+                                    : option == _picked
+                                    ? Colors.red.shade800
+                                    : kCard,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          onPressed:
+                              _picked != null
+                                  ? null
+                                  : () => setState(() {
+                                    _picked = option;
+                                    if (option == correct) {
+                                      _score++;
+                                      AppStore.instance.recordCorrect(
+                                        'quiz:${_sessionIdx[_q]}',
+                                      );
+                                    } else {
+                                      AppStore.instance.recordMissed(
+                                        'quiz:${_sessionIdx[_q]}',
+                                      );
+                                    }
+                                  }),
+                          child: Row(
+                            children: [
+                              Icon(
+                                _picked == null
+                                    ? Icons.circle_outlined
+                                    : option == correct
+                                    ? Icons.check_circle
+                                    : option == _picked
+                                    ? Icons.cancel
+                                    : Icons.circle_outlined,
+                                color: kCream,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  option,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    height: 1.4,
+                                    color: kCream,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (_picked != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: (_picked == correct
+                                  ? kGreen
+                                  : Colors.red.shade800)
+                              .withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                         child: Text(
-                          option,
+                          _picked == correct
+                              ? tr(
+                                'ڕاستە! ئافەرین 👑',
+                                'صحيح! أحسنت 👑',
+                                'Correct! Well done 👑',
+                              )
+                              : tr(
+                                'هەڵەیە — وەڵامی ڕاست: $correct',
+                                'خطأ — الإجابة الصحيحة: $correct',
+                                'Wrong — correct answer: $correct',
+                              ),
                           style: const TextStyle(
-                            fontSize: 17,
-                            height: 1.4,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
                             color: kCream,
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            if (_picked != null) ...[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: (_picked == correct ? kGreen : Colors.red.shade800)
-                      .withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(
-                  _picked == correct
-                      ? tr('ڕاستە! ئافەرین 👑', 'صحيح! أحسنت 👑', 'Correct! Well done 👑')
-                      : tr(
-                        'هەڵەیە — وەڵامی ڕاست: $correct',
-                        'خطأ — الإجابة الصحيحة: $correct',
-                        'Wrong — correct answer: $correct',
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed:
+                            () => setState(() {
+                              _picked = null;
+                              _q++;
+                              if (_q < _session!.length) {
+                                _shuffleOptions();
+                              } else {
+                                AppStore.instance.recordQuizScore(_score);
+                                // 7+ of 10 completes the stage, unlocks next.
+                                // Guarded to unlocked stages so a locked stage
+                                // can never be completed (or unlock past it).
+                                if (!widget.reviewOnly &&
+                                    _score >= 7 &&
+                                    _stage <=
+                                        AppStore.instance.unlockedStage(
+                                          'quiz',
+                                        )) {
+                                  AppStore.instance.completeStage(
+                                    'quiz',
+                                    _stage,
+                                    3,
+                                  );
+                                }
+                              }
+                            }),
+                        child: Text(S(AppStore.instance.lang).nextQuestion),
                       ),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: kCream,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed:
-                    () => setState(() {
-                      _picked = null;
-                      _q++;
-                      if (_q < _session!.length) {
-                        _shuffleOptions();
-                      } else {
-                        AppStore.instance.recordQuizScore(_score);
-                        // 7+ of 10 completes the stage, unlocks next.
-                        // Guarded to unlocked stages so a locked stage
-                        // can never be completed (or unlock past it).
-                        if (!widget.reviewOnly &&
-                            _score >= 7 &&
-                            _stage <= AppStore.instance.unlockedStage('quiz')) {
-                          AppStore.instance.completeStage('quiz', _stage, 3);
-                        }
-                      }
-                    }),
-                child: Text(S(AppStore.instance.lang).nextQuestion),
-              ),
-            ],
-          ],
-        );
-      },
+                    ],
+                  ],
+                );
+              },
             ),
           ),
         ),

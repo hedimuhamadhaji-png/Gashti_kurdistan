@@ -6,11 +6,10 @@ import 'package:material_ui/material_ui.dart';
 /// with no Scaffold/Material ancestor, so Flutter rendered huge
 /// yellow-underlined debug text. The page must bring its own Scaffold.
 void main() {
-  testWidgets('quiz page has own Scaffold and AppBar, no debug text',
-      (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: QuizPage()),
-    );
+  testWidgets('quiz page has own Scaffold and AppBar, no debug text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: QuizPage()));
     await tester.pump();
     expect(find.byType(Scaffold), findsOneWidget);
     expect(find.byType(AppBar), findsOneWidget);
