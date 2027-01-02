@@ -15,6 +15,7 @@ import 'extra.dart';
 import 'jigsaw.dart';
 import 'games.dart';
 import 'online.dart';
+import 'pbr_texture.dart';
 import 'stage_bar.dart';
 import 'validation.dart';
 
@@ -1215,6 +1216,7 @@ class _HomePhotoCard extends StatelessWidget {
                               .round(),
                     ),
               ),
+            const Positioned.fill(child: PbrTexture()),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -2161,7 +2163,22 @@ class _QuizPageState extends State<QuizPage> {
 
   @override
   Widget build(BuildContext context) {
-    return DataBuilder(
+    // Scaffold/Material ancestor is REQUIRED: without it Flutter
+    // renders text in the huge yellow-underlined debug style
+    // (HeDi's phone video, 2 January 2027).
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.reviewOnly
+              ? tr('دووبارەکردنەوەی هەڵەکان', 'مراجعة الأخطاء', 'Review Mistakes')
+              : S(AppStore.instance.lang).quizTitle,
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: DataBuilder(
       builder: (data) {
         if (_session == null) {
           WidgetsBinding.instance.addPostFrameCallback(
@@ -2360,13 +2377,44 @@ class _QuizPageState extends State<QuizPage> {
               ),
               const SizedBox(height: 12),
             ],
-            Text(
-              tr(
-                'پرسیاری ${kuNum(_q + 1)} لە ${kuNum(_session!.length)} • خاڵ: ${kuNum(_score)}',
-                'السؤال ${kuNum(_q + 1)} من ${kuNum(_session!.length)} • النقاط: ${kuNum(_score)}',
-                'Question ${_q + 1} of ${_session!.length} • Score: $_score',
+            Row(
+              children: [
+                Chip(
+                  avatar: const Icon(Icons.quiz, size: 18, color: kGold),
+                  label: Text(
+                    tr(
+                      'پرسیاری ${kuNum(_q + 1)} لە ${kuNum(_session!.length)}',
+                      'السؤال ${kuNum(_q + 1)} من ${kuNum(_session!.length)}',
+                      'Question ${_q + 1} of ${_session!.length}',
+                    ),
+                  ),
+                  backgroundColor: kCard,
+                  side: BorderSide.none,
+                ),
+                const SizedBox(width: 8),
+                Chip(
+                  avatar: const Icon(Icons.star, size: 18, color: kGold),
+                  label: Text(
+                    tr(
+                      'خاڵ: ${kuNum(_score)}',
+                      'النقاط: ${kuNum(_score)}',
+                      'Score: $_score',
+                    ),
+                  ),
+                  backgroundColor: kCard,
+                  side: BorderSide.none,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: (_q + (_picked != null ? 1 : 0)) / _session!.length,
+                minHeight: 10,
+                backgroundColor: kCard,
+                color: kGold,
               ),
-              style: const TextStyle(color: kGold, fontSize: 16),
             ),
             const SizedBox(height: 14),
             if (question.pic != null) ...[
@@ -2384,14 +2432,35 @@ class _QuizPageState extends State<QuizPage> {
             ],
             Card(
               color: kCard,
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: kGold.withValues(alpha: 0.35)),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Text(
-                  _text(question)[0],
-                  style: const TextStyle(fontSize: 21, color: kCream),
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (question.category != null) ...[
+                      Chip(
+                        label: Text(question.category!),
+                        backgroundColor: kBg,
+                        side: BorderSide.none,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    Text(
+                      _text(question)[0],
+                      style: const TextStyle(
+                        fontSize: 20,
+                        height: 1.5,
+                        fontWeight: FontWeight.w700,
+                        color: kCream,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -2427,13 +2496,59 @@ class _QuizPageState extends State<QuizPage> {
                               );
                             }
                           }),
-                  child: Text(
-                    option,
-                    style: const TextStyle(fontSize: 18, color: kCream),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _picked == null
+                            ? Icons.circle_outlined
+                            : option == correct
+                            ? Icons.check_circle
+                            : option == _picked
+                            ? Icons.cancel
+                            : Icons.circle_outlined,
+                        color: kCream,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          option,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            height: 1.4,
+                            color: kCream,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            if (_picked != null)
+            if (_picked != null) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: (_picked == correct ? kGreen : Colors.red.shade800)
+                      .withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  _picked == correct
+                      ? tr('ڕاستە! ئافەرین 👑', 'صحيح! أحسنت 👑', 'Correct! Well done 👑')
+                      : tr(
+                        'هەڵەیە — وەڵامی ڕاست: $correct',
+                        'خطأ — الإجابة الصحيحة: $correct',
+                        'Wrong — correct answer: $correct',
+                      ),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: kCream,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               FilledButton(
                 onPressed:
                     () => setState(() {
@@ -2455,9 +2570,14 @@ class _QuizPageState extends State<QuizPage> {
                     }),
                 child: Text(S(AppStore.instance.lang).nextQuestion),
               ),
+            ],
           ],
         );
       },
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
